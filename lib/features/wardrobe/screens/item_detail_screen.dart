@@ -1,0 +1,457 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../models/clothing_item.dart';
+import '../../../services/database_service.dart';
+import '../../../services/color_service.dart';
+import 'item_review_screen.dart';
+
+class ItemDetailScreen extends StatefulWidget {
+  final ClothingItem item;
+
+  const ItemDetailScreen({super.key, required this.item});
+
+  @override
+  State<ItemDetailScreen> createState() => _ItemDetailScreenState();
+}
+
+class _ItemDetailScreenState extends State<ItemDetailScreen> {
+  late ClothingItem _item;
+
+  @override
+  void initState() {
+    super.initState();
+    _item = widget.item;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          // Image Header
+          SliverAppBar(
+            expandedHeight: MediaQuery.of(context).size.height * 0.5,
+            pinned: true,
+            leading: IconButton(
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            actions: [
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _editItem,
+              ),
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _confirmDelete,
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Image.file(
+                File(_item.imagePath),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stack) => Container(
+                  color: AppColors.surface,
+                  child: const Icon(
+                    Icons.broken_image,
+                    size: 64,
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Details
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Category & Color Row
+                  Row(
+                    children: [
+                      if (_item.dominantColor != null)
+                        Container(
+                          width: 24,
+                          height: 24,
+                          margin: const EdgeInsets.only(right: 12),
+                          decoration: BoxDecoration(
+                            color: _hexToColor(_item.dominantColor!),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.surfaceBorder,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          _item.category.label,
+                          style: AppTypography.labelMedium.copyWith(
+                            color: AppColors.accent,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (_item.inLaundry)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.local_laundry_service,
+                                size: 14,
+                                color: AppColors.warning,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'In Laundry',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: AppColors.warning,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Brand
+                  if (_item.brand != null) ...[
+                    Text(_item.brand!, style: AppTypography.headlineLarge),
+                    const SizedBox(height: 8),
+                  ],
+
+                  // Details Grid
+                  _buildDetailsGrid(),
+
+                  const SizedBox(height: 24),
+
+                  // Wear Statistics
+                  _buildStatsCard(),
+
+                  const SizedBox(height: 24),
+
+                  // Notes
+                  if (_item.notes != null && _item.notes!.isNotEmpty) ...[
+                    Text('Notes', style: AppTypography.labelLarge),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.surfaceBorder),
+                      ),
+                      child: Text(
+                        _item.notes!,
+                        style: AppTypography.bodyMedium,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // Laundry Settings
+                  Text('Laundry Settings', style: AppTypography.labelLarge),
+                  const SizedBox(height: 12),
+                  _buildLaundrySettings(),
+
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailsGrid() {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        if (_item.material != null)
+          _buildDetailChip(Icons.texture, _item.material!.label),
+        if (_item.fit != null)
+          _buildDetailChip(Icons.straighten, _item.fit!.label),
+        if (_item.style != null)
+          _buildDetailChip(Icons.style, _item.style!.label),
+        if (_item.dominantColor != null)
+          _buildDetailChip(
+            Icons.color_lens,
+            ColorService.getColorName(_item.dominantColor!),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDetailChip(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.surfaceBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: AppColors.textSecondary),
+          const SizedBox(width: 8),
+          Text(label, style: AppTypography.labelMedium),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Wear Statistics', style: AppTypography.labelLarge),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildStatItem(
+                  '${_item.wearCount}',
+                  'Times Worn',
+                  Icons.repeat,
+                ),
+              ),
+              Expanded(
+                child: _buildStatItem(
+                  '${_item.laundryThreshold - _item.wearCount}',
+                  'Until Laundry',
+                  Icons.local_laundry_service,
+                ),
+              ),
+              Expanded(
+                child: _buildStatItem(
+                  _item.lastWornAt != null
+                      ? _formatDate(_item.lastWornAt!)
+                      : 'Never',
+                  'Last Worn',
+                  Icons.calendar_today,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(String value, String label, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, color: AppColors.accent, size: 24),
+        const SizedBox(height: 8),
+        Text(value, style: AppTypography.titleLarge),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: AppTypography.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLaundrySettings() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.surfaceBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.repeat, color: AppColors.textSecondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Laundry after', style: AppTypography.labelMedium),
+                Text(
+                  '${_item.laundryThreshold} wears',
+                  style: AppTypography.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              IconButton(
+                icon: const Icon(
+                  Icons.remove_circle_outline,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: _item.laundryThreshold > 1
+                    ? () => _updateLaundryThreshold(_item.laundryThreshold - 1)
+                    : null,
+              ),
+              Text(
+                '${_item.laundryThreshold}',
+                style: AppTypography.titleMedium,
+              ),
+              IconButton(
+                icon: const Icon(
+                  Icons.add_circle_outline,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: () =>
+                    _updateLaundryThreshold(_item.laundryThreshold + 1),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final diff = now.difference(date);
+
+    if (diff.inDays == 0) return 'Today';
+    if (diff.inDays == 1) return 'Yesterday';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+
+    return '${date.day}/${date.month}';
+  }
+
+  Color _hexToColor(String hex) {
+    hex = hex.replaceFirst('#', '');
+    if (hex.length == 6) hex = 'FF$hex';
+    return Color(int.parse(hex, radix: 16));
+  }
+
+  void _updateLaundryThreshold(int value) {
+    setState(() {
+      _item = _item.copyWith(laundryThreshold: value);
+    });
+    DatabaseService.saveClothingItem(_item);
+  }
+
+  void _editItem() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ItemReviewScreen(
+          imagePath: _item.imagePath,
+          existingItem: _item,
+          onSave: () {
+            // Refresh item from database
+            final updated = DatabaseService.getClothingItem(_item.id);
+            if (updated != null && mounted) {
+              setState(() => _item = updated);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  void _confirmDelete() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Delete Item'),
+        content: const Text(
+          'Are you sure you want to remove this item from your wardrobe?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _deleteItem();
+            },
+            child: Text('Delete', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteItem() async {
+    await DatabaseService.deleteClothingItem(_item.id);
+    if (mounted) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Item deleted'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
+  }
+}

@@ -1,0 +1,278 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../models/user_profile.dart';
+import '../../../services/database_service.dart';
+import '../../onboarding/screens/wardrobe_setup_screen.dart';
+import '../../outfit/screens/outfit_screen.dart';
+import '../../laundry/screens/laundry_screen.dart';
+import 'wardrobe_screen.dart';
+import 'settings_screen.dart';
+
+class HomeScreen extends ConsumerStatefulWidget {
+  final int initialTab;
+
+  const HomeScreen({super.key, this.initialTab = 0});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  late int _currentIndex;
+  UserProfile? _userProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialTab;
+    _loadUserProfile();
+  }
+
+  Future<void> _loadUserProfile() async {
+    final profile = await DatabaseService.getUserProfile();
+    if (mounted) {
+      setState(() => _userProfile = profile);
+    }
+  }
+
+  Widget _buildTitle() {
+    if (_userProfile == null) return const Text('OOTD');
+
+    final greeting = _getGreeting();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$greeting,',
+          style: AppTypography.bodySmall.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        Text(
+          _userProfile!.name,
+          style: AppTypography.headlineMedium.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  // Screen list
+  final screens = const [WardrobeScreen(), OutfitScreen(), LaundryScreen()];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: _buildTitle(),
+        actions: [
+          if (_currentIndex == 0)
+            IconButton(
+              icon: const Icon(Icons.add_rounded),
+              onPressed: _addNewItem,
+              tooltip: 'Add Item',
+            ),
+          IconButton(
+            icon: const Icon(Icons.person_outline_rounded),
+            onPressed: _showProfile,
+            tooltip: 'Profile',
+          ),
+        ],
+      ),
+      body: IndexedStack(index: _currentIndex, children: screens),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: AppColors.surfaceBorder, width: 1),
+          ),
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          onTap: (index) => setState(() => _currentIndex = index),
+          items: [
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.checkroom_outlined),
+              activeIcon: const Icon(Icons.checkroom),
+              label: 'Wardrobe',
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              activeIcon: const Icon(Icons.auto_awesome),
+              label: 'Outfits',
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.local_laundry_service_outlined),
+              activeIcon: const Icon(Icons.local_laundry_service),
+              label: 'Laundry',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _addNewItem() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
+    );
+  }
+
+  void _showProfile() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Profile Avatar
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.accent, AppColors.accentDark],
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    _userProfile?.name.substring(0, 1).toUpperCase() ?? 'U',
+                    style: AppTypography.displayMedium.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                _userProfile?.name ?? 'User',
+                style: AppTypography.headlineMedium,
+              ),
+              const SizedBox(height: 4),
+
+              Text(
+                '${_userProfile?.age ?? 0} years • ${_userProfile?.heightFormatted ?? ''}',
+                style: AppTypography.bodyMedium,
+              ),
+
+              const SizedBox(height: 24),
+
+              // Stats
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildStatColumn(
+                    DatabaseService.getClothingItemsCount().toString(),
+                    'Items',
+                  ),
+                  _buildStatColumn(
+                    DatabaseService.getAllOutfits().length.toString(),
+                    'Outfits',
+                  ),
+                  _buildStatColumn(
+                    DatabaseService.getLaundryItems().length.toString(),
+                    'In Laundry',
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+
+              // Settings
+              ListTile(
+                leading: const Icon(
+                  Icons.settings_outlined,
+                  color: AppColors.textSecondary,
+                ),
+                title: const Text('Settings'),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.textTertiary,
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  );
+                },
+              ),
+
+              ListTile(
+                leading: const Icon(
+                  Icons.info_outline,
+                  color: AppColors.textSecondary,
+                ),
+                title: const Text('About'),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.textTertiary,
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showAbout();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatColumn(String value, String label) {
+    return Column(
+      children: [
+        Text(value, style: AppTypography.headlineLarge),
+        const SizedBox(height: 4),
+        Text(label, style: AppTypography.bodySmall),
+      ],
+    );
+  }
+
+  void _showAbout() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('OOTD'),
+        content: const Text(
+          'Outfit of the Day\nVersion 1.0.0\n\nA privacy-first wardrobe app with on-device AI.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,174 @@
+import 'package:hive/hive.dart';
+import 'package:uuid/uuid.dart';
+import '../../core/constants/app_constants.dart';
+
+part 'clothing_item.g.dart';
+
+@HiveType(typeId: 1)
+class ClothingItem extends HiveObject {
+  @HiveField(0)
+  final String id;
+
+  @HiveField(1)
+  String imagePath;
+
+  @HiveField(2)
+  int categoryIndex; // ClothingCategory enum index
+
+  @HiveField(3)
+  String? dominantColor; // Hex color string
+
+  @HiveField(4)
+  List<String>? colors; // Additional colors detected
+
+  @HiveField(5)
+  int? materialIndex; // MaterialType enum index
+
+  @HiveField(6)
+  int? fitIndex; // FitType enum index
+
+  @HiveField(7)
+  int? styleIndex; // StyleType enum index
+
+  @HiveField(8)
+  String? brand;
+
+  @HiveField(9)
+  String? notes;
+
+  @HiveField(10)
+  int wearCount;
+
+  @HiveField(11)
+  int laundryThreshold;
+
+  @HiveField(12)
+  bool inLaundry;
+
+  @HiveField(13)
+  DateTime createdAt;
+
+  @HiveField(14)
+  DateTime? lastWornAt;
+
+  @HiveField(15)
+  int? accessoryTypeIndex; // AccessoryType enum index (for accessories only)
+
+  @HiveField(16)
+  int? sizeIndex; // ClothingSize enum index (letter sizes)
+
+  @HiveField(17)
+  int? numericSizeIndex; // NumericSize enum index (for pants etc.)
+
+  @HiveField(18)
+  int? footwearSizeIndex; // FootwearSize enum index (for footwear only)
+
+  ClothingItem({
+    String? id,
+    required this.imagePath,
+    required this.categoryIndex,
+    this.dominantColor,
+    this.colors,
+    this.materialIndex,
+    this.fitIndex,
+    this.styleIndex,
+    this.brand,
+    this.notes,
+    this.wearCount = 0,
+    this.laundryThreshold = AppConstants.defaultLaundryThreshold,
+    this.inLaundry = false,
+    DateTime? createdAt,
+    this.lastWornAt,
+    this.accessoryTypeIndex,
+    this.sizeIndex,
+    this.numericSizeIndex,
+    this.footwearSizeIndex,
+  }) : id = id ?? const Uuid().v4(),
+       createdAt = createdAt ?? DateTime.now();
+
+  // Getters for enum values
+  ClothingCategory get category => ClothingCategory.values[categoryIndex];
+  ClothingMaterial? get material =>
+      materialIndex != null ? ClothingMaterial.values[materialIndex!] : null;
+  FitType? get fit => fitIndex != null ? FitType.values[fitIndex!] : null;
+  StyleType? get style =>
+      styleIndex != null ? StyleType.values[styleIndex!] : null;
+  AccessoryType? get accessoryType => accessoryTypeIndex != null
+      ? AccessoryType.values[accessoryTypeIndex!]
+      : null;
+  ClothingSize? get size =>
+      sizeIndex != null ? ClothingSize.values[sizeIndex!] : null;
+
+  /// Get numeric size (for bottoms)
+  NumericSize? get numericSize =>
+      numericSizeIndex != null ? NumericSize.values[numericSizeIndex!] : null;
+
+  /// Get footwear size
+  FootwearSize? get footwearSize => footwearSizeIndex != null
+      ? FootwearSize.values[footwearSizeIndex!]
+      : null;
+
+  // Check if item should go to laundry
+  bool get needsLaundry => wearCount >= laundryThreshold && !inLaundry;
+
+  // Check if item is available for outfit suggestions
+  bool get isAvailable => !inLaundry && !needsLaundry;
+
+  // Increment wear count
+  void incrementWearCount() {
+    wearCount++;
+    lastWornAt = DateTime.now();
+    if (needsLaundry) {
+      inLaundry = true;
+    }
+    save();
+  }
+
+  // Reset for laundry
+  void resetFromLaundry() {
+    wearCount = 0;
+    inLaundry = false;
+    save();
+  }
+
+  // Copy with method for updates
+  ClothingItem copyWith({
+    String? imagePath,
+    int? categoryIndex,
+    String? dominantColor,
+    List<String>? colors,
+    int? materialIndex,
+    int? fitIndex,
+    int? styleIndex,
+    String? brand,
+    String? notes,
+    int? wearCount,
+    int? laundryThreshold,
+    bool? inLaundry,
+    int? accessoryTypeIndex,
+    int? sizeIndex,
+    int? numericSizeIndex,
+  }) {
+    return ClothingItem(
+      id: id,
+      imagePath: imagePath ?? this.imagePath,
+      categoryIndex: categoryIndex ?? this.categoryIndex,
+      dominantColor: dominantColor ?? this.dominantColor,
+      colors: colors ?? this.colors,
+      materialIndex: materialIndex ?? this.materialIndex,
+      fitIndex: fitIndex ?? this.fitIndex,
+      styleIndex: styleIndex ?? this.styleIndex,
+      brand: brand ?? this.brand,
+      notes: notes ?? this.notes,
+      wearCount: wearCount ?? this.wearCount,
+      laundryThreshold: laundryThreshold ?? this.laundryThreshold,
+      inLaundry: inLaundry ?? this.inLaundry,
+      createdAt: createdAt,
+      lastWornAt: lastWornAt,
+      accessoryTypeIndex: accessoryTypeIndex ?? this.accessoryTypeIndex,
+      sizeIndex: sizeIndex ?? this.sizeIndex,
+      numericSizeIndex: numericSizeIndex ?? this.numericSizeIndex,
+      footwearSizeIndex: footwearSizeIndex ?? this.footwearSizeIndex,
+    );
+  }
+}

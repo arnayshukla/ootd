@@ -1,0 +1,518 @@
+import 'dart:io';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../models/clothing_item.dart';
+import '../../../services/database_service.dart';
+import '../../../services/color_service.dart';
+
+class ItemReviewScreen extends ConsumerStatefulWidget {
+  final String imagePath;
+  final VoidCallback? onSave;
+  final VoidCallback? onDiscard; // Optional discard callback for full-body mode
+  final ClothingItem? existingItem; // For editing existing items
+  final ClothingCategory? suggestedCategory; // AI-suggested category
+  final String? suggestedColor; // AI-suggested dominant color
+
+  const ItemReviewScreen({
+    super.key,
+    required this.imagePath,
+    this.onSave,
+    this.onDiscard,
+    this.existingItem,
+    this.suggestedCategory,
+    this.suggestedColor,
+  });
+
+  @override
+  ConsumerState<ItemReviewScreen> createState() => _ItemReviewScreenState();
+}
+
+class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
+  late ClothingCategory _selectedCategory;
+  ClothingMaterial? _selectedMaterial;
+  FitType? _selectedFit;
+  StyleType? _selectedStyle;
+  AccessoryType? _selectedAccessoryType;
+  ClothingSize? _selectedSize;
+  NumericSize? _selectedNumericSize;
+  FootwearSize? _selectedFootwearSize;
+  FootwearStyle? _selectedFootwearStyle;
+  final _brandController = TextEditingController();
+  final _notesController = TextEditingController();
+
+  String? _dominantColor;
+  List<String> _detectedColors = [];
+  bool _isAnalyzing = true;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.existingItem != null) {
+      _selectedCategory = widget.existingItem!.category;
+      _selectedMaterial = widget.existingItem!.material;
+      _selectedFit = widget.existingItem!.fit;
+      _selectedStyle = widget.existingItem!.style;
+      _selectedAccessoryType = widget.existingItem!.accessoryType;
+      _selectedSize = widget.existingItem!.size;
+      _selectedNumericSize = widget.existingItem!.numericSize;
+      _selectedFootwearSize = widget.existingItem!.footwearSize;
+      _brandController.text = widget.existingItem!.brand ?? '';
+      _notesController.text = widget.existingItem!.notes ?? '';
+      _dominantColor = widget.existingItem!.dominantColor;
+      _detectedColors = widget.existingItem!.colors ?? [];
+      _isAnalyzing = false;
+    } else {
+      // Use AI suggestions if available
+      _selectedCategory = widget.suggestedCategory ?? ClothingCategory.tshirt;
+      if (widget.suggestedColor != null) {
+        _dominantColor = widget.suggestedColor;
+        _detectedColors = [widget.suggestedColor!];
+      }
+      _analyzeImage();
+    }
+  }
+
+  @override
+  void dispose() {
+    _brandController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _analyzeImage() async {
+    try {
+      // Extract colors from image
+      final colors = await ColorService.extractColors(widget.imagePath);
+      if (mounted) {
+        setState(() {
+          _dominantColor = colors.isNotEmpty ? colors.first : null;
+          _detectedColors = colors;
+          _isAnalyzing = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAnalyzing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Review Item'),
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+        ),
+        actions: [
+          // Skip button (only show if onDiscard callback exists)
+          if (widget.onDiscard != null)
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onDiscard?.call();
+              },
+              child: const Text('Skip'),
+            ),
+          // Save button
+          TextButton(
+            onPressed: _isSaving ? null : _saveItem,
+            child: _isSaving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Save'),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Image Preview
+            AspectRatio(
+              aspectRatio: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.surfaceBorder),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: Image.file(File(widget.imagePath), fit: BoxFit.cover),
+                ),
+              ),
+            ).animate().fadeIn(duration: 300.ms),
+
+            const SizedBox(height: 24),
+
+            // Detected Colors
+            if (_isAnalyzing)
+              _buildLoadingSection('Analyzing colors...')
+            else if (_detectedColors.isNotEmpty)
+              _buildColorSection(),
+
+            const SizedBox(height: 24),
+
+            // Category Selection
+            _buildSectionTitle('Category'),
+            const SizedBox(height: 12),
+            _buildCategorySelector(),
+
+            const SizedBox(height: 24),
+
+            // Material Selection
+            _buildSectionTitle('Material'),
+            const SizedBox(height: 12),
+            _buildChipSelector<ClothingMaterial>(
+              values: ClothingMaterial.values,
+              selected: _selectedMaterial,
+              labelBuilder: (m) => m.label,
+              onSelected: (m) => setState(() => _selectedMaterial = m),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Fit Selection
+            _buildSectionTitle('Fit'),
+            const SizedBox(height: 12),
+            _buildChipSelector<FitType>(
+              values: FitType.values,
+              selected: _selectedFit,
+              labelBuilder: (f) => f.label,
+              onSelected: (f) => setState(() => _selectedFit = f),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Style Selection
+            _buildSectionTitle('Style'),
+            const SizedBox(height: 12),
+            _buildChipSelector<StyleType>(
+              values: StyleType.values,
+              selected: _selectedStyle,
+              labelBuilder: (s) => s.label,
+              onSelected: (s) => setState(() => _selectedStyle = s),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Accessory Type (only for accessories)
+            if (_selectedCategory == ClothingCategory.bag) ...[
+              _buildSectionTitle('Accessory Type'),
+              const SizedBox(height: 12),
+              _buildChipSelector<AccessoryType>(
+                values: AccessoryType.values,
+                selected: _selectedAccessoryType,
+                labelBuilder: (a) => a.label,
+                onSelected: (a) => setState(() => _selectedAccessoryType = a),
+              ),
+              const SizedBox(height: 24),
+            ],
+
+            // Size Selection (letter sizes for tops, dresses, outerwear)
+            if (_selectedCategory == ClothingCategory.tshirt ||
+                _selectedCategory == ClothingCategory.dress ||
+                _selectedCategory == ClothingCategory.jacket) ...[
+              _buildSectionTitle('Size (Optional)'),
+              const SizedBox(height: 12),
+              _buildChipSelector<ClothingSize>(
+                values: ClothingSize.values,
+                selected: _selectedSize,
+                labelBuilder: (s) => s.label,
+                onSelected: (s) => setState(() => _selectedSize = s),
+              ),
+              const SizedBox(height: 24),
+            ],
+
+            // Numeric Size (for bottoms)
+            if (_selectedCategory == ClothingCategory.jeans) ...[
+              _buildSectionTitle('Size (Optional)'),
+              const SizedBox(height: 12),
+              _buildChipSelector<NumericSize>(
+                values: NumericSize.values,
+                selected: _selectedNumericSize,
+                labelBuilder: (n) => n.label,
+                onSelected: (n) => setState(() => _selectedNumericSize = n),
+              ),
+              const SizedBox(height: 24),
+            ],
+
+            // Footwear size (for footwear)
+            if (_selectedCategory == ClothingCategory.sneakers) ...[
+              _buildSectionTitle('Shoe Size'),
+              const SizedBox(height: 12),
+              _buildChipSelector<FootwearSize>(
+                values: FootwearSize.values,
+                selected: _selectedFootwearSize,
+                labelBuilder: (s) => s.label,
+                onSelected: (s) => setState(() => _selectedFootwearSize = s),
+              ),
+              const SizedBox(height: 24),
+            ],
+
+            // Footwear style (replaces regular style for footwear)
+            if (_selectedCategory == ClothingCategory.sneakers) ...[
+              _buildSectionTitle('Footwear Style'),
+              const SizedBox(height: 12),
+              _buildChipSelector<FootwearStyle>(
+                values: FootwearStyle.values,
+                selected: _selectedFootwearStyle,
+                labelBuilder: (s) => s.label,
+                onSelected: (s) => setState(() => _selectedFootwearStyle = s),
+              ),
+              const SizedBox(height: 24),
+            ],
+
+            // Brand
+            _buildSectionTitle('Brand (Optional)'),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _brandController,
+              style: AppTypography.bodyLarge,
+              decoration: const InputDecoration(
+                hintText: 'e.g., Nike, Zara, H&M',
+                prefixIcon: Icon(
+                  Icons.sell_outlined,
+                  color: AppColors.textTertiary,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Notes
+            _buildSectionTitle('Notes (Optional)'),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _notesController,
+              style: AppTypography.bodyLarge,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                hintText: 'Any additional notes...',
+              ),
+            ),
+
+            const SizedBox(height: 40),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingSection(String text) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.surfaceBorder),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 12),
+          Text(text, style: AppTypography.bodyMedium),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildColorSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('Detected Colors'),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: _detectedColors.map((colorHex) {
+            final color = _hexToColor(colorHex);
+            final isSelected = colorHex == _dominantColor;
+            return GestureDetector(
+              onTap: () => setState(() => _dominantColor = colorHex),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.accent
+                        : AppColors.surfaceBorder,
+                    width: isSelected ? 3 : 1,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: AppColors.accent.withValues(alpha: 0.3),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: isSelected
+                    ? const Icon(Icons.check, color: Colors.white, size: 20)
+                    : null,
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    ).animate().fadeIn(duration: 300.ms);
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(title, style: AppTypography.labelLarge);
+  }
+
+  Widget _buildCategorySelector() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: ClothingCategory.values.map((category) {
+        final isSelected = _selectedCategory == category;
+        return ChoiceChip(
+          label: Text(category.label),
+          selected: isSelected,
+          onSelected: (_) => setState(() => _selectedCategory = category),
+          selectedColor: AppColors.accent,
+          backgroundColor: AppColors.surface,
+          labelStyle: AppTypography.labelMedium.copyWith(
+            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildChipSelector<T>({
+    required List<T> values,
+    required T? selected,
+    required String Function(T) labelBuilder,
+    required void Function(T?) onSelected,
+  }) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: values.map((value) {
+        final isSelected = selected == value;
+        return ChoiceChip(
+          label: Text(labelBuilder(value)),
+          selected: isSelected,
+          onSelected: (sel) => onSelected(sel ? value : null),
+          selectedColor: AppColors.accent,
+          backgroundColor: AppColors.surface,
+          labelStyle: AppTypography.labelMedium.copyWith(
+            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Color _hexToColor(String hex) {
+    hex = hex.replaceFirst('#', '');
+    if (hex.length == 6) {
+      hex = 'FF$hex';
+    }
+    return Color(int.parse(hex, radix: 16));
+  }
+
+  Future<void> _saveItem() async {
+    setState(() => _isSaving = true);
+
+    try {
+      String savedPath;
+
+      // Only copy image if it's a new item (not editing)
+      if (widget.existingItem == null) {
+        // Copy image to app documents directory
+        final appDir = await getApplicationDocumentsDirectory();
+        final clothingDir = Directory('${appDir.path}/clothing');
+        if (!await clothingDir.exists()) {
+          await clothingDir.create(recursive: true);
+        }
+
+        final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+        savedPath = '${clothingDir.path}/$fileName';
+        await File(widget.imagePath).copy(savedPath);
+      } else {
+        // Use existing image path
+        savedPath = widget.existingItem!.imagePath;
+      }
+
+      // Create or update clothing item
+      final item = ClothingItem(
+        id: widget.existingItem?.id,
+        imagePath: savedPath,
+        categoryIndex: _selectedCategory.index,
+        dominantColor: _dominantColor,
+        colors: _detectedColors,
+        materialIndex: _selectedMaterial?.index,
+        fitIndex: _selectedFit?.index,
+        styleIndex: _selectedStyle?.index,
+        accessoryTypeIndex: _selectedAccessoryType?.index,
+        sizeIndex: _selectedSize?.index,
+        numericSizeIndex: _selectedNumericSize?.index,
+        footwearSizeIndex: _selectedFootwearSize?.index,
+        brand: _brandController.text.isNotEmpty
+            ? _brandController.text.trim()
+            : null,
+        notes: _notesController.text.isNotEmpty
+            ? _notesController.text.trim()
+            : null,
+        wearCount: widget.existingItem?.wearCount ?? 0,
+        laundryThreshold:
+            widget.existingItem?.laundryThreshold ??
+            AppConstants.defaultLaundryThreshold,
+      );
+
+      // Save to database
+      await DatabaseService.saveClothingItem(item);
+
+      if (mounted) {
+        setState(() => _isSaving = false);
+        Navigator.of(context).pop();
+      }
+
+      // Schedule callback for next microtask to ensure pop completes
+      if (widget.onSave != null) {
+        scheduleMicrotask(widget.onSave!);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error saving item: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        // _isSaving is already set to false in try/catch blocks
+      }
+    }
+  }
+}
