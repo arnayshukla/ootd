@@ -1,23 +1,16 @@
 class ApiConfig {
-  // Backend URL - Update this after Railway deployment
-  static const String backendUrl = String.fromEnvironment(
-    'BACKEND_URL',
-    defaultValue: 'http://localhost:3000', // Local development
-  );
+  // Backend URL - Railway production deployment
+  static const String backendUrl =
+      'https://ootd-production-0dd9.up.railway.app';
 
-  // OpenAI configuration (for direct calls - deprecated in production)
-  static const String openaiApiKey = String.fromEnvironment(
-    'OPENAI_API_KEY',
-    defaultValue: '',
-  );
-
+  // OpenAI configuration (deprecated - using backend proxy)
+  static const String openaiApiKey = '';
   static const String openaiEndpoint =
       'https://api.openai.com/v1/chat/completions';
   static const String openaiModel = 'gpt-4o-mini';
 
-  // Use backend proxy in production
-  static bool get useBackendProxy =>
-      backendUrl.contains('railway.app') || backendUrl.contains('production');
+  // Always use backend proxy in production
+  static bool get useBackendProxy => true;
 
-  static bool get isConfigured => useBackendProxy || openaiApiKey.isNotEmpty;
+  static bool get isConfigured => backendUrl.isNotEmpty;
 }
