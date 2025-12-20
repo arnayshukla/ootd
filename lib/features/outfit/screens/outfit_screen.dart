@@ -634,17 +634,10 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).hideCurrentSnackBar(); // Clear any existing
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Outfit marked as worn!'),
+        const SnackBar(
+          content: Text('Outfit marked as worn!'),
           backgroundColor: AppColors.success,
-          duration: const Duration(seconds: 2),
-          action: SnackBarAction(
-            label: 'Undo',
-            textColor: Colors.white,
-            onPressed: () {
-              // TODO: Implement undo
-            },
-          ),
+          duration: Duration(seconds: 2),
         ),
       );
     }
@@ -675,9 +668,8 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
     if (confirmed == true) {
       await DatabaseService.deleteOutfit(outfit.id);
-      setState(() {
-        _savedOutfits.remove(outfit);
-      });
+      // Trigger rebuild to refresh the outfit list
+      setState(() {});
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
