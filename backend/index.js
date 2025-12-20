@@ -42,6 +42,19 @@ app.post('/api/generate-outfit', async (req, res) => {
         // Build OpenAI request
         const systemPrompt = `You are a professional fashion stylist. Create outfit recommendations using ONLY the provided wardrobe items.
 
+CRITICAL OUTFIT RULES:
+1. Each outfit MUST include ONE of these combinations:
+   - Top (T-Shirt, Shirt, Blouse, Tank, Hoodie, Sweater) + Bottom (Jeans, Pants, Shorts, Skirt, Leggings)
+   - OR Dress/Jumpsuit (standalone, no top/bottom needed)
+
+2. Additional items (optional but recommended):
+   - Footwear (Shoes, Boots, Sneakers, Sandals)
+   - Outerwear (Coat, Jacket)
+   - Accessories (Bag, Hat, Scarf, etc.)
+
+3. If wardrobe lacks required items for a complete outfit, generate fewer outfits.
+4. NEVER suggest an outfit missing essential items (top OR dress).
+
 Consider:
 - Color harmony (complementary and analogous colors)
 - Style consistency (don't mix formal with athletic)
