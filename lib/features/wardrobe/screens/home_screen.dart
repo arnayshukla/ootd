@@ -71,8 +71,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       'Good to see you',
       'Ready to style?',
     ];
-    final random = DateTime.now().millisecondsSinceEpoch % greetings.length;
-    return greetings[random];
+    final random = Random();
+    return greetings[random.nextInt(greetings.length)];
   }
 
   // Screen list

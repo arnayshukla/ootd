@@ -146,7 +146,7 @@ function buildPrompt(occasion, wardrobe, bmi) {
     prompt += '\nAvailable wardrobe items:\n';
 
     wardrobe.forEach(item => {
-        prompt += `- ${item.id}: ${item.type} (${item.color}, ${item.material}, ${item.style} style, ${item.fit} fit)`;
+        prompt += `- ${item.id}: ${item.type} (${item.color}, ${item.material || 'unknown material'}, ${item.style} style, ${item.fit} fit)`;
         if (item.notes) {
             prompt += ` [Note: ${item.notes}]`;
         }

@@ -475,7 +475,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           SnackBar(
             content: Text(
               'You need at least 3 clothing items in your wardrobe to generate outfits.\n'
-              'Current: ${availableItems.length} ${availableItems.length == 1 ? 'item' : 'items'}. '
+              'Current: ${availableItems.length} item${availableItems.length == 1 ? '' : 's'}. '
               'Add ${3 - availableItems.length} more!',
             ),
             backgroundColor: AppColors.error,
