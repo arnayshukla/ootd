@@ -8,6 +8,7 @@ import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/llm_outfit_service.dart';
+import '../../onboarding/screens/add_items_screen.dart';
 import '../../../core/config/api_config.dart';
 
 class OutfitScreen extends ConsumerStatefulWidget {
@@ -462,11 +463,24 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
       if (availableItems.length < 3) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Need at least 3 items for AI suggestions. Add more clothes!',
+              'You need at least 3 clothing items in your wardrobe to generate outfits.\n'
+              'Current: ${availableItems.length} ${availableItems.length == 1 ? 'item' : 'items'}. '
+              'Add ${3 - availableItems.length} more!',
             ),
-            backgroundColor: AppColors.warning,
+            backgroundColor: AppColors.error,
+            duration: const Duration(seconds: 4),
+            action: SnackBarAction(
+              label: 'Add Items',
+              textColor: Colors.white,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AddItemsScreen()),
+                );
+              },
+            ),
           ),
         );
         return;
