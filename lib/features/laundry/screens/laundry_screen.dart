@@ -31,14 +31,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
 
   void _loadLaundryItems() {
     setState(() {
-      final items = DatabaseService.getLaundryItems();
-      print('DEBUG LAUNDRY: Query returned ${items.length} items');
-      for (var item in items) {
-        print(
-          '  - ${item.brand ?? 'No brand'} ${item.category.label}: wearCount=${item.wearCount}, inLaundry=${item.inLaundry}, threshold=${item.laundryThreshold}',
-        );
-      }
-      _laundryItems = items;
+      _laundryItems = DatabaseService.getLaundryItems();
     });
   }
 
@@ -273,15 +266,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
       SnackBar(
         content: Text('${item.category.label} marked as clean'),
         backgroundColor: AppColors.success,
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            item.inLaundry = true;
-            item.wearCount = item.laundryThreshold;
-            item.save();
-            _loadLaundryItems(); // Refresh after undo
-          },
-        ),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
