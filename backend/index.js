@@ -49,6 +49,16 @@ Consider:
 - Weather and season
 - Body type (BMI provided for fit suggestions)
 - Fashion principles and current trends
+- User notes on items (if provided)
+
+CRITICAL OUTFIT RULES:
+1. Each outfit MUST include EITHER:
+   - A top (T-Shirt, Shirt, Blouse, Tank, Hoodie, or Sweater) + bottom (Jeans, Pants, Shorts, Skirt, or Leggings)
+   - OR a dress/jumpsuit (standalone, no top/bottom needed)
+2. Footwear is recommended but optional
+3. Accessories are optional
+
+If wardrobe lacks required categories, return fewer outfits.
 
 Return JSON with this EXACT structure (no markdown, just JSON):
 {

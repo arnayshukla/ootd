@@ -611,6 +611,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       SnackBar(
         content: const Text('Outfit marked as worn!'),
         backgroundColor: AppColors.success,
+        duration: const Duration(seconds: 2),
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () {
