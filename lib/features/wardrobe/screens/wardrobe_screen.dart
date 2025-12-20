@@ -71,6 +71,13 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Reload items every time screen builds to update laundry icons
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _loadItems();
+      }
+    });
+
     return Column(
       children: [
         // Search Bar
