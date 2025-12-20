@@ -44,6 +44,13 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Reload items every time this screen is built (when tab is selected)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _loadLaundryItems();
+      }
+    });
+
     return Column(
       children: [
         // Header Card
