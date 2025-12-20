@@ -224,37 +224,45 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
         }
 
         if (items.length >= 2) {
-        results.add({'name': name, 'items': items, 'reasoning': reasoning});
+          results.add({'name': name, 'items': items, 'reasoning': reasoning});
+        }
       }
 
       // Filter out invalid outfits before returning
-      final validOutfits = results.where((outfit) => _isValidOutfit(outfit['items'] as List<ClothingItem>)).toList();
+      final validOutfits = results
+          .where(
+            (outfit) => _isValidOutfit(outfit['items'] as List<ClothingItem>),
+          )
+          .toList();
 
-      print('LLM: Parsed ${validOutfits.length} outfits');
+      print('LLM: Parsed ${validOutfits.length} valid outfits');
       return validOutfits;
     } catch (e) {
-      debugPrint('LLM: Parse error: $e');
-      debugPrint('Response was: $responseText');
+      print('LLM: Parse error: $e');
+      print('Response was: $responseText');
       return [];
     }
   }
 
   /// Validate outfit completeness
   static bool _isValidOutfit(List<ClothingItem> items) {
-    final hasTop = items.any((item) =>
-        item.category == ClothingCategory.tShirt ||
-        item.category == ClothingCategory.shirt ||
-        item.category == ClothingCategory.blouse ||
-        item.category == ClothingCategory.hoodie ||
-        item.category == ClothingCategory.sweater ||
-        item.category == ClothingCategory.tank);
+    final hasTop = items.any(
+      (item) =>
+          item.category == ClothingCategory.tShirt ||
+          item.category == ClothingCategory.shirt ||
+          item.category == ClothingCategory.blouse ||
+          item.category == ClothingCategory.hoodie ||
+          item.category == ClothingCategory.sweater ||
+          item.category == ClothingCategory.tank,
+    );
 
-    final hasDressOrJumpsuit = items.any((item) =>
-        item.category == ClothingCategory.dress ||
-        item.category == ClothingCategory.jumpsuit);
+    final hasDressOrJumpsuit = items.any(
+      (item) =>
+          item.category == ClothingCategory.dress ||
+          item.category == ClothingCategory.jumpsuit,
+    );
 
     // Valid if has top OR dress/jumpsuit
     return hasTop || hasDressOrJumpsuit;
   }
 }
-```
