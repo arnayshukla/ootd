@@ -249,7 +249,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
   static bool _isValidOutfit(List<ClothingItem> items) {
     final hasTop = items.any(
       (item) =>
-          item.category == ClothingCategory.tShirt ||
+          item.category == ClothingCategory.tshirt ||
           item.category == ClothingCategory.shirt ||
           item.category == ClothingCategory.blouse ||
           item.category == ClothingCategory.hoodie ||
