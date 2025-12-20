@@ -272,6 +272,33 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
               style: AppTypography.bodyMedium,
             ),
             const SizedBox(height: 32),
+            // Info tip about auto-detection
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.symmetric(horizontal: 32),
+              decoration: BoxDecoration(
+                color: AppColors.info.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.info.withOpacity(0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.lightbulb_outline,
+                    color: AppColors.info,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Tip: All clothing articles will be automatically detected from a full-body photo!',
+                      style: TextStyle(color: AppColors.info, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
             Row(
               children: [
                 Expanded(

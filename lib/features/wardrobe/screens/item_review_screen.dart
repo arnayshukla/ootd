@@ -251,8 +251,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               const SizedBox(height: 24),
             ],
 
-            // Footwear size (for footwear)
-            if (_selectedCategory == ClothingCategory.sneakers) ...[
+            // Footwear size (for all footwear)
+            if (_selectedCategory.isFootwear) ...[
               _buildSectionTitle('Shoe Size'),
               const SizedBox(height: 12),
               _buildChipSelector<FootwearSize>(
@@ -264,8 +264,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               const SizedBox(height: 24),
             ],
 
-            // Footwear style (replaces regular style for footwear)
-            if (_selectedCategory == ClothingCategory.sneakers) ...[
+            // Footwear style (for all footwear)
+            if (_selectedCategory.isFootwear) ...[
               _buildSectionTitle('Footwear Style'),
               const SizedBox(height: 12),
               _buildChipSelector<FootwearStyle>(
@@ -389,19 +389,22 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: ClothingCategory.values.map((category) {
-        final isSelected = _selectedCategory == category;
-        return ChoiceChip(
-          label: Text(category.label),
-          selected: isSelected,
-          onSelected: (_) => setState(() => _selectedCategory = category),
-          selectedColor: AppColors.accent,
-          backgroundColor: AppColors.surface,
-          labelStyle: AppTypography.labelMedium.copyWith(
-            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-          ),
-        );
-      }).toList(),
+      children: ClothingCategory.values
+          .where((category) => category != ClothingCategory.sneakers)
+          .map((category) {
+            final isSelected = _selectedCategory == category;
+            return ChoiceChip(
+              label: Text(category.label),
+              selected: isSelected,
+              onSelected: (_) => setState(() => _selectedCategory = category),
+              selectedColor: AppColors.accent,
+              backgroundColor: AppColors.surface,
+              labelStyle: AppTypography.labelMedium.copyWith(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+              ),
+            );
+          })
+          .toList(),
     );
   }
 

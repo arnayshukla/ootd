@@ -31,7 +31,14 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
 
   void _loadLaundryItems() {
     setState(() {
-      _laundryItems = DatabaseService.getLaundryItems();
+      final items = DatabaseService.getLaundryItems();
+      print('DEBUG LAUNDRY: Query returned ${items.length} items');
+      for (var item in items) {
+        print(
+          '  - ${item.brand ?? 'No brand'} ${item.category.label}: wearCount=${item.wearCount}, inLaundry=${item.inLaundry}, threshold=${item.laundryThreshold}',
+        );
+      }
+      _laundryItems = items;
     });
   }
 

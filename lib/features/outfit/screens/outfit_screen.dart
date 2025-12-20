@@ -350,6 +350,15 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 ),
               ),
               Text('Worn ${outfit.wearCount}x', style: AppTypography.bodySmall),
+              const SizedBox(width: 8),
+              // Delete button
+              IconButton(
+                icon: const Icon(Icons.delete_outline, size: 20),
+                color: AppColors.textSecondary,
+                onPressed: () => _deleteOutfit(outfit),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -621,18 +630,63 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
     setState(() {});
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Outfit marked as worn!'),
-        backgroundColor: AppColors.success,
-        duration: const Duration(seconds: 2),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            // TODO: Implement undo
-          },
+    // Show confirmation scoped to this screen only
+    if (mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar(); // Clear any existing
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Outfit marked as worn!'),
+          backgroundColor: AppColors.success,
+          duration: const Duration(seconds: 2),
+          action: SnackBarAction(
+            label: 'Undo',
+            textColor: Colors.white,
+            onPressed: () {
+              // TODO: Implement undo
+            },
+          ),
         ),
+      );
+    }
+  }
+
+  Future<void> _deleteOutfit(Outfit outfit) async {
+    // Show confirmation dialog
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Outfit?'),
+        content: Text(
+          'Are you sure you want to delete "${outfit.name ?? outfit.occasion.label}"?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Delete'),
+          ),
+        ],
       ),
     );
+
+    if (confirmed == true) {
+      await DatabaseService.deleteOutfit(outfit.id);
+      setState(() {
+        _savedOutfits.remove(outfit);
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Outfit deleted'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 }

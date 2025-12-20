@@ -16,7 +16,7 @@ class WardrobeSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
-  int _selectedOption = 0; // 0: Individual photos, 1: Full body photo
+  int _selectedOption = 1; // 0: Individual photos, 1: Full body photo
 
   @override
   Widget build(BuildContext context) {
@@ -48,22 +48,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
 
               const SizedBox(height: 32),
 
-              // Option 1: Individual Photos
-              _buildOptionCard(
-                    index: 0,
-                    icon: Icons.add_photo_alternate_outlined,
-                    title: 'Add Individual Items',
-                    description:
-                        'Take photos of each clothing item separately for best accuracy',
-                    isRecommended: true,
-                  )
-                  .animate()
-                  .fadeIn(delay: 200.ms, duration: 400.ms)
-                  .slideX(begin: -0.1, end: 0),
-
-              const SizedBox(height: 16),
-
-              // Option 2: Full Body Photo
+              // Option 2: Full Body Photo (now first)
               _buildOptionCard(
                     index: 1,
                     icon: Icons.person_outline_rounded,
@@ -73,7 +58,22 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                     isRecommended: false,
                   )
                   .animate()
-                  .fadeIn(delay: 300.ms, duration: 400.ms)
+                  .fadeIn(delay: 200.ms, duration: 400.ms) // Adjusted delay
+                  .slideX(begin: -0.1, end: 0),
+
+              const SizedBox(height: 16),
+
+              // Option 1: Individual Items (now second)
+              _buildOptionCard(
+                    index: 0,
+                    icon: Icons.add_photo_alternate_outlined,
+                    title: 'Add Individual Items',
+                    description:
+                        'Take photos of each clothing item separately for best accuracy',
+                    isRecommended: true,
+                  )
+                  .animate()
+                  .fadeIn(delay: 300.ms, duration: 400.ms) // Adjusted delay
                   .slideX(begin: -0.1, end: 0),
 
               const Spacer(),

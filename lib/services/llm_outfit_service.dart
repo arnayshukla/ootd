@@ -79,6 +79,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
         'material': item.material?.label ?? 'Unknown',
         'style': item.style?.label ?? 'Casual',
         'fit': item.fit?.label ?? 'Regular',
+        'notes': item.notes ?? '', // Add notes for AI consideration
         if (item.brand != null) 'brand': item.brand!,
       };
     }).toList();
