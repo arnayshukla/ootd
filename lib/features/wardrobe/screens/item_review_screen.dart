@@ -178,8 +178,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            AppColors.primary.withOpacity(0.95),
-                            AppColors.accent.withOpacity(0.85),
+                            AppColors.accent.withOpacity(0.95),
+                            AppColors.accentLight.withOpacity(0.85),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(20),
