@@ -68,6 +68,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       _notesController.text = widget.existingItem!.notes ?? '';
       _dominantColor = widget.existingItem!.dominantColor;
       _detectedColors = widget.existingItem!.colors ?? [];
+      _customMaterialName = widget.existingItem!.customMaterialName;
       _isAnalyzing = false;
     } else {
       // Use AI suggestions if available
@@ -300,13 +301,15 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             if (_selectedMaterial == ClothingMaterial.other)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
-                child: TextField(
+                child: TextFormField(
+                  initialValue: _customMaterialName,
                   decoration: const InputDecoration(
                     labelText: 'Specify Material',
                     hintText: 'e.g., Velvet, Suede, Nylon',
                     border: OutlineInputBorder(),
                   ),
-                  onChanged: (value) => _customMaterialName = value,
+                  onChanged: (value) =>
+                      setState(() => _customMaterialName = value),
                   style: AppTypography.bodyLarge,
                 ),
               ),
@@ -605,6 +608,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         sizeIndex: _selectedSize?.index,
         numericSizeIndex: _selectedNumericSize?.index,
         footwearSizeIndex: _selectedFootwearSize?.index,
+        customMaterialName: _selectedMaterial == ClothingMaterial.other
+            ? _customMaterialName
+            : null,
         brand: _brandController.text.isNotEmpty
             ? _brandController.text.trim()
             : null,

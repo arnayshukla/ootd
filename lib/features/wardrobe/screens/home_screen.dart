@@ -225,12 +225,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Icons.chevron_right,
                   color: AppColors.textTertiary,
                 ),
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(context);
-                  Navigator.push(
+                  await Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const SettingsScreen()),
                   );
+                  // Reload profile after returning from settings
+                  _loadUserProfile();
                 },
               ),
 

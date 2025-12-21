@@ -36,13 +36,14 @@ class ClothingItemAdapter extends TypeAdapter<ClothingItem> {
       sizeIndex: fields[16] as int?,
       numericSizeIndex: fields[17] as int?,
       footwearSizeIndex: fields[18] as int?,
+      customMaterialName: fields[19] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, ClothingItem obj) {
     writer
-      ..writeByte(19)
+      ..writeByte(20)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -80,7 +81,9 @@ class ClothingItemAdapter extends TypeAdapter<ClothingItem> {
       ..writeByte(17)
       ..write(obj.numericSizeIndex)
       ..writeByte(18)
-      ..write(obj.footwearSizeIndex);
+      ..write(obj.footwearSizeIndex)
+      ..writeByte(19)
+      ..write(obj.customMaterialName);
   }
 
   @override
