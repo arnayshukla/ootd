@@ -32,25 +32,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildSettingTile(
             icon: Icons.person_outline,
             title: 'Edit Profile',
-            subtitle: 'Update your name, age, and height',
-            onTap: () {
-              // TODO: Navigate to profile edit screen
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Profile editing coming soon!')),
-              );
-            },
-          ),
-
-          const SizedBox(height: 24),
-
-          // App Settings
-          Text('Appearance', style: AppTypography.headlineMedium),
-          const SizedBox(height: 12),
-
-          // Profile Editing
-          _buildSettingTile(
-            icon: Icons.person_outline,
-            title: 'Edit Profile',
             subtitle: 'Update your personal information',
             onTap: () async {
               final profile = await DatabaseService.getUserProfile();
@@ -64,6 +45,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               }
             },
           ),
+
+          const SizedBox(height: 24),
+
+          // App Settings
+          Text('Appearance', style: AppTypography.headlineMedium),
+          const SizedBox(height: 12),
 
           _buildSettingTile(
             icon: Icons.notifications_outlined,
