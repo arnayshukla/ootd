@@ -81,11 +81,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(userProfileProvider);
-
     // Reload profile on every build to catch updates
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.invalidate(userProfileProvider);
+      _loadUserProfile();
     });
 
     return Scaffold(
