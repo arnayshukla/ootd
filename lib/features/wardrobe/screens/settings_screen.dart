@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/database_service.dart';
+import 'profile_edit_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -43,8 +44,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 24),
 
           // App Settings
-          Text('App Settings', style: AppTypography.headlineMedium),
+          Text('Appearance', style: AppTypography.headlineMedium),
           const SizedBox(height: 12),
+
+          // Profile Editing
+          _buildSettingTile(
+            icon: Icons.person_outline,
+            title: 'Edit Profile',
+            subtitle: 'Update your personal information',
+            onTap: () async {
+              final profile = await DatabaseService.getUserProfile();
+              if (profile != null && mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ProfileEditScreen(currentProfile: profile),
+                  ),
+                );
+              }
+            },
+          ),
 
           _buildSettingTile(
             icon: Icons.notifications_outlined,
