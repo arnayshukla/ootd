@@ -311,21 +311,6 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                 ),
               ),
 
-            // Custom Material Field (when Other is selected)
-            if (_selectedMaterial == ClothingMaterial.other)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Specify Material',
-                    hintText: 'e.g., Velvet, Suede, Nylon',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (value) => _customMaterialName = value,
-                  style: AppTypography.bodyLarge,
-                ),
-              ),
-
             const SizedBox(height: 24),
 
             // Fit Selection
