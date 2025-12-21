@@ -105,6 +105,42 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     }
   }
 
+  Future<void> _showColorPicker() async {
+    Color pickerColor = _dominantColor != null
+        ? Color(int.parse(_dominantColor!.replaceAll('#', '0xFF')))
+        : AppColors.accent;
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Pick a color'),
+        content: SingleChildScrollView(
+          child: ColorPicker(
+            pickerColor: pickerColor,
+            onColorChanged: (color) => pickerColor = color,
+            pickerAreaHeightPercent: 0.8,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _dominantColor =
+                    '#${pickerColor.value.toRadixString(16).substring(2).toUpperCase()}';
+              });
+              Navigator.pop(context);
+            },
+            child: const Text('Select'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
