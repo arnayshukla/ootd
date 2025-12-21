@@ -28,6 +28,7 @@ dependencies:
   
   # UI
   flutter_animate: ^4.5.0
+  flutter_colorpicker: ^1.0.3
   
   # Utilities
   uuid: ^4.3.3
