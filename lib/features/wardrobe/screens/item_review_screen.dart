@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
@@ -46,6 +47,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   final _notesController = TextEditingController();
 
   String? _dominantColor;
+  String? _customMaterialName;
   List<String> _detectedColors = [];
   bool _isAnalyzing = true;
   bool _isSaving = false;
@@ -220,7 +222,24 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             if (_isAnalyzing)
               _buildLoadingSection('Analyzing colors...')
             else if (_detectedColors.isNotEmpty)
-              _buildColorSection(),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildColorSection(),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _showColorPicker,
+                    icon: const Icon(Icons.palette, size: 20),
+                    label: const Text('Pick Custom Color'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
 
             const SizedBox(height: 24),
 
@@ -240,6 +259,21 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               labelBuilder: (m) => m.label,
               onSelected: (m) => setState(() => _selectedMaterial = m),
             ),
+
+            // Custom Material Field (when Other is selected)
+            if (_selectedMaterial == ClothingMaterial.other)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Specify Material',
+                    hintText: 'e.g., Velvet, Suede, Nylon',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) => _customMaterialName = value,
+                  style: AppTypography.bodyLarge,
+                ),
+              ),
 
             const SizedBox(height: 24),
 
