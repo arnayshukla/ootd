@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
@@ -51,10 +52,12 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   List<String> _detectedColors = [];
   bool _isAnalyzing = true;
   bool _isSaving = false;
+  late String _imagePath; // Track current image path (mutable for cropping)
 
   @override
   void initState() {
     super.initState();
+    _imagePath = widget.imagePath; // Initialize with original path
     if (widget.existingItem != null) {
       _selectedCategory = widget.existingItem!.category;
       _selectedMaterial = widget.existingItem!.material;
@@ -91,7 +94,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   Future<void> _analyzeImage() async {
     try {
       // Extract colors from image
-      final colors = await ColorService.extractColors(widget.imagePath);
+      final colors = await ColorService.extractColors(_imagePath);
       if (mounted) {
         setState(() {
           _dominantColor = colors.isNotEmpty ? colors.first : null;
@@ -140,6 +143,30 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _cropCurrentImage() async {
+    final croppedFile = await ImageCropper().cropImage(
+      sourcePath: _imagePath,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Crop Item',
+          toolbarColor: AppColors.accent,
+          toolbarWidgetColor: Colors.white,
+          initAspectRatio: CropAspectRatioPreset.original,
+          lockAspectRatio: false,
+        ),
+        IOSUiSettings(title: 'Crop Item'),
+      ],
+    );
+
+    if (croppedFile != null && mounted) {
+      setState(() {
+        _imagePath = croppedFile.path;
+      });
+      // Re-analyze the cropped image
+      await _analyzeImage();
+    }
   }
 
   @override
@@ -195,7 +222,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(15),
                       child: Image.file(
-                        File(widget.imagePath),
+                        File(_imagePath),
                         fit: BoxFit.cover,
                         width: double.infinity,
                         height: double.infinity,
@@ -246,6 +273,43 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+
+                  // Crop button (bottom-left)
+                  Positioned(
+                    bottom: 12,
+                    left: 12,
+                    child: Material(
+                      color: AppColors.surface.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(20),
+                      child: InkWell(
+                        onTap: _cropCurrentImage,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.crop,
+                                color: AppColors.accent,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Crop',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -588,7 +652,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
         final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
         savedPath = '${clothingDir.path}/$fileName';
-        await File(widget.imagePath).copy(savedPath);
+        await File(_imagePath).copy(savedPath);
       } else {
         // Use existing image path
         savedPath = widget.existingItem!.imagePath;

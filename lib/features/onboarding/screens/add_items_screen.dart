@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../services/database_service.dart';
@@ -34,6 +35,24 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       : DatabaseService.getClothingItemsCount() + _addedImagePaths.length;
 
   bool get canComplete => itemsCount >= AppConstants.minClothingItems;
+
+  // Crop image helper
+  Future<String?> _cropImage(String sourcePath) async {
+    final croppedFile = await ImageCropper().cropImage(
+      sourcePath: sourcePath,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Crop Item',
+          toolbarColor: AppColors.accent,
+          toolbarWidgetColor: Colors.white,
+          initAspectRatio: CropAspectRatioPreset.original,
+          lockAspectRatio: false,
+        ),
+        IOSUiSettings(title: 'Crop Item'),
+      ],
+    );
+    return croppedFile?.path;
+  }
 
   Future<bool> _checkOnboardingStatus() async {
     final profile = await DatabaseService.getUserProfile();
@@ -411,13 +430,15 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       );
 
       if (image != null) {
-        setState(() {
-          _addedImagePaths.add(image.path);
-        });
+        // Crop the image
+        final croppedPath = await _cropImage(image.path);
+        if (croppedPath != null && mounted) {
+          setState(() {
+            _addedImagePaths.add(croppedPath);
+          });
 
-        // Navigate to review screen
-        if (mounted) {
-          _reviewItem(image.path, _addedImagePaths.length - 1);
+          // Navigate to review screen
+          _reviewItem(croppedPath, _addedImagePaths.length - 1);
         }
       }
     } catch (e) {
@@ -444,6 +465,13 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       );
 
       if (image != null && mounted) {
+        // Crop the image first
+        final croppedPath = await _cropImage(image.path);
+        if (croppedPath == null || !mounted) {
+          setState(() => _isProcessing = false);
+          return;
+        }
+
         // Show processing dialog
         _showProcessingDialog();
 
@@ -452,8 +480,10 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
           await MlService.init();
         }
 
-        // Segment the full body photo
-        final segmentedItems = await MlService.segmentFullBodyPhoto(image.path);
+        // Segment the cropped full body photo
+        final segmentedItems = await MlService.segmentFullBodyPhoto(
+          croppedPath,
+        );
 
         // Close processing dialog
         if (mounted) Navigator.of(context).pop();
