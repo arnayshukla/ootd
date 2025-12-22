@@ -49,6 +49,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
   String? _dominantColor;
   String? _customMaterialName;
+  String? _occasion; // For ethnic wear
+  String? _drapingStyle; // For sarees
   List<String> _detectedColors = [];
   bool _isAnalyzing = true;
   bool _isSaving = false;
@@ -674,6 +676,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         footwearSizeIndex: _selectedFootwearSize?.index,
         customMaterialName: _selectedMaterial == ClothingMaterial.other
             ? _customMaterialName
+            : null,
+        occasion: _selectedCategory.isEthnic ? _occasion : null,
+        drapingStyle: _selectedCategory == ClothingCategory.saree
+            ? _drapingStyle
             : null,
         brand: _brandController.text.isNotEmpty
             ? _brandController.text.trim()

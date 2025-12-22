@@ -66,6 +66,12 @@ class ClothingItem extends HiveObject {
   @HiveField(19)
   String? customMaterialName; // Custom material name when 'other' is selected
 
+  @HiveField(20)
+  String? occasion; // For ethnic wear: wedding, festival, daily, casual
+
+  @HiveField(21)
+  String? drapingStyle; // For sarees: Nivi, Bengali, Gujarati, etc.
+
   ClothingItem({
     String? id,
     required this.imagePath,
@@ -87,6 +93,8 @@ class ClothingItem extends HiveObject {
     this.numericSizeIndex,
     this.footwearSizeIndex,
     this.customMaterialName,
+    this.occasion,
+    this.drapingStyle,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now();
 

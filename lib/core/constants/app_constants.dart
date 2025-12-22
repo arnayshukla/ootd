@@ -68,7 +68,16 @@ enum ClothingCategory {
   scarf('Scarf', 'Scarves, wraps'),
   belt('Belt', 'Belts'),
   jewelry('Jewelry', 'Necklaces, bracelets, rings'),
-  sunglasses('Sunglasses', 'Eyewear');
+  sunglasses('Sunglasses', 'Eyewear'),
+
+  // Ethnic Wear (Indian)
+  saree('Saree', 'Traditional draped garment'),
+  lehenga('Lehenga', 'Skirt with choli and dupatta'),
+  kurta('Kurta', 'Long tunic'),
+  salwarKameez('Salwar Kameez', 'Tunic with loose pants'),
+  sherwani('Sherwani', 'Men\'s ceremonial coat'),
+  dhoti('Dhoti', 'Traditional wrapped garment'),
+  dupatta('Dupatta', 'Long scarf');
 
   final String label;
   final String description;
@@ -84,6 +93,15 @@ enum ClothingCategory {
   bool get isFootwear => [sneakers, boots, shoes, sandals].contains(this);
   bool get isAccessory =>
       [bag, hat, scarf, belt, jewelry, sunglasses].contains(this);
+  bool get isEthnic => [
+    saree,
+    lehenga,
+    kurta,
+    salwarKameez,
+    sherwani,
+    dhoti,
+    dupatta,
+  ].contains(this);
 }
 
 /// Material Types
