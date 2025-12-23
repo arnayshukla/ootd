@@ -382,6 +382,61 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
             const SizedBox(height: 24),
 
+            // Ethnic Wear: Occasion (for all ethnic items)
+            if (_selectedCategory.isEthnic) ...[
+              _buildSectionTitle('Occasion (Optional)'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: ['Daily', 'Casual', 'Festival', 'Wedding', 'Formal']
+                    .map((occasion) {
+                      final isSelected = _occasion == occasion;
+                      return ChoiceChip(
+                        label: Text(occasion),
+                        selected: isSelected,
+                        onSelected: (_) => setState(
+                          () => _occasion = isSelected ? null : occasion,
+                        ),
+                        selectedColor: AppColors.accent,
+                        backgroundColor: AppColors.surface,
+                      );
+                    })
+                    .toList(),
+              ),
+              const SizedBox(height: 24),
+            ],
+
+            // Ethnic Wear: Draping Style (for sarees only)
+            if (_selectedCategory == ClothingCategory.saree) ...[
+              _buildSectionTitle('Draping Style (Optional)'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children:
+                    [
+                      'Nivi',
+                      'Bengali',
+                      'Gujarati',
+                      'Maharashtrian',
+                      'Other',
+                    ].map((style) {
+                      final isSelected = _drapingStyle == style;
+                      return ChoiceChip(
+                        label: Text(style),
+                        selected: isSelected,
+                        onSelected: (_) => setState(
+                          () => _drapingStyle = isSelected ? null : style,
+                        ),
+                        selectedColor: AppColors.accent,
+                        backgroundColor: AppColors.surface,
+                      );
+                    }).toList(),
+              ),
+              const SizedBox(height: 24),
+            ],
+
             // Fit Selection
             _buildSectionTitle('Fit'),
             const SizedBox(height: 12),
