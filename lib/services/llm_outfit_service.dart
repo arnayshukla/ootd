@@ -50,12 +50,18 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     final wardrobeData = _buildWardrobeData(wardrobe);
 
     // Build prompt
-    final prompt = _buildPrompt(occasion, wardrobeData, bmi, gender);
+    final prompt = _buildPrompt(occasion, wardrobeData, bmi, gender, timeOfDay);
 
     // Call backend proxy if configured, otherwise call OpenAI directly
     String response;
     if (ApiConfig.useBackendProxy) {
-      response = await _callBackendProxy(occasion, wardrobeData, bmi, gender);
+      response = await _callBackendProxy(
+        occasion,
+        wardrobeData,
+        bmi,
+        gender,
+        timeOfDay,
+      );
     } else {
       response = await _callOpenAI(prompt);
     }
@@ -93,6 +99,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     List<Map<String, String>> wardrobe,
     double? bmi,
     String? gender,
+    String? timeOfDay,
   ) {
     final buffer = StringBuffer();
 
@@ -104,6 +111,11 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
       print('LLM: Including gender in prompt: $gender');
       buffer.writeln('User Gender: $gender');
       buffer.writeln('Consider gender-appropriate styles and fits.');
+    }
+    if (timeOfDay != null) {
+      print('LLM: Time of day: $timeOfDay');
+      buffer.writeln('Time of Day: $timeOfDay');
+      buffer.writeln('Consider time-appropriate outfit choices.');
     }
     buffer.writeln('\nAvailable wardrobe items:');
 
@@ -160,12 +172,14 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     List<Map<String, String>> wardrobe,
     double? bmi,
     String? gender,
+    String? timeOfDay,
   ) async {
     final requestBody = {
       'occasion': occasion,
       'wardrobe': wardrobe,
       if (bmi != null) 'bmi': bmi,
       if (gender != null) 'gender': gender,
+      if (timeOfDay != null) 'timeOfDay': timeOfDay,
     };
 
     print('LLM: Calling backend proxy at ${ApiConfig.backendUrl}...');
