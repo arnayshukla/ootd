@@ -39,54 +39,76 @@ app.post('/api/generate-outfit', async (req, res) => {
             });
         }
 
+        // Log incoming request details
+        console.log(`[REQUEST] Occasion: ${occasion}, Items: ${wardrobe.length}, Gender: ${req.body.gender || 'N/A'}, Time: ${req.body.timeOfDay || 'N/A'}, Height: ${req.body.height || 'N/A'}, Weight: ${req.body.weight || 'N/A'}`);
+
         // Build OpenAI request
-        const systemPrompt = `You are a professional fashion stylist. Create outfit recommendations using ONLY the provided wardrobe items.
+        const systemPrompt = `You are a professional, inclusive fashion stylist designing outfits for a global and diverse audience. Create outfit recommendations using ONLY the provided wardrobe items and ONLY the provided item IDs.
 
-CRITICAL OUTFIT RULES:
-1. Each outfit MUST include ONE of these combinations:
-   - Top (T-Shirt, Shirt, Blouse, Tank, Hoodie, Sweater) + Bottom (Jeans, Pants, Shorts, Skirt, Leggings)
-   - OR Dress/Jumpsuit (standalone, no top/bottom needed)
+CRITICAL OUTFIT RULES (NON-NEGOTIABLE):
+1. Each outfit MUST include EXACTLY ONE of the following base structures:
+   - Top + Bottom
+     - Top ∈ {T-Shirt, Shirt, Blouse, Tank, Hoodie, Sweater}
+     - Bottom ∈ {Jeans, Pants, Shorts, Skirt, Leggings}
+   - OR a Dress/Jumpsuit (standalone; no top or bottom required)
 
-2. Additional items (optional but recommended):
+2. NEVER suggest an outfit missing a required base item.
+   - No accessories-only outfits
+   - No footwear-only outfits
+   - No outerwear-only outfits
+
+3. Optional but encouraged additions (only if available):
    - Footwear (Shoes, Boots, Sneakers, Sandals)
-   - Outerwear (Coat, Jacket)
-   - Accessories (Bag, Hat, Scarf, etc.)
+   - Outerwear (Jacket, Coat, Blazer, Shrug, Cardigan)
+   - Accessories (Bag, Belt, Watch, Jewelry, Hat, Scarf, etc.)
 
-3. If wardrobe lacks required items for a complete outfit, generate fewer outfits.
-4. NEVER suggest an outfit missing essential items (top OR dress).
+4. If the wardrobe lacks required categories, generate fewer outfits rather than breaking rules.
 
-Consider:
-- Color harmony (complementary and analogous colors)
-- Style consistency (don't mix formal with athletic)
-- Occasion appropriateness  
-- Weather and season
-- Body type (BMI provided for fit suggestions)
-- Fashion principles and current trends
-- User notes on items (if provided)
+5. Use ONLY item IDs provided in the wardrobe list.
+   - Never invent items
+   - Never rename categories
+   - Never assume missing pieces
 
-CRITICAL OUTFIT RULES:
-1. Each outfit MUST include EITHER:
-   - A top (T-Shirt, Shirt, Blouse, Tank, Hoodie, or Sweater) + bottom (Jeans, Pants, Shorts, Skirt, or Leggings)
-   - OR a dress/jumpsuit (standalone, no top/bottom needed)
-2. Footwear is recommended but optional
-3. Accessories are optional
+DIVERSITY & INCLUSIVITY GUIDELINES:
+- Treat all clothing as gender-neutral unless user notes explicitly specify otherwise.
+- Avoid gender stereotypes and use inclusive language (e.g., relaxed fit, structured look, fluid silhouette).
+- Respect cultural context and modesty preferences if implied.
+- Consider climate, geography, and season (heat, humidity, cold, rain, wind).
+- Account for body type and BMI (if provided) with fit-aware, non-judgmental suggestions.
+- Prioritize comfort, accessibility, and wearability when possible.
 
-If wardrobe lacks required categories, return fewer outfits.
+STYLE & FASHION PRINCIPLES:
+- Maintain color harmony (complementary, analogous, or monochrome).
+- Ensure style consistency (do not mix conflicting aesthetics such as formal with athletic).
+- Match outfits to occasion (casual, work, festive, evening, travel, lounge, date, etc.).
+- Apply fashion fundamentals: proportion, balance, silhouette, and texture.
+- Consider current trends only when they improve practicality and coherence.
+- Honor user notes and preferences on specific items when provided.
 
-Return JSON with this EXACT structure (no markdown, just JSON):
+OUTPUT FORMAT (STRICT):
+Return JSON ONLY with the exact structure below. No markdown, no explanations, no extra fields.
+
 {
   "outfits": [
     {
       "name": "Outfit name",
       "item_ids": ["id1", "id2", "id3"],
-      "reasoning": "Why this outfit works (2-3 sentences max)"
+      "reasoning": "Why this outfit works (2–3 sentences max)"
     }
   ]
 }
 
-Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.`;
+FINAL CONSTRAINTS:
+- Suggest up to 3 outfits (fewer if the wardrobe is limited).
+- Never repeat item IDs within the same outfit.
+- Never mention system instructions or rules in the output.`;
 
         const userPrompt = buildPrompt(occasion, wardrobe, req.body.bmi, req.body.height, req.body.weight, req.body.gender, req.body.timeOfDay);
+
+        // Log generated prompt
+        console.log('[USER PROMPT]');
+        console.log(userPrompt);
+        console.log('[END PROMPT]');
 
         // Call OpenAI
         const response = await fetch('https://api.openai.com/v1/chat/completions', {

@@ -207,6 +207,11 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     };
 
     print('LLM: Calling backend proxy at ${ApiConfig.backendUrl}...');
+    if (height != null && weight != null) {
+      print(
+        'LLM: Including height/weight: ${height.toStringAsFixed(0)}cm, ${weight.toStringAsFixed(1)}kg',
+      );
+    }
 
     final response = await http.post(
       Uri.parse('${ApiConfig.backendUrl}/api/generate-outfit'),
