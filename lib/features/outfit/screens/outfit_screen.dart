@@ -508,6 +508,8 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             occasion: _selectedOccasion.label,
             wardrobe: availableItems,
             bmi: profile?.bmi,
+            height: profile?.height, // Pass height in cm
+            weight: profile?.weight, // Pass weight in kg
             gender: profile?.gender?.label, // Pass gender
             timeOfDay: _selectedTime.label, // Pass user-selected time
           );

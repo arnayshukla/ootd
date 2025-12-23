@@ -36,6 +36,8 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     required String occasion,
     required List<ClothingItem> wardrobe,
     double? bmi,
+    double? height, // Height in cm
+    double? weight, // Weight in kg
     String? gender, // Add gender for better styling
     String? timeOfDay, // Add time of day for context
   }) async {
@@ -51,7 +53,15 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     final wardrobeData = _buildWardrobeData(wardrobe);
 
     // Build prompt
-    final prompt = _buildPrompt(occasion, wardrobeData, bmi, gender, timeOfDay);
+    final prompt = _buildPrompt(
+      occasion,
+      wardrobeData,
+      bmi,
+      height,
+      weight,
+      gender,
+      timeOfDay,
+    );
 
     // Call backend proxy if configured, otherwise call OpenAI directly
     String response;
@@ -60,6 +70,8 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
         occasion,
         wardrobeData,
         bmi,
+        height,
+        weight,
         gender,
         timeOfDay,
       );
@@ -99,12 +111,19 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     String occasion,
     List<Map<String, String>> wardrobe,
     double? bmi,
+    double? height,
+    double? weight,
     String? gender,
     String? timeOfDay,
   ) {
     final buffer = StringBuffer();
 
     buffer.writeln('Occasion: $occasion');
+    if (height != null && weight != null) {
+      buffer.writeln('User Height: ${height.toStringAsFixed(0)} cm');
+      buffer.writeln('User Weight: ${weight.toStringAsFixed(1)} kg');
+      buffer.writeln('Consider appropriate fits and proportions.');
+    }
     if (bmi != null) {
       buffer.writeln('User BMI: ${bmi.toStringAsFixed(1)}');
     }
@@ -172,6 +191,8 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     String occasion,
     List<Map<String, String>> wardrobe,
     double? bmi,
+    double? height,
+    double? weight,
     String? gender,
     String? timeOfDay,
   ) async {
@@ -179,6 +200,8 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
       'occasion': occasion,
       'wardrobe': wardrobe,
       if (bmi != null) 'bmi': bmi,
+      if (height != null) 'height': height,
+      if (weight != null) 'weight': weight,
       if (gender != null) 'gender': gender,
       if (timeOfDay != null) 'timeOfDay': timeOfDay,
     };
