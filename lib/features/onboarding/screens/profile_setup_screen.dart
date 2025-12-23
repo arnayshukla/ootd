@@ -34,16 +34,46 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     super.dispose();
   }
 
+  void _toggleHeightUnit() {
+    setState(() {
+      final currentHeight = double.tryParse(_heightController.text);
+      if (currentHeight != null) {
+        if (_selectedHeightUnit == HeightUnit.cm) {
+          // Convert cm to feet
+          final feet = currentHeight / 30.48;
+          _heightController.text = feet.toStringAsFixed(1);
+          _selectedHeightUnit = HeightUnit.feetInches;
+        } else {
+          // Convert feet to cm
+          final cm = currentHeight * 30.48;
+          _heightController.text = cm.toStringAsFixed(0);
+          _selectedHeightUnit = HeightUnit.cm;
+        }
+      } else {
+        // Just toggle unit without conversion
+        _selectedHeightUnit = _selectedHeightUnit == HeightUnit.cm
+            ? HeightUnit.feetInches
+            : HeightUnit.cm;
+      }
+    });
+  }
+
   Future<void> _saveAndContinue() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     try {
+      // Convert height to cm if in feet
+      double heightInCm = double.parse(_heightController.text);
+      if (_selectedHeightUnit == HeightUnit.feetInches) {
+        heightInCm = heightInCm * 30.48;
+      }
+
       final profile = UserProfile(
         name: _nameController.text.trim(),
         age: int.parse(_ageController.text),
-        height: double.parse(_heightController.text),
+        height: heightInCm,
         weight: double.parse(_weightController.text),
         onboardingComplete: false,
         genderIndex: _selectedGender?.index,
@@ -186,31 +216,105 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 Row(
                       children: [
                         Expanded(
-                          child: _buildInputField(
-                            controller: _heightController,
-                            label: 'Height',
-                            hint: 'cm',
-                            icon: Icons.height_rounded,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^\d+\.?\d{0,1}'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildInputField(
+                                      controller: _heightController,
+                                      label: 'Height',
+                                      hint: _selectedHeightUnit == HeightUnit.cm
+                                          ? 'cm'
+                                          : 'ft',
+                                      icon: Icons.height_rounded,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.allow(
+                                          RegExp(r'^\d+\.?\d{0,1}'),
+                                        ),
+                                      ],
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Required';
+                                        }
+                                        final height = double.tryParse(value);
+                                        if (height == null) {
+                                          return 'Invalid';
+                                        }
+                                        if (_selectedHeightUnit ==
+                                            HeightUnit.cm) {
+                                          if (height < 100 || height > 250) {
+                                            return '100-250 cm';
+                                          }
+                                        } else {
+                                          if (height < 3.3 || height > 8.2) {
+                                            return '3.3-8.2 ft';
+                                          }
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  // Unit toggle button
+                                  Container(
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surface,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.surfaceBorder,
+                                      ),
+                                    ),
+                                    child: ToggleButtons(
+                                      isSelected: [
+                                        _selectedHeightUnit == HeightUnit.cm,
+                                        _selectedHeightUnit ==
+                                            HeightUnit.feetInches,
+                                      ],
+                                      onPressed: (index) {
+                                        _toggleHeightUnit();
+                                      },
+                                      borderRadius: BorderRadius.circular(12),
+                                      selectedColor: AppColors.textPrimary,
+                                      fillColor: AppColors.accent.withOpacity(
+                                        0.1,
+                                      ),
+                                      color: AppColors.textSecondary,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 40,
+                                        minHeight: 36,
+                                      ),
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          child: Text(
+                                            'cm',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          child: Text(
+                                            'ft',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Required';
-                              }
-                              final height = double.tryParse(value);
-                              if (height == null ||
-                                  height < 100 ||
-                                  height > 250) {
-                                return 'Invalid height';
-                              }
-                              return null;
-                            },
                           ),
                         ),
                         const SizedBox(width: 16),
