@@ -509,6 +509,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             wardrobe: availableItems,
             bmi: profile?.bmi,
             gender: profile?.gender?.label, // Pass gender
+            timeOfDay: _selectedTime.label, // Pass user-selected time
           );
 
           if (llmOutfits.isNotEmpty) {

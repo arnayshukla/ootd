@@ -37,6 +37,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     required List<ClothingItem> wardrobe,
     double? bmi,
     String? gender, // Add gender for better styling
+    String? timeOfDay, // Add time of day for context
   }) async {
     if (!ApiConfig.isConfigured) {
       throw Exception('Gemini API key not configured');
