@@ -21,6 +21,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
 
+  Gender? _selectedGender;
+  HeightUnit _selectedHeightUnit = HeightUnit.cm;
   bool _isLoading = false;
 
   @override
@@ -44,6 +46,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         height: double.parse(_heightController.text),
         weight: double.parse(_weightController.text),
         onboardingComplete: false,
+        genderIndex: _selectedGender?.index,
+        heightUnitIndex: _selectedHeightUnit.index,
       );
 
       await DatabaseService.saveUserProfile(profile);
@@ -156,6 +160,28 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
                 const SizedBox(height: 20),
 
+                // Gender Dropdown
+                _buildDropdownField(
+                      label: 'Gender (Optional)',
+                      hint: 'Select gender',
+                      value: _selectedGender?.label,
+                      items: Gender.values.map((g) => g.label).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          if (value != null) {
+                            _selectedGender = Gender.values.firstWhere(
+                              (g) => g.label == value,
+                            );
+                          }
+                        });
+                      },
+                    )
+                    .animate()
+                    .fadeIn(delay: 400.ms, duration: 400.ms)
+                    .slideX(begin: -0.1, end: 0),
+
+                const SizedBox(height: 20),
+
                 // Height and Weight Row
                 Row(
                       children: [
@@ -208,7 +234,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                               }
                               final weight = double.tryParse(value);
                               if (weight == null ||
-                                  weight < 30 ||
+                                  weight < 20 ||
                                   weight > 300) {
                                 return 'Invalid weight';
                               }
@@ -219,12 +245,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       ],
                     )
                     .animate()
-                    .fadeIn(delay: 400.ms, duration: 400.ms)
+                    .fadeIn(delay: 500.ms, duration: 400.ms)
                     .slideX(begin: -0.1, end: 0),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
 
-                // Privacy Note
+                // Privacy note
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -316,6 +342,34 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             hintText: hint,
             prefixIcon: Icon(icon, color: AppColors.textTertiary),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownField({
+    required String label,
+    required String hint,
+    String? value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.labelLarge),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: value,
+          hint: Text(hint),
+          items: items.map((item) {
+            return DropdownMenuItem(value: item, child: Text(item));
+          }).toList(),
+          onChanged: onChanged,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.wc_rounded, color: AppColors.textTertiary),
+          ),
+          style: AppTypography.bodyLarge,
         ),
       ],
     );

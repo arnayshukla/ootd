@@ -37,9 +37,9 @@ class ClothingItemAdapter extends TypeAdapter<ClothingItem> {
       numericSizeIndex: fields[17] as int?,
       footwearSizeIndex: fields[18] as int?,
       customMaterialName: fields[19] as String?,
-    )
-      ..occasion = fields[20] as String?
-      ..drapingStyle = fields[21] as String?;
+      occasion: fields[20] as String?,
+      drapingStyle: fields[21] as String?,
+    );
   }
 
   @override

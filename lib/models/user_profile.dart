@@ -2,6 +2,42 @@ import 'package:hive/hive.dart';
 
 part 'user_profile.g.dart';
 
+/// User gender options
+enum Gender {
+  male,
+  female,
+  nonBinary,
+  preferNotToSay;
+
+  String get label {
+    switch (this) {
+      case Gender.male:
+        return 'Male';
+      case Gender.female:
+        return 'Female';
+      case Gender.nonBinary:
+        return 'Non-Binary';
+      case Gender.preferNotToSay:
+        return 'Prefer Not to Say';
+    }
+  }
+}
+
+/// Height unit options
+enum HeightUnit {
+  cm,
+  feetInches;
+
+  String get label {
+    switch (this) {
+      case HeightUnit.cm:
+        return 'cm';
+      case HeightUnit.feetInches:
+        return 'ft/in';
+    }
+  }
+}
+
 @HiveType(typeId: 0)
 class UserProfile extends HiveObject {
   @HiveField(0)
@@ -28,6 +64,12 @@ class UserProfile extends HiveObject {
   @HiveField(7)
   int defaultOutfitRepeatCount;
 
+  @HiveField(8)
+  int? genderIndex; // Gender enum index
+
+  @HiveField(9)
+  int? heightUnitIndex; // HeightUnit enum index (default: cm)
+
   UserProfile({
     required this.name,
     required this.age,
@@ -37,6 +79,8 @@ class UserProfile extends HiveObject {
     DateTime? createdAt,
     this.defaultLaundryThreshold = 5,
     this.defaultOutfitRepeatCount = 3,
+    this.genderIndex,
+    this.heightUnitIndex,
   }) : createdAt = createdAt ?? DateTime.now();
 
   // Height in feet and inches
@@ -52,6 +96,15 @@ class UserProfile extends HiveObject {
   // BMI calculation
   double get bmi => weight / ((height / 100) * (height / 100));
 
+  // Gender getter
+  Gender? get gender =>
+      genderIndex != null ? Gender.values[genderIndex!] : null;
+
+  // Height unit getter
+  HeightUnit get heightUnit => heightUnitIndex != null
+      ? HeightUnit.values[heightUnitIndex!]
+      : HeightUnit.cm;
+
   UserProfile copyWith({
     String? name,
     int? age,
@@ -60,6 +113,8 @@ class UserProfile extends HiveObject {
     bool? onboardingComplete,
     int? defaultLaundryThreshold,
     int? defaultOutfitRepeatCount,
+    int? genderIndex,
+    int? heightUnitIndex,
   }) {
     return UserProfile(
       name: name ?? this.name,
@@ -72,6 +127,8 @@ class UserProfile extends HiveObject {
           defaultLaundryThreshold ?? this.defaultLaundryThreshold,
       defaultOutfitRepeatCount:
           defaultOutfitRepeatCount ?? this.defaultOutfitRepeatCount,
+      genderIndex: genderIndex ?? this.genderIndex,
+      heightUnitIndex: heightUnitIndex ?? this.heightUnitIndex,
     );
   }
 }

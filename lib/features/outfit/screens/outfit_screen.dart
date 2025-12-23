@@ -508,6 +508,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             occasion: _selectedOccasion.label,
             wardrobe: availableItems,
             bmi: profile?.bmi,
+            gender: profile?.gender?.label, // Pass gender
           );
 
           if (llmOutfits.isNotEmpty) {

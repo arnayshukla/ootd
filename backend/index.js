@@ -86,7 +86,7 @@ Return JSON with this EXACT structure (no markdown, just JSON):
 
 Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.`;
 
-        const userPrompt = buildPrompt(occasion, wardrobe, bmi);
+        const userPrompt = buildPrompt(occasion, wardrobe, bmi, req.body.gender);
 
         // Call OpenAI
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -136,11 +136,16 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.`;
 });
 
 // Helper function to build prompt
-function buildPrompt(occasion, wardrobe, bmi) {
+function buildPrompt(occasion, wardrobe, bmi, gender) {
     let prompt = `Occasion: ${occasion}\n`;
 
     if (bmi) {
         prompt += `User BMI: ${bmi.toFixed(1)}\n`;
+    }
+
+    if (gender) {
+        prompt += `User Gender: ${gender}\n`;
+        prompt += `Consider gender-appropriate styles and fits.\n`;
     }
 
     prompt += '\nAvailable wardrobe items:\n';

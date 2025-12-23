@@ -21,6 +21,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
 
+  Gender? _selectedGender;
   bool _isLoading = false;
 
   @override
@@ -31,6 +32,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     _ageController.text = widget.currentProfile.age.toString();
     _heightController.text = widget.currentProfile.height.toString();
     _weightController.text = widget.currentProfile.weight.toString();
+    _selectedGender = widget.currentProfile.gender;
   }
 
   @override
@@ -53,6 +55,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         age: int.parse(_ageController.text),
         height: double.parse(_heightController.text),
         weight: double.parse(_weightController.text),
+        genderIndex: _selectedGender?.index,
       );
 
       await DatabaseService.saveUserProfile(updatedProfile);
@@ -158,6 +161,28 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     )
                     .animate()
                     .fadeIn(delay: 300.ms, duration: 400.ms)
+                    .slideX(begin: -0.1, end: 0),
+
+                const SizedBox(height: 20),
+
+                // Gender Dropdown
+                _buildDropdownField(
+                      label: 'Gender (Optional)',
+                      hint: 'Select gender',
+                      value: _selectedGender?.label,
+                      items: Gender.values.map((g) => g.label).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          if (value != null) {
+                            _selectedGender = Gender.values.firstWhere(
+                              (g) => g.label == value,
+                            );
+                          }
+                        });
+                      },
+                    )
+                    .animate()
+                    .fadeIn(delay: 400.ms, duration: 400.ms)
                     .slideX(begin: -0.1, end: 0),
 
                 const SizedBox(height: 20),
@@ -322,6 +347,34 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             hintText: hint,
             prefixIcon: Icon(icon, color: AppColors.textTertiary),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownField({
+    required String label,
+    required String hint,
+    String? value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.labelLarge),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: value,
+          hint: Text(hint),
+          items: items.map((item) {
+            return DropdownMenuItem(value: item, child: Text(item));
+          }).toList(),
+          onChanged: onChanged,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.wc_rounded, color: AppColors.textTertiary),
+          ),
+          style: AppTypography.bodyLarge,
         ),
       ],
     );

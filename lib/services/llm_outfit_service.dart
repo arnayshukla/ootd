@@ -36,6 +36,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     required String occasion,
     required List<ClothingItem> wardrobe,
     double? bmi,
+    String? gender, // Add gender for better styling
   }) async {
     if (!ApiConfig.isConfigured) {
       throw Exception('Gemini API key not configured');
@@ -49,12 +50,12 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     final wardrobeData = _buildWardrobeData(wardrobe);
 
     // Build prompt
-    final prompt = _buildPrompt(occasion, wardrobeData, bmi);
+    final prompt = _buildPrompt(occasion, wardrobeData, bmi, gender);
 
     // Call backend proxy if configured, otherwise call OpenAI directly
     String response;
     if (ApiConfig.useBackendProxy) {
-      response = await _callBackendProxy(occasion, wardrobeData, bmi);
+      response = await _callBackendProxy(occasion, wardrobeData, bmi, gender);
     } else {
       response = await _callOpenAI(prompt);
     }
@@ -91,12 +92,18 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     String occasion,
     List<Map<String, String>> wardrobe,
     double? bmi,
+    String? gender,
   ) {
     final buffer = StringBuffer();
 
     buffer.writeln('Occasion: $occasion');
     if (bmi != null) {
       buffer.writeln('User BMI: ${bmi.toStringAsFixed(1)}');
+    }
+    if (gender != null) {
+      print('LLM: Including gender in prompt: $gender');
+      buffer.writeln('User Gender: $gender');
+      buffer.writeln('Consider gender-appropriate styles and fits.');
     }
     buffer.writeln('\nAvailable wardrobe items:');
 
@@ -152,11 +159,13 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     String occasion,
     List<Map<String, String>> wardrobe,
     double? bmi,
+    String? gender,
   ) async {
     final requestBody = {
       'occasion': occasion,
       'wardrobe': wardrobe,
       if (bmi != null) 'bmi': bmi,
+      if (gender != null) 'gender': gender,
     };
 
     print('LLM: Calling backend proxy at ${ApiConfig.backendUrl}...');

@@ -25,13 +25,15 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       createdAt: fields[5] as DateTime?,
       defaultLaundryThreshold: fields[6] as int,
       defaultOutfitRepeatCount: fields[7] as int,
+      genderIndex: fields[8] as int?,
+      heightUnitIndex: fields[9] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, UserProfile obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.name)
       ..writeByte(1)
@@ -47,7 +49,11 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       ..writeByte(6)
       ..write(obj.defaultLaundryThreshold)
       ..writeByte(7)
-      ..write(obj.defaultOutfitRepeatCount);
+      ..write(obj.defaultOutfitRepeatCount)
+      ..writeByte(8)
+      ..write(obj.genderIndex)
+      ..writeByte(9)
+      ..write(obj.heightUnitIndex);
   }
 
   @override
