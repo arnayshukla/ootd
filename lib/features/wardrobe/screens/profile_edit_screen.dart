@@ -22,6 +22,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _weightController = TextEditingController();
 
   Gender? _selectedGender;
+  HeightUnit _selectedHeightUnit = HeightUnit.cm;
   bool _isLoading = false;
 
   @override
@@ -33,6 +34,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     _heightController.text = widget.currentProfile.height.toString();
     _weightController.text = widget.currentProfile.weight.toString();
     _selectedGender = widget.currentProfile.gender;
+    _selectedHeightUnit = widget.currentProfile.heightUnit;
   }
 
   @override
@@ -44,18 +46,49 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     super.dispose();
   }
 
+  void _toggleHeightUnit() {
+    setState(() {
+      final currentHeight = double.tryParse(_heightController.text);
+      if (currentHeight != null) {
+        if (_selectedHeightUnit == HeightUnit.cm) {
+          // Convert cm to feet
+          final feet = currentHeight / 30.48;
+          _heightController.text = feet.toStringAsFixed(1);
+          _selectedHeightUnit = HeightUnit.feetInches;
+        } else {
+          // Convert feet to cm
+          final cm = currentHeight * 30.48;
+          _heightController.text = cm.toStringAsFixed(0);
+          _selectedHeightUnit = HeightUnit.cm;
+        }
+      } else {
+        // Just toggle unit
+        _selectedHeightUnit = _selectedHeightUnit == HeightUnit.cm
+            ? HeightUnit.feetInches
+            : HeightUnit.cm;
+      }
+    });
+  }
+
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     try {
+      // Convert height to cm if in feet
+      double heightInCm = double.parse(_heightController.text);
+      if (_selectedHeightUnit == HeightUnit.feetInches) {
+        heightInCm = heightInCm * 30.48;
+      }
+
       final updatedProfile = widget.currentProfile.copyWith(
         name: _nameController.text.trim(),
         age: int.parse(_ageController.text),
-        height: double.parse(_heightController.text),
+        height: heightInCm,
         weight: double.parse(_weightController.text),
         genderIndex: _selectedGender?.index,
+        heightUnitIndex: _selectedHeightUnit.index,
       );
 
       await DatabaseService.saveUserProfile(updatedProfile);
