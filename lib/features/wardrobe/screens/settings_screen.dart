@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../services/database_service.dart';
+import '../../onboarding/screens/app_tour_screen.dart';
 import 'profile_edit_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -73,6 +74,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SnackBar(
                   content: Text('Theme customization coming soon!'),
                 ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 24),
+
+          // Help
+          Text('Help', style: AppTypography.headlineMedium),
+          const SizedBox(height: 12),
+
+          _buildSettingTile(
+            icon: Icons.help_outline,
+            title: 'Show Tutorial Again',
+            subtitle: 'Replay the app tour',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AppTourScreen()),
               );
             },
           ),
