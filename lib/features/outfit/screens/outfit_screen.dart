@@ -8,6 +8,8 @@ import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/llm_outfit_service.dart';
+import '../../../services/outfit_image_generator.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../onboarding/screens/add_items_screen.dart';
 import '../../../core/config/api_config.dart';
 
@@ -350,6 +352,15 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 ),
               ),
               Text('Worn ${outfit.wearCount}x', style: AppTypography.bodySmall),
+              const SizedBox(width: 8),
+              // Share button
+              IconButton(
+                icon: const Icon(Icons.share_outlined, size: 20),
+                color: AppColors.accent,
+                onPressed: () => _shareOutfit(outfit),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
               const SizedBox(width: 8),
               // Delete button
               IconButton(
