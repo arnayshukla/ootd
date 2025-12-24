@@ -18,7 +18,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _ageController = TextEditingController();
-  final _heightController = TextEditingController();
+  final _heightCmController = TextEditingController();
+  final _feetController = TextEditingController();
+  final _inchesController = TextEditingController();
   final _weightController = TextEditingController();
 
   Gender? _selectedGender;
@@ -31,41 +33,56 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     // Pre-fill with current profile data
     _nameController.text = widget.currentProfile.name;
     _ageController.text = widget.currentProfile.age.toString();
-    _heightController.text = widget.currentProfile.height.toString();
     _weightController.text = widget.currentProfile.weight.toString();
     _selectedGender = widget.currentProfile.gender;
     _selectedHeightUnit = widget.currentProfile.heightUnit;
+
+    // Pre-fill height based on saved unit preference
+    if (_selectedHeightUnit == HeightUnit.cm) {
+      _heightCmController.text = widget.currentProfile.height
+          .round()
+          .toString();
+    } else {
+      // Convert cm to feet and inches
+      final totalInches = widget.currentProfile.height / 2.54;
+      final feet = (totalInches / 12).floor();
+      final inches = (totalInches % 12).round();
+      _feetController.text = feet.toString();
+      _inchesController.text = inches.toString();
+    }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _ageController.dispose();
-    _heightController.dispose();
+    _heightCmController.dispose();
+    _feetController.dispose();
+    _inchesController.dispose();
     _weightController.dispose();
     super.dispose();
   }
 
   void _toggleHeightUnit() {
     setState(() {
-      final currentHeight = double.tryParse(_heightController.text);
-      if (currentHeight != null) {
-        if (_selectedHeightUnit == HeightUnit.cm) {
-          // Convert cm to feet
-          final feet = currentHeight / 30.48;
-          _heightController.text = feet.toStringAsFixed(1);
-          _selectedHeightUnit = HeightUnit.feetInches;
-        } else {
-          // Convert feet to cm
-          final cm = currentHeight * 30.48;
-          _heightController.text = cm.toStringAsFixed(0);
-          _selectedHeightUnit = HeightUnit.cm;
+      if (_selectedHeightUnit == HeightUnit.cm) {
+        // Convert cm to feet + inches
+        final cm = double.tryParse(_heightCmController.text);
+        if (cm != null) {
+          final totalInches = cm / 2.54;
+          final feet = (totalInches / 12).floor();
+          final inches = (totalInches % 12).round();
+          _feetController.text = feet.toString();
+          _inchesController.text = inches.toString();
         }
+        _selectedHeightUnit = HeightUnit.feetInches;
       } else {
-        // Just toggle unit
-        _selectedHeightUnit = _selectedHeightUnit == HeightUnit.cm
-            ? HeightUnit.feetInches
-            : HeightUnit.cm;
+        // Convert feet + inches to cm
+        final feet = int.tryParse(_feetController.text) ?? 0;
+        final inches = int.tryParse(_inchesController.text) ?? 0;
+        final totalCm = (feet * 12 + inches) * 2.54;
+        _heightCmController.text = totalCm.round().toString();
+        _selectedHeightUnit = HeightUnit.cm;
       }
     });
   }
@@ -76,10 +93,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // Convert height to cm if in feet
-      double heightInCm = double.parse(_heightController.text);
-      if (_selectedHeightUnit == HeightUnit.feetInches) {
-        heightInCm = heightInCm * 30.48;
+      // Calculate height in cm from appropriate controllers
+      double heightInCm;
+      if (_selectedHeightUnit == HeightUnit.cm) {
+        heightInCm = double.parse(_heightCmController.text);
+      } else {
+        final feet = int.parse(_feetController.text);
+        final inches = int.parse(_inchesController.text);
+        heightInCm = (feet * 12 + inches) * 2.54;
       }
 
       final updatedProfile = widget.currentProfile.copyWith(
@@ -220,70 +241,180 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
                 const SizedBox(height: 20),
 
-                // Height and Weight Row
+                // Height Section
                 Row(
                       children: [
-                        Expanded(
-                          child: _buildInputField(
-                            controller: _heightController,
-                            label: 'Height',
-                            hint: 'cm',
-                            icon: Icons.height_rounded,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                        if (_selectedHeightUnit == HeightUnit.cm)
+                          Expanded(
+                            child: _buildInputField(
+                              controller: _heightCmController,
+                              label: 'Height',
+                              hint: 'cm',
+                              icon: Icons.height_rounded,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: false,
+                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Required';
+                                }
+                                final height = int.tryParse(value);
+                                if (height == null) {
+                                  return 'Invalid';
+                                }
+                                if (height < 100 || height > 250) {
+                                  return '100-250 cm';
+                                }
+                                return null;
+                              },
                             ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^\d+\.?\d{0,1}'),
-                              ),
-                            ],
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Required';
-                              }
-                              final height = double.tryParse(value);
-                              if (height == null ||
-                                  height < 100 ||
-                                  height > 250) {
-                                return 'Invalid height';
-                              }
-                              return null;
-                            },
+                          )
+                        else ...[
+                          Expanded(
+                            flex: 2,
+                            child: _buildInputField(
+                              controller: _feetController,
+                              label: 'Height',
+                              hint: 'feet',
+                              icon: Icons.height_rounded,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Required';
+                                }
+                                final feet = int.tryParse(value);
+                                if (feet == null) {
+                                  return 'Invalid';
+                                }
+                                if (feet < 3 || feet > 8) {
+                                  return '3-8 ft';
+                                }
+                                return null;
+                              },
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildInputField(
-                            controller: _weightController,
-                            label: 'Weight',
-                            hint: 'kg',
-                            icon: Icons.monitor_weight_outlined,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: _buildInputField(
+                              controller: _inchesController,
+                              label: '',
+                              hint: 'inches',
+                              icon: Icons.straighten,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Required';
+                                }
+                                final inches = int.tryParse(value);
+                                if (inches == null) {
+                                  return 'Invalid';
+                                }
+                                if (inches < 0 || inches > 11) {
+                                  return '0-11 in';
+                                }
+                                return null;
+                              },
                             ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^\d+\.?\d{0,1}'),
+                          ),
+                        ],
+                        const SizedBox(width: 12),
+                        // Unit toggle button
+                        Padding(
+                          padding: const EdgeInsets.only(top: 24),
+                          child: ToggleButtons(
+                            isSelected: [
+                              _selectedHeightUnit == HeightUnit.cm,
+                              _selectedHeightUnit == HeightUnit.feetInches,
+                            ],
+                            onPressed: (index) {
+                              _toggleHeightUnit();
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            selectedColor: AppColors.textPrimary,
+                            fillColor: AppColors.accent,
+                            color: AppColors.textSecondary,
+                            borderColor: AppColors.surfaceBorder,
+                            selectedBorderColor: AppColors.accent,
+                            constraints: const BoxConstraints(
+                              minWidth: 35,
+                              minHeight: 40,
+                            ),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  'cm',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  'ft',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
                             ],
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Required';
-                              }
-                              final weight = double.tryParse(value);
-                              if (weight == null ||
-                                  weight < 30 ||
-                                  weight > 300) {
-                                return 'Invalid weight';
-                              }
-                              return null;
-                            },
                           ),
                         ),
                       ],
                     )
                     .animate()
-                    .fadeIn(delay: 400.ms, duration: 400.ms)
+                    .fadeIn(delay: 500.ms, duration: 400.ms)
+                    .slideX(begin: -0.1, end: 0),
+
+                const SizedBox(height: 20),
+
+                // Weight Section
+                _buildInputField(
+                      controller: _weightController,
+                      label: 'Weight',
+                      hint: 'kg',
+                      icon: Icons.monitor_weight_outlined,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d+\.?\d{0,1}'),
+                        ),
+                      ],
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Required';
+                        }
+                        final weight = double.tryParse(value);
+                        if (weight == null || weight < 30 || weight > 300) {
+                          return 'Invalid weight';
+                        }
+                        return null;
+                      },
+                    )
+                    .animate()
+                    .fadeIn(delay: 600.ms, duration: 400.ms)
                     .slideX(begin: -0.1, end: 0),
 
                 const SizedBox(height: 16),
