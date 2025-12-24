@@ -388,8 +388,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
             const SizedBox(height: 24),
 
-            // Pattern Selection (Optional)
-            _buildSectionTitle('Pattern (Optional)'),
+            // Pattern Selection
+            _buildSectionTitle('Pattern'),
             const SizedBox(height: 12),
             _buildChipSelector<Pattern>(
               values: Pattern.values,
@@ -400,16 +400,16 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
             const SizedBox(height: 24),
 
-            // Season Selection (Optional, multiple)
-            _buildSectionTitle('Season (Optional)'),
+            // Season Selection (multiple)
+            _buildSectionTitle('Season'),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: Season.values.map((season) {
                 final isSelected = _selectedSeasons.contains(season);
-                return FilterChip(
-                  label: Text('${season.emoji} ${season.label}'),
+                return ChoiceChip(
+                  label: Text(season.label),
                   selected: isSelected,
                   onSelected: (_) {
                     setState(() {
@@ -420,11 +420,11 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                       }
                     });
                   },
-                  selectedColor: AppColors.accent.withOpacity(0.2),
+                  selectedColor: AppColors.accent,
                   backgroundColor: AppColors.surface,
                   labelStyle: AppTypography.bodyMedium.copyWith(
                     color: isSelected
-                        ? AppColors.accent
+                        ? AppColors.textPrimary
                         : AppColors.textSecondary,
                   ),
                 );
