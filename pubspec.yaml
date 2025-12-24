@@ -39,6 +39,7 @@ dependencies:
   http: ^1.2.0
   image_cropper: ^5.0.1
   share_plus: ^7.2.1
+  flutter_native_splash: ^2.3.10
 
 dev_dependencies:
   flutter_test:
@@ -62,4 +63,14 @@ flutter_launcher_icons:
   image_path: "assets/images/app_icon.png"
   adaptive_icon_background: "#8B5CF6"
   adaptive_icon_foreground: "assets/images/app_icon.png"
+
+# Splash screen configuration
+flutter_native_splash:
+  color: "#1A1A2E"
+  image: assets/images/splash_icon.png
+  android: true
+  ios: true
+  android_12:
+    image: assets/images/splash_icon.png
+    color: "#1A1A2E"
 
