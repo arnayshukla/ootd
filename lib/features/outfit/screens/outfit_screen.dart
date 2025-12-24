@@ -658,6 +658,48 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
     }
   }
 
+  Future<void> _shareOutfit(Outfit outfit) async {
+    try {
+      // Show loading indicator
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Generating outfit image...'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+
+      // Generate outfit image
+      final imageFile = await OutfitImageGenerator.generateOutfitImage(outfit);
+
+      if (imageFile != null && mounted) {
+        // Share the image with position for iOS
+        final box = context.findRenderObject() as RenderBox?;
+        await Share.shareXFiles(
+          [XFile(imageFile.path)],
+          sharePositionOrigin: box != null
+              ? box.localToGlobal(Offset.zero) & box.size
+              : null,
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to generate outfit image'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error sharing outfit: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _deleteOutfit(Outfit outfit) async {
     // Show confirmation dialog
     final confirmed = await showDialog<bool>(
