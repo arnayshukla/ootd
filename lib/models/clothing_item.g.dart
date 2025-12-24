@@ -39,13 +39,15 @@ class ClothingItemAdapter extends TypeAdapter<ClothingItem> {
       customMaterialName: fields[19] as String?,
       occasion: fields[20] as String?,
       drapingStyle: fields[21] as String?,
+      patternIndex: fields[22] as int?,
+      seasonIndices: (fields[23] as List?)?.cast<int>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, ClothingItem obj) {
     writer
-      ..writeByte(22)
+      ..writeByte(24)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -89,7 +91,11 @@ class ClothingItemAdapter extends TypeAdapter<ClothingItem> {
       ..writeByte(20)
       ..write(obj.occasion)
       ..writeByte(21)
-      ..write(obj.drapingStyle);
+      ..write(obj.drapingStyle)
+      ..writeByte(22)
+      ..write(obj.patternIndex)
+      ..writeByte(23)
+      ..write(obj.seasonIndices);
   }
 
   @override

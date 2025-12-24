@@ -275,3 +275,34 @@ enum FootwearStyle {
 
   const FootwearStyle(this.label);
 }
+
+/// Pattern Types
+enum Pattern {
+  solid('Solid', 'No pattern'),
+  striped('Striped', 'Horizontal or vertical stripes'),
+  checked('Checked', 'Checkered or plaid'),
+  floral('Floral', 'Flower patterns'),
+  geometric('Geometric', 'Geometric shapes'),
+  polkaDot('Polka Dot', 'Dotted pattern'),
+  animalPrint('Animal Print', 'Leopard, zebra, etc.'),
+  abstract('Abstract', 'Abstract designs');
+
+  final String label;
+  final String description;
+
+  const Pattern(this.label, this.description);
+}
+
+/// Season Tags
+enum Season {
+  spring('Spring', '🌸'),
+  summer('Summer', '☀️'),
+  fall('Fall', '🍂'),
+  winter('Winter', '❄️'),
+  allSeason('All Season', '🔄');
+
+  final String label;
+  final String emoji;
+
+  const Season(this.label, this.emoji);
+}

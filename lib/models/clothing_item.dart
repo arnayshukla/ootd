@@ -72,6 +72,12 @@ class ClothingItem extends HiveObject {
   @HiveField(21)
   String? drapingStyle; // For sarees: Nivi, Bengali, Gujarati, etc.
 
+  @HiveField(22)
+  int? patternIndex; // Pattern enum index (solid, striped, checked, etc.)
+
+  @HiveField(23)
+  List<int>? seasonIndices; // List of Season enum indices (can have multiple)
+
   ClothingItem({
     String? id,
     required this.imagePath,
@@ -95,6 +101,8 @@ class ClothingItem extends HiveObject {
     this.customMaterialName,
     this.occasion,
     this.drapingStyle,
+    this.patternIndex,
+    this.seasonIndices,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now();
 
@@ -119,6 +127,14 @@ class ClothingItem extends HiveObject {
   FootwearSize? get footwearSize => footwearSizeIndex != null
       ? FootwearSize.values[footwearSizeIndex!]
       : null;
+
+  /// Get pattern
+  Pattern? get pattern =>
+      patternIndex != null ? Pattern.values[patternIndex!] : null;
+
+  /// Get seasons
+  List<Season> get seasons =>
+      seasonIndices?.map((idx) => Season.values[idx]).toList() ?? [];
 
   // Check if item should go to laundry
   bool get needsLaundry => wearCount >= laundryThreshold && !inLaundry;
@@ -160,6 +176,8 @@ class ClothingItem extends HiveObject {
     int? accessoryTypeIndex,
     int? sizeIndex,
     int? numericSizeIndex,
+    int? patternIndex,
+    List<int>? seasonIndices,
   }) {
     return ClothingItem(
       id: id,
@@ -181,6 +199,11 @@ class ClothingItem extends HiveObject {
       sizeIndex: sizeIndex ?? this.sizeIndex,
       numericSizeIndex: numericSizeIndex ?? this.numericSizeIndex,
       footwearSizeIndex: footwearSizeIndex ?? this.footwearSizeIndex,
+      customMaterialName: customMaterialName,
+      occasion: occasion,
+      drapingStyle: drapingStyle,
+      patternIndex: patternIndex ?? this.patternIndex,
+      seasonIndices: seasonIndices ?? this.seasonIndices,
     );
   }
 }

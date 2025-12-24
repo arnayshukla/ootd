@@ -51,6 +51,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   String? _customMaterialName;
   String? _occasion; // For ethnic wear
   String? _drapingStyle; // For sarees
+  Pattern? _selectedPattern; // Pattern selection
+  List<Season> _selectedSeasons = []; // Multiple seasons can be selected
   List<String> _detectedColors = [];
   bool _isAnalyzing = true;
   bool _isSaving = false;
@@ -74,6 +76,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       _dominantColor = widget.existingItem!.dominantColor;
       _detectedColors = widget.existingItem!.colors ?? [];
       _customMaterialName = widget.existingItem!.customMaterialName;
+      _occasion = widget.existingItem!.occasion;
+      _drapingStyle = widget.existingItem!.drapingStyle;
+      _selectedPattern = widget.existingItem!.pattern;
+      _selectedSeasons = widget.existingItem!.seasons;
       _isAnalyzing = false;
     } else {
       // Use AI suggestions if available
@@ -379,6 +385,53 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   style: AppTypography.bodyLarge,
                 ),
               ),
+
+            const SizedBox(height: 24),
+
+            // Pattern Selection (Optional)
+            _buildSectionTitle('Pattern (Optional)'),
+            const SizedBox(height: 12),
+            _buildChipSelector<Pattern>(
+              values: Pattern.values,
+              selected: _selectedPattern,
+              labelBuilder: (p) => p.label,
+              onSelected: (p) => setState(() => _selectedPattern = p),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Season Selection (Optional, multiple)
+            _buildSectionTitle('Season (Optional)'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: Season.values.map((season) {
+                final isSelected = _selectedSeasons.contains(season);
+                return FilterChip(
+                  label: Text('${season.emoji} ${season.label}'),
+                  selected: isSelected,
+                  onSelected: (_) {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedSeasons.remove(season);
+                      } else {
+                        _selectedSeasons.add(season);
+                      }
+                    });
+                  },
+                  selectedColor: AppColors.accent.withOpacity(0.2),
+                  backgroundColor: AppColors.surface,
+                  labelStyle: AppTypography.bodyMedium.copyWith(
+                    color: isSelected
+                        ? AppColors.accent
+                        : AppColors.textSecondary,
+                  ),
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 24),
 
             const SizedBox(height: 24),
 
@@ -735,6 +788,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         occasion: _selectedCategory.isEthnic ? _occasion : null,
         drapingStyle: _selectedCategory == ClothingCategory.saree
             ? _drapingStyle
+            : null,
+        patternIndex: _selectedPattern?.index,
+        seasonIndices: _selectedSeasons.isNotEmpty
+            ? _selectedSeasons.map((s) => s.index).toList()
             : null,
         brand: _brandController.text.isNotEmpty
             ? _brandController.text.trim()
