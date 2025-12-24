@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/color_service.dart';
+import 'wear_history_screen.dart';
 import 'item_review_screen.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -298,6 +299,25 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => WearHistoryScreen(item: _item),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.history, size: 18),
+              label: const Text('View History'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.accent,
+                side: const BorderSide(color: AppColors.accent),
+              ),
+            ),
           ),
         ],
       ),

@@ -30,6 +30,7 @@ dependencies:
   flutter_animate: ^4.5.0
   flutter_colorpicker: ^1.0.3
   introduction_screen: ^3.1.12
+  table_calendar: ^3.0.9
   
   
   # Utilities
@@ -37,6 +38,7 @@ dependencies:
   intl: ^0.19.0
   http: ^1.2.0
   image_cropper: ^5.0.1
+  share_plus: ^7.2.1
 
 dev_dependencies:
   flutter_test:
