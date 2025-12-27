@@ -1,10 +1,11 @@
 import 'dart:io';
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_cropper/image_cropper.dart';
+import 'package:crop_your_image/crop_your_image.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
@@ -154,26 +155,41 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   }
 
   Future<void> _cropCurrentImage() async {
-    final croppedFile = await ImageCropper().cropImage(
-      sourcePath: _imagePath,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'Crop Item',
-          toolbarColor: AppColors.accent,
-          toolbarWidgetColor: Colors.white,
-          initAspectRatio: CropAspectRatioPreset.original,
-          lockAspectRatio: false,
-        ),
-        IOSUiSettings(title: 'Crop Item'),
-      ],
-    );
+    try {
+      // Load image as bytes
+      final imageFile = File(_imagePath);
+      final imageBytes = await imageFile.readAsBytes();
 
-    if (croppedFile != null && mounted) {
-      setState(() {
-        _imagePath = croppedFile.path;
-      });
-      // Re-analyze the cropped image
-      await _analyzeImage();
+      // Show crop dialog
+      final croppedData = await showDialog<Uint8List>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => _CropDialog(imageBytes: imageBytes),
+      );
+
+      if (croppedData != null && mounted) {
+        // Save cropped image to temporary file
+        final tempDir = await getApplicationDocumentsDirectory();
+        final croppedPath =
+            '${tempDir.path}/cropped_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        await File(croppedPath).writeAsBytes(croppedData);
+
+        setState(() {
+          _imagePath = croppedPath;
+        });
+
+        // Re-analyze the cropped image
+        await _analyzeImage();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error cropping image: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 
@@ -693,21 +709,19 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: ClothingCategory.values
-          .map((category) {
-            final isSelected = _selectedCategory == category;
-            return ChoiceChip(
-              label: Text(category.label),
-              selected: isSelected,
-              onSelected: (_) => setState(() => _selectedCategory = category),
-              selectedColor: AppColors.accent,
-              backgroundColor: AppColors.surface,
-              labelStyle: AppTypography.labelMedium.copyWith(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
-              ),
-            );
-          })
-          .toList(),
+      children: ClothingCategory.values.map((category) {
+        final isSelected = _selectedCategory == category;
+        return ChoiceChip(
+          label: Text(category.label),
+          selected: isSelected,
+          onSelected: (_) => setState(() => _selectedCategory = category),
+          selectedColor: AppColors.accent,
+          backgroundColor: AppColors.surface,
+          labelStyle: AppTypography.labelMedium.copyWith(
+            color: isSelected ? Colors.white : AppColors.textPrimary,
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -831,5 +845,102 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         // _isSaving is already set to false in try/catch blocks
       }
     }
+  }
+}
+
+// Crop Dialog Widget
+class _CropDialog extends StatefulWidget {
+  final Uint8List imageBytes;
+
+  const _CropDialog({required this.imageBytes});
+
+  @override
+  State<_CropDialog> createState() => _CropDialogState();
+}
+
+class _CropDialogState extends State<_CropDialog> {
+  final _cropController = CropController();
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.zero,
+      child: Container(
+        color: Colors.black,
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Header
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                color: AppColors.surface,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(
+                        'Cancel',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    Text('Crop Item', style: AppTypography.titleMedium),
+                    TextButton(
+                      onPressed: () => _cropController.crop(),
+                      child: Text(
+                        'Done',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: AppColors.accent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Crop widget
+              Expanded(
+                child: Crop(
+                  image: widget.imageBytes,
+                  controller: _cropController,
+                  onCropped: (result) {
+                    // Handle CropResult - v2.0.0 returns CropSuccess or CropFailure
+                    scheduleMicrotask(() {
+                      if (context.mounted) {
+                        if (result is CropSuccess) {
+                          Navigator.of(context).pop(result.croppedImage);
+                        } else if (result is CropFailure) {
+                          Navigator.of(context).pop();
+                        }
+                      }
+                    });
+                  },
+                  interactive: true, // Enable pinch/zoom/pan gestures
+                  withCircleUi: false,
+                  baseColor: Colors.black,
+                  maskColor: Colors.black.withOpacity(0.5),
+                  cornerDotBuilder: (size, edgeAlignment) =>
+                      const DotControl(color: AppColors.accent),
+                  progressIndicator: const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.accent,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

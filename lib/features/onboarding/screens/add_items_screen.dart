@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:image_cropper/image_cropper.dart';
+import 'package:crop_your_image/crop_your_image.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../services/database_service.dart';
@@ -38,20 +40,30 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
   // Crop image helper
   Future<String?> _cropImage(String sourcePath) async {
-    final croppedFile = await ImageCropper().cropImage(
-      sourcePath: sourcePath,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'Crop Item',
-          toolbarColor: AppColors.accent,
-          toolbarWidgetColor: Colors.white,
-          initAspectRatio: CropAspectRatioPreset.original,
-          lockAspectRatio: false,
-        ),
-        IOSUiSettings(title: 'Crop Item'),
-      ],
-    );
-    return croppedFile?.path;
+    try {
+      // Load image as bytes
+      final imageFile = File(sourcePath);
+      final imageBytes = await imageFile.readAsBytes();
+
+      // Show crop dialog
+      final croppedData = await showDialog<Uint8List>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => _CropDialog(imageBytes: imageBytes),
+      );
+
+      if (croppedData != null) {
+        // Save cropped image to temporary file
+        final tempDir = Directory.systemTemp;
+        final croppedPath =
+            '${tempDir.path}/cropped_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        await File(croppedPath).writeAsBytes(croppedData);
+        return croppedPath;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<bool> _checkOnboardingStatus() async {
@@ -764,5 +776,126 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
         (route) => false,
       );
     }
+  }
+}
+
+// Crop Dialog Widget (shared implementation)
+class _CropDialog extends StatefulWidget {
+  final Uint8List imageBytes;
+
+  const _CropDialog({required this.imageBytes});
+
+  @override
+  State<_CropDialog> createState() => _CropDialogState();
+}
+
+class _CropDialogState extends State<_CropDialog> {
+  final _cropController = CropController();
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.zero,
+      child: Container(
+        color: Colors.black,
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Header
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                color: AppColors.surface,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(
+                        'Cancel',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    Text('Crop Item', style: AppTypography.titleMedium),
+                    TextButton(
+                      onPressed: () => _cropController.crop(),
+                      child: Text(
+                        'Done',
+                        style: AppTypography.labelLarge.copyWith(
+                          color: AppColors.accent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Crop widget
+              Expanded(
+                child: Crop(
+                  image: widget.imageBytes,
+                  controller: _cropController,
+                  onCropped: (result) {
+                    // Handle CropResult - v2.0.0 returns CropSuccess or CropFailure
+                    scheduleMicrotask(() {
+                      if (context.mounted) {
+                        if (result is CropSuccess) {
+                          Navigator.of(context).pop(result.croppedImage);
+                        } else if (result is CropFailure) {
+                          Navigator.of(context).pop();
+                        }
+                      }
+                    });
+                  },
+                  interactive: true, // Enable pinch/zoom/pan gestures
+                  withCircleUi: false,
+                  baseColor: Colors.black,
+                  maskColor: Colors.black.withOpacity(0.5),
+                  cornerDotBuilder: (size, edgeAlignment) =>
+                      const DotControl(color: AppColors.accent),
+                  progressIndicator: const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.accent,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // Bottom toolbar
+              Container(
+                padding: const EdgeInsets.all(16),
+                color: AppColors.surface,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Rotate button (disabled - gestures handle rotation)
+                    IconButton(
+                      onPressed: null,
+                      icon: const Icon(Icons.rotate_right),
+                      iconSize: 32,
+                      color: AppColors.accent,
+                      tooltip: 'Rotate',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
