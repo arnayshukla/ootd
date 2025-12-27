@@ -22,11 +22,9 @@ class WelcomeScreen extends StatelessWidget {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.accent, AppColors.accentDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: const Color(
+                        0xFF8B5CF6,
+                      ), // Flat purple to match app icon
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(

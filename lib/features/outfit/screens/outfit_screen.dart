@@ -558,19 +558,15 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       print('Using rule-based outfit generation...');
       final List<ClothingItem> outfit = [];
 
-      // Try to add one of each category
-      for (final category in [
-        ClothingCategory.tshirt,
-        ClothingCategory.jeans,
-        ClothingCategory.sneakers,
-      ]) {
-        final categoryItems = availableItems
-            .where((item) => item.category == category)
+      // Helper to add one item from a category group
+      void addFromGroup(bool Function(ClothingCategory) groupCheck) {
+        final groupItems = availableItems
+            .where((item) => groupCheck(item.category))
             .toList();
 
-        if (categoryItems.isNotEmpty) {
+        if (groupItems.isNotEmpty) {
           // Filter by style if possible
-          var styledItems = categoryItems.where((item) {
+          var styledItems = groupItems.where((item) {
             if (_selectedOccasion == OccasionType.formal) {
               return item.style == StyleType.formal ||
                   item.style == StyleType.smart;
@@ -580,7 +576,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             return true;
           }).toList();
 
-          if (styledItems.isEmpty) styledItems = categoryItems;
+          if (styledItems.isEmpty) styledItems = groupItems;
 
           // Random selection from filtered items
           styledItems.shuffle();
@@ -588,9 +584,14 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
         }
       }
 
+      // Try to build a complete outfit: top + bottom + footwear
+      addFromGroup((cat) => cat.isTop);
+      addFromGroup((cat) => cat.isBottom);
+      addFromGroup((cat) => cat.isFootwear);
+
       // Optionally add accessory
       final accessories = availableItems
-          .where((item) => item.category == ClothingCategory.bag)
+          .where((item) => item.category.isAccessory)
           .toList();
       if (accessories.isNotEmpty) {
         accessories.shuffle();

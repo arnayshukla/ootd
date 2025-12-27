@@ -37,13 +37,17 @@ enum ClothingCategory {
   tshirt('T-Shirt', 'Casual short-sleeve tops'),
   shirt('Shirt', 'Button-up shirts, dress shirts'),
   blouse('Blouse', 'Women\'s dressy tops'),
+  top('Top', 'Generic tops, crop tops'),
   tank('Tank Top', 'Sleeveless tops'),
   hoodie('Hoodie', 'Hooded sweatshirts'),
+  sweatshirt('Sweatshirt', 'Crew neck sweatshirts without hood'),
   sweater('Sweater', 'Knit pullovers, cardigans'),
 
   // Bottoms
   jeans('Jeans', 'Denim pants'),
-  pants('Pants', 'Trousers, chinos, dress pants'),
+  pants('Pants', 'Casual pants, chinos'),
+  trousers('Trousers', 'Formal pants, dress pants'),
+  joggers('Joggers', 'Track pants, athletic pants'),
   shorts('Shorts', 'Short pants'),
   skirt('Skirt', 'Skirts of all lengths'),
   leggings('Leggings', 'Tight-fitting pants'),
@@ -53,20 +57,25 @@ enum ClothingCategory {
   jumpsuit('Jumpsuit', 'One-piece outfits'),
 
   // Outerwear
-  jacket('Jacket', 'Light jackets, blazers'),
+  jacket('Jacket', 'Casual jackets, denim jackets'),
+  blazer('Blazer', 'Formal blazers, sport coats'),
   coat('Coat', 'Heavy coats, trench coats'),
 
   // Footwear
   sneakers('Sneakers', 'Athletic shoes, trainers'),
   boots('Boots', 'Ankle boots, knee boots'),
-  shoes('Shoes', 'Dress shoes, flats, heels'),
-  sandals('Sandals', 'Open-toe footwear'),
+  shoes('Shoes', 'Casual shoes, loafers'),
+  formalShoes('Formal Shoes', 'Dress shoes, oxfords'),
+  heels('Heels', 'High heels, stilettos, pumps'),
+  sandals('Sandals', 'Open-toe strappy footwear'),
+  flipFlops('Flip Flops', 'Casual thong sandals'),
 
   // Accessories
   bag('Bag', 'Handbags, backpacks, purses'),
   hat('Hat', 'Hats, caps, beanies'),
   scarf('Scarf', 'Scarves, wraps'),
   belt('Belt', 'Belts'),
+  watch('Watch', 'Wristwatches'),
   jewelry('Jewelry', 'Necklaces, bracelets, rings'),
   sunglasses('Sunglasses', 'Eyewear'),
 
@@ -86,13 +95,13 @@ enum ClothingCategory {
 
   // Helper to group categories for filtering
   bool get isTop =>
-      [tshirt, shirt, blouse, tank, hoodie, sweater].contains(this);
-  bool get isBottom => [jeans, pants, shorts, skirt, leggings].contains(this);
+      [tshirt, shirt, blouse, top, tank, hoodie, sweatshirt, sweater].contains(this);
+  bool get isBottom => [jeans, pants, trousers, joggers, shorts, skirt, leggings].contains(this);
   bool get isFullBody => [dress, jumpsuit].contains(this);
-  bool get isOuterwear => [jacket, coat].contains(this);
-  bool get isFootwear => [sneakers, boots, shoes, sandals].contains(this);
+  bool get isOuterwear => [jacket, blazer, coat].contains(this);
+  bool get isFootwear => [sneakers, boots, shoes, formalShoes, heels, sandals, flipFlops].contains(this);
   bool get isAccessory =>
-      [bag, hat, scarf, belt, jewelry, sunglasses].contains(this);
+      [bag, hat, scarf, belt, watch, jewelry, sunglasses].contains(this);
   bool get isEthnic => [
     saree,
     lehenga,

@@ -53,3 +53,11 @@ build/
 
 # macOS
 .DS_Store
+
+# Cursor AI helper files (not for production)
+cursor_files/
+
+# Build artifacts
+*.apk
+*.aab
+*.ipa

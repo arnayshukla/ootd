@@ -299,23 +299,16 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
 
   /// Validate outfit completeness
   static bool _isValidOutfit(List<ClothingItem> items) {
-    final hasTop = items.any(
-      (item) =>
-          item.category == ClothingCategory.tshirt ||
-          item.category == ClothingCategory.shirt ||
-          item.category == ClothingCategory.blouse ||
-          item.category == ClothingCategory.hoodie ||
-          item.category == ClothingCategory.sweater ||
-          item.category == ClothingCategory.tank,
-    );
+    // Check for tops (using helper method)
+    final hasTop = items.any((item) => item.category.isTop);
 
-    final hasDressOrJumpsuit = items.any(
-      (item) =>
-          item.category == ClothingCategory.dress ||
-          item.category == ClothingCategory.jumpsuit,
-    );
+    // Check for full body items (dress, jumpsuit)
+    final hasFullBody = items.any((item) => item.category.isFullBody);
 
-    // Valid if has top OR dress/jumpsuit
-    return hasTop || hasDressOrJumpsuit;
+    // Check for ethnic wear (can be standalone outfits)
+    final hasEthnic = items.any((item) => item.category.isEthnic);
+
+    // Valid if has top OR full body OR ethnic wear
+    return hasTop || hasFullBody || hasEthnic;
   }
 }

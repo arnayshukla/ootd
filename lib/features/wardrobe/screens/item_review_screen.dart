@@ -514,8 +514,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
             const SizedBox(height: 24),
 
-            // Accessory Type (only for accessories)
-            if (_selectedCategory == ClothingCategory.bag) ...[
+            // Accessory Type (for all accessories)
+            if (_selectedCategory.isAccessory) ...[
               _buildSectionTitle('Accessory Type'),
               const SizedBox(height: 12),
               _buildChipSelector<AccessoryType>(
@@ -528,9 +528,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             ],
 
             // Size Selection (letter sizes for tops, dresses, outerwear)
-            if (_selectedCategory == ClothingCategory.tshirt ||
-                _selectedCategory == ClothingCategory.dress ||
-                _selectedCategory == ClothingCategory.jacket) ...[
+            if (_selectedCategory.isTop ||
+                _selectedCategory.isFullBody ||
+                _selectedCategory.isOuterwear) ...[
               _buildSectionTitle('Size (Optional)'),
               const SizedBox(height: 12),
               _buildChipSelector<ClothingSize>(
@@ -543,7 +543,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             ],
 
             // Numeric Size (for bottoms)
-            if (_selectedCategory == ClothingCategory.jeans) ...[
+            if (_selectedCategory.isBottom) ...[
               _buildSectionTitle('Size (Optional)'),
               const SizedBox(height: 12),
               _buildChipSelector<NumericSize>(
@@ -694,7 +694,6 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       spacing: 8,
       runSpacing: 8,
       children: ClothingCategory.values
-          .where((category) => category != ClothingCategory.sneakers)
           .map((category) {
             final isSelected = _selectedCategory == category;
             return ChoiceChip(
