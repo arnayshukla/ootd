@@ -568,22 +568,28 @@ class MlService {
           );
           if (cleanCrop == null) continue;
 
-          // Classifier enabled ONLY for upper_clothes to improve categorization
-          // Other categories use segmentation fallback (accurate enough)
-          FashionCategory? fashionType;
+          // Visual heuristics for upper_clothes (sleeve detection, hood, texture)
+          // More reliable than classifier which has domain mismatch issues
+          ClothingCategory? heuristicCategory;
           if (segmentClass == SegmentClass.upperClothes) {
-            fashionType = await _classifyClothing(cleanCrop);
+            heuristicCategory =
+                _UpperClothesHeuristics.categorizeUpperClothesHeuristic(
+                  cleanCrop,
+                );
+            print(
+              'MlService: Heuristic categorization → ${heuristicCategory.name}',
+            );
           }
 
           // Save the CLEAN crop for display
           final path = await _saveExtractedItem(cleanCrop);
           if (path != null) {
-            final category = fashionType?.toAppCategory() ?? fallbackCategory;
+            final category = heuristicCategory ?? fallbackCategory;
             items.add(
               SegmentedItem(
                 imagePath: path,
                 suggestedCategory: category,
-                detailedType: fashionType,
+                detailedType: null, // Using heuristics, not classifier
                 dominantColor: await _extractDominantColor(cleanCrop),
               ),
             );
@@ -904,5 +910,118 @@ class MlService {
     _segmentationInterpreter = null;
     _classifierInterpreter?.close();
     _classifierInterpreter = null;
+  }
+}
+
+// Sleeve length detection enum for upper_clothes heuristics
+enum _SleeveLength { sleeveless, short, threeFourth, long }
+
+// Extension on MlService for visual heuristics
+extension _UpperClothesHeuristics on MlService {
+  /// Categorize upper_clothes using visual heuristics
+  static ClothingCategory categorizeUpperClothesHeuristic(img.Image crop) {
+    final sleeveLength = _detectSleeveLength(crop);
+
+    switch (sleeveLength) {
+      case _SleeveLength.sleeveless:
+        return ClothingCategory.tank;
+      case _SleeveLength.short:
+        return ClothingCategory.tshirt;
+      case _SleeveLength.threeFourth:
+      case _SleeveLength.long:
+        return _refineLongSleeveItem(crop);
+    }
+  }
+
+  static ClothingCategory _refineLongSleeveItem(img.Image crop) {
+    if (_detectHood(crop)) return ClothingCategory.hoodie;
+
+    final edgeComplexity = _calculateEdgeComplexity(crop);
+    if (edgeComplexity > 0.7) return ClothingCategory.jacket;
+
+    final colorVariance = _calculateColorVariance(crop);
+    if (colorVariance < 0.15) return ClothingCategory.sweater;
+
+    return ClothingCategory.shirt;
+  }
+
+  static _SleeveLength _detectSleeveLength(img.Image crop) {
+    final height = crop.height;
+    final width = crop.width;
+    int armPixelCount = 0;
+    int totalSampled = 0;
+
+    final startY = (height * 2 / 3).toInt();
+    for (int y = startY; y < height; y++) {
+      for (int x = 0; x < width ~/ 4; x++) {
+        if (crop.getPixel(x, y).a > 128) armPixelCount++;
+        totalSampled++;
+      }
+      for (int x = width - width ~/ 4; x < width; x++) {
+        if (crop.getPixel(x, y).a > 128) armPixelCount++;
+        totalSampled++;
+      }
+    }
+
+    final armCoverage = totalSampled > 0 ? armPixelCount / totalSampled : 0.0;
+    if (armCoverage > 0.4) return _SleeveLength.long;
+    if (armCoverage > 0.2) return _SleeveLength.threeFourth;
+    if (armCoverage > 0.05) return _SleeveLength.short;
+    return _SleeveLength.sleeveless;
+  }
+
+  static bool _detectHood(img.Image crop) {
+    final topRegionHeight = (crop.height * 0.15).toInt();
+    if (topRegionHeight < 10) return false;
+
+    int hoodPixels = 0, totalPixels = 0;
+    for (int y = 0; y < topRegionHeight; y++) {
+      for (int x = crop.width ~/ 3; x < crop.width * 2 ~/ 3; x++) {
+        if (crop.getPixel(x, y).a > 128) hoodPixels++;
+        totalPixels++;
+      }
+    }
+
+    return totalPixels > 0 && (hoodPixels / totalPixels) > 0.5;
+  }
+
+  static double _calculateEdgeComplexity(img.Image crop) {
+    int edgeCount = 0, totalChecked = 0;
+
+    for (int y = 1; y < crop.height - 1; y += 4) {
+      for (int x = 1; x < crop.width - 1; x += 4) {
+        final center = crop.getPixel(x, y);
+        final right = crop.getPixel(x + 1, y);
+        final bottom = crop.getPixel(x, y + 1);
+
+        final diffR = (center.r - right.r).abs() + (center.r - bottom.r).abs();
+        final diffG = (center.g - right.g).abs() + (center.g - bottom.g).abs();
+        final diffB = (center.b - bottom.b).abs() + (center.b - bottom.b).abs();
+
+        if ((diffR + diffG + diffB) > 100) edgeCount++;
+        totalChecked++;
+      }
+    }
+
+    return totalChecked > 0 ? edgeCount / totalChecked : 0.0;
+  }
+
+  static double _calculateColorVariance(img.Image crop) {
+    final colors = <int>[];
+
+    for (int y = 0; y < crop.height; y += 4) {
+      for (int x = 0; x < crop.width; x += 4) {
+        final pixel = crop.getPixel(x, y);
+        if (pixel.a < 128) continue;
+
+        final r = (pixel.r.toInt() ~/ 32) * 32;
+        final g = (pixel.g.toInt() ~/ 32) * 32;
+        final b = (pixel.b.toInt() ~/ 32) * 32;
+        colors.add((r << 16) | (g << 8) | b);
+      }
+    }
+
+    if (colors.isEmpty) return 0.0;
+    return (colors.toSet().length / colors.length).clamp(0.0, 1.0);
   }
 }
