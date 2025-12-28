@@ -320,14 +320,17 @@ class MlService {
     }
   }
 
+  // CLASSIFIER DISABLED - Using visual heuristics instead
+  // Uncomment if you want to re-enable classifier
+  /*
   /// Internal helper to classify upper_clothes from in-memory image
   /// Used during segmentation to improve upper_clothes categorization
   static Future<FashionCategory?> _classifyClothing(img.Image cleanCrop) async {
     return await _classifyInMemoryImage(cleanCrop);
   }
+  */
 
-  // NOTE: Classifier enabled ONLY for upper_clothes to improve categorization.
-  // Other categories use segmentation fallback (accurate enough).
+  // NOTE: Using visual heuristics (sleeve detection, hood, texture analysis)
 
   /// Classify an in-memory image (for masked classifier images)
   /// Currently unused - classifier disabled in favor of segmentation-based categories
