@@ -321,14 +321,14 @@ class MlService {
   }
 
   /// Internal helper to classify upper_clothes with sanity check
-  /// Only accepts valid top types, rejects nonsense like "handbag" or "flip flops"
+  /// Checks ALL predictions (sorted by confidence) and returns first valid top type
   static Future<ClothingCategory?> _classifyUpperClothes(
     img.Image cleanCrop,
   ) async {
-    final fashionType = await _classifyInMemoryImage(cleanCrop);
-    if (fashionType == null) return null;
-
-    // Sanity check: Is this actually a valid top type?
+    final allPredictions = await _classifyInMemoryImageAllPredictions(cleanCrop);
+    if (allPredictions == null || allPredictions.isEmpty) return null;
+    
+    // Valid top types
     final validTopTypes = [
       FashionCategory.tshirt,
       FashionCategory.shirt,
@@ -339,16 +339,76 @@ class MlService {
       FashionCategory.jacket,
       FashionCategory.kurta,
     ];
+    
+    // Check predictions in order of confidence (filtered for > 0)
+    for (final (category, confidence) in allPredictions) {
+      if (validTopTypes.contains(category)) {
+        print(
+          'MlService: Classifier → ${category.label} (${(confidence * 100).toStringAsFixed(1)}%)',
+        );
+        return category.toAppCategory();
+      } else {
+        print(
+          'MlService: Skipping invalid: ${category.label} (${(confidence * 100).toStringAsFixed(1)}%)',
+        );
+      }
+    }
+    
+    // No valid predictions found
+    print('MlService: No valid top types found, using fallback');
+    return null;
+  }
 
-    if (!validTopTypes.contains(fashionType)) {
-      print(
-        'MlService: Classifier returned invalid top type: ${fashionType.label} - rejecting',
-      );
-      return null; // Reject invalid predictions
+
+
+  /// Get ALL classifier predictions sorted by confidence (non-zero only)
+  static Future<List<(FashionCategory, double)>?> _classifyInMemoryImageAllPredictions(
+    img.Image image,
+  ) async {
+    if (_classifierInterpreter == null) {
+      await initFashionClassifier();
+      if (_classifierInterpreter == null) return null;
     }
 
-    // Valid prediction - use it
-    return fashionType.toAppCategory();
+    try {
+      final resized = img.copyResize(
+        image,
+        width: _classifierInputSize,
+        height: _classifierInputSize,
+        interpolation: img.Interpolation.linear,
+      );
+
+      final input = List.generate(
+        1,
+        (_) => List.generate(
+          _classifierInputSize,
+          (y) => List.generate(_classifierInputSize, (x) {
+            final pixel = resized.getPixel(x, y);
+            return [pixel.r / 255.0, pixel.g / 255.0, pixel.b / 255.0];
+          }),
+        ),
+      );
+
+      final output = List.filled(1, List.filled(_classifierNumClasses, 0.0));
+      _classifierInterpreter!.run(input, output);
+
+      final probabilities = output[0];
+      
+      // Create list of (category, confidence) for non-zero predictions
+      final predictions = <(FashionCategory, double)>[];
+      for (int i = 0; i < probabilities.length && i < FashionCategory.values.length; i++) {
+        if (probabilities[i] > 0.0) {  // Only non-zero
+          predictions.add((FashionCategory.values[i], probabilities[i]));
+        }
+      }
+      
+      // Sort by confidence descending
+      predictions.sort((a, b) => b.$2.compareTo(a.$2));
+      return predictions;
+    } catch (e) {
+      print('FashionClassifier: Error: $e');
+      return null;
+    }
   }
 
   // NOTE: Classifier enabled with sanity check for upper_clothes only

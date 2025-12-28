@@ -1,0 +1,1050 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
+import 'package:tflite_flutter/tflite_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import '../core/constants/app_constants.dart';
+
+/// Segmentation classes from fashion_segmentation model V2 (13 granular classes)
+enum SegmentClass {
+  background(0, 'Background', Colors.transparent),
+  skin(1, 'Skin', Color(0xFFFFDBB4)),
+  hair(2, 'Hair', Colors.brown),
+  upperClothes(3, 'Upper Clothes', Colors.blue),
+  pants(4, 'Pants', Color(0xFF006400)),
+  skirt(5, 'Skirt', Color(0xFFFF69B4)),
+  dress(6, 'Dress', Color(0xFFFF0080)),
+  shoes(7, 'Shoes', Colors.orange),
+  hat(8, 'Hat', Colors.yellow),
+  sunglasses(9, 'Sunglasses', Colors.cyan),
+  bag(10, 'Bag', Colors.purple),
+  belt(11, 'Belt', Color(0xFF8B5A2B)),
+  scarf(12, 'Scarf', Colors.lime);
+
+  final int classIndex;
+  final String label;
+  final Color color;
+  const SegmentClass(this.classIndex, this.label, this.color);
+}
+
+/// Detailed fashion categories from custom classifier (27 classes)
+enum FashionCategory {
+  belt(0, 'Belt'),
+  blazer(1, 'Blazer'),
+  cap(2, 'Cap'),
+  casualShoes(3, 'Casual Shoes'),
+  dress(4, 'Dress'),
+  flipFlops(5, 'Flip Flops'),
+  formalShoes(6, 'Formal Shoes'),
+  handbag(7, 'Handbag'),
+  heels(8, 'Heels'),
+  jacket(9, 'Jacket'),
+  jeans(10, 'Jeans'),
+  jumpsuit(11, 'Jumpsuit'),
+  kurta(12, 'Kurta'),
+  leggings(13, 'Leggings'),
+  sandals(14, 'Sandals'),
+  shirt(15, 'Shirt'),
+  shorts(16, 'Shorts'),
+  skirt(17, 'Skirt'),
+  sportsShoes(18, 'Sports Shoes'),
+  sunglasses(19, 'Sunglasses'),
+  sweater(20, 'Sweater'),
+  sweatshirt(21, 'Sweatshirt'),
+  top(22, 'Top'),
+  trackPants(23, 'Track Pants'),
+  trousers(24, 'Trousers'),
+  tshirt(25, 'T-shirt'),
+  watch(26, 'Watch');
+
+  final int classIndex;
+  final String label;
+  const FashionCategory(this.classIndex, this.label);
+
+  /// Map fashion category to app-level ClothingCategory (1:1 mapping)
+  ClothingCategory toAppCategory() {
+    switch (this) {
+      // Tops
+      case FashionCategory.tshirt:
+        return ClothingCategory.tshirt;
+      case FashionCategory.shirt:
+        return ClothingCategory.shirt;
+      case FashionCategory.top:
+        return ClothingCategory.top;
+      case FashionCategory.sweater:
+        return ClothingCategory.sweater;
+      case FashionCategory.sweatshirt:
+        return ClothingCategory.sweatshirt;
+      case FashionCategory.kurta:
+        return ClothingCategory.kurta;
+
+      // Outerwear
+      case FashionCategory.jacket:
+        return ClothingCategory.jacket;
+      case FashionCategory.blazer:
+        return ClothingCategory.blazer;
+
+      // Bottoms
+      case FashionCategory.jeans:
+        return ClothingCategory.jeans;
+      case FashionCategory.trousers:
+        return ClothingCategory.trousers;
+      case FashionCategory.trackPants:
+        return ClothingCategory.joggers;
+      case FashionCategory.shorts:
+        return ClothingCategory.shorts;
+      case FashionCategory.skirt:
+        return ClothingCategory.skirt;
+      case FashionCategory.leggings:
+        return ClothingCategory.leggings;
+
+      // Full body
+      case FashionCategory.dress:
+        return ClothingCategory.dress;
+      case FashionCategory.jumpsuit:
+        return ClothingCategory.jumpsuit;
+
+      // Footwear
+      case FashionCategory.casualShoes:
+        return ClothingCategory.shoes;
+      case FashionCategory.sportsShoes:
+        return ClothingCategory.sneakers;
+      case FashionCategory.formalShoes:
+        return ClothingCategory.formalShoes;
+      case FashionCategory.sandals:
+        return ClothingCategory.sandals;
+      case FashionCategory.flipFlops:
+        return ClothingCategory.flipFlops;
+      case FashionCategory.heels:
+        return ClothingCategory.heels;
+
+      // Accessories
+      case FashionCategory.handbag:
+        return ClothingCategory.bag;
+      case FashionCategory.belt:
+        return ClothingCategory.belt;
+      case FashionCategory.cap:
+        return ClothingCategory.hat;
+      case FashionCategory.sunglasses:
+        return ClothingCategory.sunglasses;
+      case FashionCategory.watch:
+        return ClothingCategory.watch;
+    }
+  }
+}
+
+/// Result from clothing segmentation
+class SegmentationResult {
+  final Uint8List? clothesMask;
+  final Uint8List? clothesImage;
+  final List<SegmentedItem> items;
+  final int width;
+  final int height;
+
+  SegmentationResult({
+    this.clothesMask,
+    this.clothesImage,
+    this.items = const [],
+    required this.width,
+    required this.height,
+  });
+}
+
+/// A segmented clothing item
+class SegmentedItem {
+  final String imagePath;
+  final ClothingCategory suggestedCategory;
+  final FashionCategory? detailedType;
+  final String? dominantColor;
+
+  SegmentedItem({
+    required this.imagePath,
+    required this.suggestedCategory,
+    this.detailedType,
+    this.dominantColor,
+  });
+}
+
+/// Helper class for bounding box coordinates
+class _BoundingBox {
+  final int maskMinX, maskMaxX, maskMinY, maskMaxY;
+  final int origMinX, origMaxX, origMinY, origMaxY;
+  final double scaleX, scaleY;
+
+  _BoundingBox({
+    required this.maskMinX,
+    required this.maskMaxX,
+    required this.maskMinY,
+    required this.maskMaxY,
+    required this.origMinX,
+    required this.origMaxX,
+    required this.origMinY,
+    required this.origMaxY,
+    required this.scaleX,
+    required this.scaleY,
+  });
+}
+
+/// ML Service for on-device clothing segmentation and classification using TFLite
+class MlService {
+  // Segmentation model
+  static Interpreter? _segmentationInterpreter;
+  static const String _segmentationModelPath =
+      'assets/models/fashion_segmentation.tflite';
+  static const int _segmentationInputSize = 256;
+  static const int _segmentationNumClasses = 13;
+
+  // Classifier model
+  static Interpreter? _classifierInterpreter;
+  static const String _classifierModelPath =
+      'assets/models/fashion_classifier.tflite';
+  static const int _classifierInputSize = 224;
+  static const int _classifierNumClasses = 27;
+
+  /// Initialize the segmentation model
+  static Future<bool> init() async {
+    try {
+      _segmentationInterpreter = await Interpreter.fromAsset(
+        _segmentationModelPath,
+      );
+      print('MlService: Segmentation model loaded successfully');
+      return true;
+    } catch (e) {
+      print('MlService: Failed to load segmentation model: $e');
+      return false;
+    }
+  }
+
+  /// Check if segmentation model is loaded
+  static bool get isInitialized => _segmentationInterpreter != null;
+
+  /// Initialize fashion classifier model
+  static Future<bool> initFashionClassifier() async {
+    try {
+      _classifierInterpreter = await Interpreter.fromAsset(
+        _classifierModelPath,
+      );
+      print('MlService: Fashion classifier loaded successfully');
+      return true;
+    } catch (e) {
+      print('MlService: Failed to load fashion classifier: $e');
+      return false;
+    }
+  }
+
+  /// Classify a segmented clothing item into detailed category
+  static Future<FashionCategory?> classifyClothingItem(String imagePath) async {
+    if (_classifierInterpreter == null) {
+      await initFashionClassifier();
+      if (_classifierInterpreter == null) return null;
+    }
+
+    try {
+      // Load and preprocess image
+      final imageFile = File(imagePath);
+      if (!await imageFile.exists()) return null;
+
+      final bytes = await imageFile.readAsBytes();
+      img.Image? image = img.decodeImage(bytes);
+      if (image == null) return null;
+
+      // Resize to 224x224 (classifier input size)
+      final resized = img.copyResize(
+        image,
+        width: _classifierInputSize,
+        height: _classifierInputSize,
+        interpolation: img.Interpolation.linear,
+      );
+
+      // Prepare input tensor [1, 224, 224, 3] - RGB normalized to [0, 1]
+      final input = List.generate(
+        1,
+        (_) => List.generate(
+          _classifierInputSize,
+          (y) => List.generate(_classifierInputSize, (x) {
+            final pixel = resized.getPixel(x, y);
+            return [pixel.r / 255.0, pixel.g / 255.0, pixel.b / 255.0];
+          }),
+        ),
+      );
+
+      // Prepare output tensor [1, 27]
+      final output = List.filled(1, List.filled(_classifierNumClasses, 0.0));
+
+      // Run inference
+      _classifierInterpreter!.run(input, output);
+
+      // Get predicted category with top 3 for debugging
+      final probabilities = output[0];
+
+      // Create sorted list of (index, probability) pairs
+      final indexed = List.generate(
+        probabilities.length,
+        (i) => (i, probabilities[i]),
+      );
+      indexed.sort((a, b) => b.$2.compareTo(a.$2));
+
+      // Debug: Show top 3 predictions
+      print('FashionClassifier: Top predictions:');
+      for (int i = 0; i < 3 && i < indexed.length; i++) {
+        final idx = indexed[i].$1;
+        final prob = indexed[i].$2;
+        final catName = idx < FashionCategory.values.length
+            ? FashionCategory.values[idx].label
+            : 'Unknown';
+        print('  ${i + 1}. $catName: ${(prob * 100).toStringAsFixed(1)}%');
+      }
+
+      final maxIndex = indexed[0].$1;
+      final maxProb = indexed[0].$2;
+
+      // Only return if confidence is above threshold (50% = meaningful prediction)
+      // Below this, the model is essentially guessing
+      if (maxProb < 0.5) {
+        print(
+          'FashionClassifier: Low confidence (${(maxProb * 100).toStringAsFixed(1)}%), using fallback',
+        );
+        return null;
+      }
+
+      final category = FashionCategory.values[maxIndex];
+      print(
+        'FashionClassifier: ✓ Predicted ${category.label} (confidence: ${(maxProb * 100).toStringAsFixed(1)}%)',
+      );
+      return category;
+    } catch (e) {
+      print('FashionClassifier: Error during classification: $e');
+      return null;
+    }
+  }
+
+  /// Internal helper to classify upper_clothes with sanity check
+  /// Only accepts valid top types, rejects nonsense like "handbag" or "flip flops"
+  static Future<ClothingCategory?> _classifyUpperClothes(
+    img.Image cleanCrop,
+  ) async {
+    final fashionType = await _classifyInMemoryImage(cleanCrop);
+    if (fashionType == null) return null;
+
+    // Sanity check: Is this actually a valid top type?
+    final validTopTypes = [
+      FashionCategory.tshirt,
+      FashionCategory.shirt,
+      FashionCategory.top,
+      FashionCategory.sweater,
+      FashionCategory.sweatshirt,
+      FashionCategory.blazer,
+      FashionCategory.jacket,
+      FashionCategory.kurta,
+    ];
+
+    if (!validTopTypes.contains(fashionType)) {
+      print(
+        'MlService: Classifier returned invalid top type: ${fashionType.label} - rejecting',
+      );
+      return null; // Reject invalid predictions
+    }
+
+    // Valid prediction - use it
+    return fashionType.toAppCategory();
+  }
+
+  // NOTE: Classifier enabled with sanity check for upper_clothes only
+
+  /// Classify an in-memory image (for masked classifier images)
+  /// Currently unused - classifier disabled in favor of segmentation-based categories
+  static Future<FashionCategory?> _classifyInMemoryImage(
+    img.Image image,
+  ) async {
+    if (_classifierInterpreter == null) {
+      await initFashionClassifier();
+      if (_classifierInterpreter == null) return null;
+    }
+
+    try {
+      // Resize to 224x224 (classifier input size)
+      final resized = img.copyResize(
+        image,
+        width: _classifierInputSize,
+        height: _classifierInputSize,
+        interpolation: img.Interpolation.linear,
+      );
+
+      // Prepare input tensor [1, 224, 224, 3] - RGB normalized to [0, 1]
+      final input = List.generate(
+        1,
+        (_) => List.generate(
+          _classifierInputSize,
+          (y) => List.generate(_classifierInputSize, (x) {
+            final pixel = resized.getPixel(x, y);
+            return [pixel.r / 255.0, pixel.g / 255.0, pixel.b / 255.0];
+          }),
+        ),
+      );
+
+      // Prepare output tensor [1, 27]
+      final output = List.filled(1, List.filled(_classifierNumClasses, 0.0));
+
+      // Run inference
+      _classifierInterpreter!.run(input, output);
+
+      // Get predicted category with top 3 for debugging
+      final probabilities = output[0];
+
+      // Create sorted list of (index, probability) pairs
+      final indexed = List.generate(
+        probabilities.length,
+        (i) => (i, probabilities[i]),
+      );
+      indexed.sort((a, b) => b.$2.compareTo(a.$2));
+
+      final maxIndex = indexed[0].$1;
+      final maxProb = indexed[0].$2;
+
+      if (maxProb < 0.5) {
+        print(
+          'FashionClassifier: Low confidence (${(maxProb * 100).toStringAsFixed(1)}%), using fallback',
+        );
+        return null;
+      }
+
+      final category = FashionCategory.values[maxIndex];
+      print(
+        'FashionClassifier: ✓ Predicted ${category.label} (confidence: ${(maxProb * 100).toStringAsFixed(1)}%)',
+      );
+      return category;
+    } catch (e) {
+      print('FashionClassifier: Error during in-memory classification: $e');
+      return null;
+    }
+  }
+
+  /// Segment an image and extract the clothes region
+  static Future<SegmentationResult?> segmentClothes(String imagePath) async {
+    if (_segmentationInterpreter == null) {
+      final success = await init();
+      if (!success) return null;
+    }
+
+    try {
+      // Load and preprocess image
+      final file = File(imagePath);
+      final bytes = await file.readAsBytes();
+      final originalImage = img.decodeImage(bytes);
+      if (originalImage == null) return null;
+
+      // Resize to model input size
+      final resizedImage = img.copyResize(
+        originalImage,
+        width: _segmentationInputSize,
+        height: _segmentationInputSize,
+        interpolation: img.Interpolation.linear,
+      );
+
+      // Prepare input tensor [1, 256, 256, 3]
+      final input = _imageToFloat32(resizedImage);
+
+      // Prepare output tensor [1, 256, 256, 7] - 7 classes
+      final output = List.generate(
+        1,
+        (_) => List.generate(
+          _segmentationInputSize,
+          (_) => List.generate(
+            _segmentationInputSize,
+            (_) => List.filled(_segmentationNumClasses, 0.0),
+          ),
+        ),
+      );
+
+      // Run inference
+      _segmentationInterpreter!.run(input, output);
+
+      // Process output to get segmentation mask
+      final mask = _processOutput(output[0]);
+
+      // Extract upper body clothes pixels
+      final upperBodyMask = _createMask(
+        mask,
+        SegmentClass.upperClothes.classIndex,
+      );
+
+      // Extract clothes from original image
+      final clothesImage = await _extractMaskedRegion(
+        originalImage,
+        upperBodyMask,
+        _segmentationInputSize,
+        _segmentationInputSize,
+      );
+
+      // Save extracted clothes image
+      final items = <SegmentedItem>[];
+      if (clothesImage != null) {
+        final savedPath = await _saveExtractedItem(clothesImage);
+        if (savedPath != null) {
+          items.add(
+            SegmentedItem(
+              imagePath: savedPath,
+              suggestedCategory: _categorizeFromPosition(mask),
+              dominantColor: await _extractDominantColor(clothesImage),
+            ),
+          );
+        }
+      }
+
+      return SegmentationResult(
+        clothesMask: upperBodyMask,
+        clothesImage: clothesImage != null ? img.encodePng(clothesImage) : null,
+        items: items,
+        width: _segmentationInputSize,
+        height: _segmentationInputSize,
+      );
+    } catch (e) {
+      print('MlService: Segmentation error: $e');
+      return null;
+    }
+  }
+
+  /// Segment and extract multiple clothing items from a full-body photo
+  static Future<List<SegmentedItem>> segmentFullBodyPhoto(
+    String imagePath,
+  ) async {
+    if (_segmentationInterpreter == null) {
+      final success = await init();
+      if (!success) return [];
+    }
+
+    try {
+      final file = File(imagePath);
+      final bytes = await file.readAsBytes();
+      final originalImage = img.decodeImage(bytes);
+      if (originalImage == null) return [];
+
+      // Resize for processing
+      final resizedImage = img.copyResize(
+        originalImage,
+        width: _segmentationInputSize,
+        height: _segmentationInputSize,
+        interpolation: img.Interpolation.linear,
+      );
+
+      // Run segmentation
+      final input = _imageToFloat32(resizedImage);
+      final output = List.generate(
+        1,
+        (_) => List.generate(
+          _segmentationInputSize,
+          (_) => List.generate(
+            _segmentationInputSize,
+            (_) => List.filled(_segmentationNumClasses, 0.0),
+          ),
+        ),
+      );
+
+      _segmentationInterpreter!.run(input, output);
+      final mask = _processOutput(output[0]);
+
+      final items = <SegmentedItem>[];
+
+      // Define all clothing classes to extract (10 classes: indices 3-12)
+      // Each maps to: SegmentClass, fallback ClothingCategory
+      final clothingClasses = [
+        (SegmentClass.upperClothes, ClothingCategory.shirt, 'Upper Clothes'),
+        (SegmentClass.pants, ClothingCategory.pants, 'Pants'),
+        (SegmentClass.skirt, ClothingCategory.skirt, 'Skirt'),
+        (SegmentClass.dress, ClothingCategory.dress, 'Dress'),
+        (SegmentClass.shoes, ClothingCategory.shoes, 'Shoes'),
+        (SegmentClass.hat, ClothingCategory.hat, 'Hat'),
+        (SegmentClass.sunglasses, ClothingCategory.sunglasses, 'Sunglasses'),
+        (SegmentClass.bag, ClothingCategory.bag, 'Bag'),
+        (SegmentClass.belt, ClothingCategory.belt, 'Belt'),
+        (SegmentClass.scarf, ClothingCategory.scarf, 'Scarf'),
+      ];
+
+      // Extract each clothing class
+      final scaleX = originalImage.width / _segmentationInputSize;
+      final scaleY = originalImage.height / _segmentationInputSize;
+
+      for (final (segmentClass, fallbackCategory, label) in clothingClasses) {
+        final clothingMask = _createMask(mask, segmentClass.classIndex);
+        if (_hasMaskContent(clothingMask)) {
+          print('MlService: Extracting $label...');
+
+          // Get bounding box info
+          final bbox = _getBoundingBox(
+            clothingMask,
+            _segmentationInputSize,
+            _segmentationInputSize,
+            scaleX,
+            scaleY,
+            originalImage.width,
+            originalImage.height,
+          );
+          if (bbox == null) continue;
+
+          // Extract CLEAN crop for display (no pixelation!)
+          final cleanCrop = _extractCleanCrop(
+            originalImage,
+            clothingMask,
+            _segmentationInputSize,
+            _segmentationInputSize,
+          );
+          if (cleanCrop == null) continue;
+
+          // Classifier with sanity check for upper_clothes
+          // Rejects invalid predictions (handbag, flip flops, etc.)
+          ClothingCategory? classifiedCategory;
+          if (segmentClass == SegmentClass.upperClothes) {
+            classifiedCategory = await _classifyUpperClothes(cleanCrop);
+            if (classifiedCategory != null) {
+              print('MlService: Classifier → ${classifiedCategory.name}');
+            } else {
+              print('MlService: Classifier failed/rejected, using fallback');
+            }
+          }
+
+          // Save the CLEAN crop for display
+          final path = await _saveExtractedItem(cleanCrop);
+          if (path != null) {
+            final category = classifiedCategory ?? fallbackCategory;
+            items.add(
+              SegmentedItem(
+                imagePath: path,
+                suggestedCategory: category,
+                detailedType: null, // Using heuristics, not classifier
+                dominantColor: await _extractDominantColor(cleanCrop),
+              ),
+            );
+            print('MlService: Extracted $label → ${category.name}');
+          }
+        }
+      }
+
+      print('MlService: Total items extracted: ${items.length}');
+      return items;
+    } catch (e) {
+      print('MlService: Full body segmentation error: $e');
+      return [];
+    }
+  }
+
+  /// Convert image to Float32 input tensor [1, 256, 256, 3]
+  static List<List<List<List<double>>>> _imageToFloat32(img.Image image) {
+    final result = List.generate(
+      1,
+      (_) => List.generate(
+        _segmentationInputSize,
+        (y) => List.generate(_segmentationInputSize, (x) {
+          final pixel = image.getPixel(x, y);
+          return [pixel.r / 255.0, pixel.g / 255.0, pixel.b / 255.0];
+        }),
+      ),
+    );
+    return result;
+  }
+
+  /// Process model output to get class indices
+  static List<List<int>> _processOutput(List<List<List<double>>> output) {
+    final mask = List.generate(_segmentationInputSize, (y) {
+      return List.generate(_segmentationInputSize, (x) {
+        // Find class with highest probability
+        int maxClass = 0;
+        double maxProb = output[y][x][0];
+        for (int c = 1; c < _segmentationNumClasses; c++) {
+          if (output[y][x][c] > maxProb) {
+            maxProb = output[y][x][c];
+            maxClass = c;
+          }
+        }
+        return maxClass;
+      });
+    });
+    return mask;
+  }
+
+  /// Create binary mask for a specific class
+  static Uint8List _createMask(
+    List<List<int>> segmentationMask,
+    int targetClass,
+  ) {
+    final mask = Uint8List(_segmentationInputSize * _segmentationInputSize);
+    for (int y = 0; y < _segmentationInputSize; y++) {
+      for (int x = 0; x < _segmentationInputSize; x++) {
+        mask[y * _segmentationInputSize + x] =
+            segmentationMask[y][x] == targetClass ? 255 : 0;
+      }
+    }
+    return mask;
+  }
+
+  /// Check if mask has any content (threshold: 0.1% of image)
+  static bool _hasMaskContent(Uint8List mask) {
+    int count = 0;
+    for (final pixel in mask) {
+      if (pixel > 0) count++;
+    }
+    return count > (_segmentationInputSize * _segmentationInputSize * 0.001);
+  }
+
+  /// Extract bounding box info from mask
+  static _BoundingBox? _getBoundingBox(
+    Uint8List mask,
+    int maskWidth,
+    int maskHeight,
+    double scaleX,
+    double scaleY,
+    int originalWidth,
+    int originalHeight,
+  ) {
+    // Find bounding box of masked region
+    int minX = maskWidth, maxX = 0, minY = maskHeight, maxY = 0;
+    for (int y = 0; y < maskHeight; y++) {
+      for (int x = 0; x < maskWidth; x++) {
+        if (mask[y * maskWidth + x] > 0) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (minX >= maxX || minY >= maxY) return null;
+
+    // Add padding
+    const padding = 10;
+    minX = (minX - padding).clamp(0, maskWidth - 1);
+    maxX = (maxX + padding).clamp(0, maskWidth - 1);
+    minY = (minY - padding).clamp(0, maskHeight - 1);
+    maxY = (maxY + padding).clamp(0, maskHeight - 1);
+
+    // Map to original image coordinates
+    final origMinX = (minX * scaleX).round().clamp(0, originalWidth - 1);
+    final origMaxX = (maxX * scaleX).round().clamp(0, originalWidth - 1);
+    final origMinY = (minY * scaleY).round().clamp(0, originalHeight - 1);
+    final origMaxY = (maxY * scaleY).round().clamp(0, originalHeight - 1);
+
+    return _BoundingBox(
+      maskMinX: minX,
+      maskMaxX: maxX,
+      maskMinY: minY,
+      maskMaxY: maxY,
+      origMinX: origMinX,
+      origMaxX: origMaxX,
+      origMinY: origMinY,
+      origMaxY: origMaxY,
+      scaleX: scaleX,
+      scaleY: scaleY,
+    );
+  }
+
+  /// Extract CLEAN bounding box crop from original image (for display - no pixelation)
+  static img.Image? _extractCleanCrop(
+    img.Image original,
+    Uint8List mask,
+    int maskWidth,
+    int maskHeight,
+  ) {
+    try {
+      final scaleX = original.width / maskWidth;
+      final scaleY = original.height / maskHeight;
+
+      final bbox = _getBoundingBox(
+        mask,
+        maskWidth,
+        maskHeight,
+        scaleX,
+        scaleY,
+        original.width,
+        original.height,
+      );
+      if (bbox == null) return null;
+
+      // Crop the region - CLEAN, no mask applied
+      return img.copyCrop(
+        original,
+        x: bbox.origMinX,
+        y: bbox.origMinY,
+        width: bbox.origMaxX - bbox.origMinX,
+        height: bbox.origMaxY - bbox.origMinY,
+      );
+    } catch (e) {
+      print('MlService: Failed to extract clean crop: $e');
+      return null;
+    }
+  }
+
+  /// Apply mask to create white-background image (for classifier only)
+  /// Currently unused - classifier is disabled
+  // ignore: unused_element
+  static img.Image _applyMaskForClassifier(
+    img.Image cleanCrop,
+    Uint8List mask,
+    int maskWidth,
+    int maskHeight,
+    _BoundingBox bbox,
+  ) {
+    final masked = img.Image.from(cleanCrop);
+
+    for (int y = 0; y < masked.height; y++) {
+      for (int x = 0; x < masked.width; x++) {
+        final maskX = ((bbox.origMinX + x) / bbox.scaleX).round().clamp(
+          0,
+          maskWidth - 1,
+        );
+        final maskY = ((bbox.origMinY + y) / bbox.scaleY).round().clamp(
+          0,
+          maskHeight - 1,
+        );
+
+        if (mask[maskY * maskWidth + maskX] == 0) {
+          masked.setPixel(x, y, img.ColorRgba8(255, 255, 255, 255));
+        }
+      }
+    }
+
+    return masked;
+  }
+
+  /// Extract masked region from original image (legacy - now extracts clean crop)
+  static Future<img.Image?> _extractMaskedRegion(
+    img.Image original,
+    Uint8List mask,
+    int maskWidth,
+    int maskHeight,
+  ) async {
+    return _extractCleanCrop(original, mask, maskWidth, maskHeight);
+  }
+
+  /// Save extracted item to documents directory
+  static Future<String?> _saveExtractedItem(img.Image image) async {
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final segmentedDir = Directory('${appDir.path}/segmented');
+      if (!await segmentedDir.exists()) {
+        await segmentedDir.create(recursive: true);
+      }
+
+      final fileName = 'seg_${DateTime.now().millisecondsSinceEpoch}.png';
+      final filePath = '${segmentedDir.path}/$fileName';
+
+      final bytes = img.encodePng(image);
+      await File(filePath).writeAsBytes(bytes);
+
+      return filePath;
+    } catch (e) {
+      print('MlService: Failed to save extracted item: $e');
+      return null;
+    }
+  }
+
+  /// Extract dominant color from image
+  static Future<String?> _extractDominantColor(img.Image image) async {
+    try {
+      // Sample pixels and find dominant color
+      final colorCounts = <int, int>{};
+
+      for (int y = 0; y < image.height; y += 4) {
+        for (int x = 0; x < image.width; x += 4) {
+          final pixel = image.getPixel(x, y);
+          if (pixel.a < 128) continue; // Skip transparent pixels
+
+          // Quantize
+          final r = (pixel.r.toInt() ~/ 32) * 32;
+          final g = (pixel.g.toInt() ~/ 32) * 32;
+          final b = (pixel.b.toInt() ~/ 32) * 32;
+
+          if (r < 30 && g < 30 && b < 30) continue; // Skip black
+          if (r > 225 && g > 225 && b > 225) continue; // Skip white
+
+          final key = (r << 16) | (g << 8) | b;
+          colorCounts[key] = (colorCounts[key] ?? 0) + 1;
+        }
+      }
+
+      if (colorCounts.isEmpty) return null;
+
+      // Find most common color
+      final sorted = colorCounts.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+
+      final dominant = sorted.first.key;
+      final r = (dominant >> 16) & 0xFF;
+      final g = (dominant >> 8) & 0xFF;
+      final b = dominant & 0xFF;
+
+      return '#${r.toRadixString(16).padLeft(2, '0')}${g.toRadixString(16).padLeft(2, '0')}${b.toRadixString(16).padLeft(2, '0')}';
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Categorize clothing based on dominant segment class in mask
+  static ClothingCategory _categorizeFromPosition(List<List<int>> mask) {
+    // Check which segment class has the most pixels
+    final classCounts = List.filled(_segmentationNumClasses, 0);
+    for (int y = 0; y < _segmentationInputSize; y++) {
+      for (int x = 0; x < _segmentationInputSize; x++) {
+        classCounts[mask[y][x]]++;
+      }
+    }
+
+    // Find the dominant clothing class (excluding background, skin, hair: classes 0-2)
+    int dominantClass = SegmentClass.upperClothes.classIndex;
+    int maxCount = 0;
+    for (int i = 3; i < _segmentationNumClasses; i++) {
+      if (classCounts[i] > maxCount) {
+        maxCount = classCounts[i];
+        dominantClass = i;
+      }
+    }
+
+    // Map granular segment classes to ClothingCategory
+    switch (dominantClass) {
+      case 3: // upper_clothes
+        return ClothingCategory.tshirt;
+      case 4: // pants
+        return ClothingCategory.pants;
+      case 5: // skirt
+        return ClothingCategory.skirt;
+      case 6: // dress
+        return ClothingCategory.dress;
+      case 7: // shoes
+        return ClothingCategory.sneakers;
+      case 8: // hat
+        return ClothingCategory.hat;
+      case 9: // sunglasses
+        return ClothingCategory.sunglasses;
+      case 10: // bag
+        return ClothingCategory.bag;
+      case 11: // belt
+        return ClothingCategory.belt;
+      case 12: // scarf
+        return ClothingCategory.scarf;
+      default:
+        return ClothingCategory.tshirt;
+    }
+  }
+
+  /// Clean up resources
+  static void dispose() {
+    _segmentationInterpreter?.close();
+    _segmentationInterpreter = null;
+    _classifierInterpreter?.close();
+    _classifierInterpreter = null;
+  }
+}
+
+// Sleeve length detection enum for upper_clothes heuristics
+enum _SleeveLength { sleeveless, short, threeFourth, long }
+
+// Extension on MlService for visual heuristics
+extension _UpperClothesHeuristics on MlService {
+  /// Categorize upper_clothes using visual heuristics
+  static ClothingCategory categorizeUpperClothesHeuristic(img.Image crop) {
+    final sleeveLength = _detectSleeveLength(crop);
+
+    switch (sleeveLength) {
+      case _SleeveLength.sleeveless:
+        return ClothingCategory.tank;
+      case _SleeveLength.short:
+        return ClothingCategory.tshirt;
+      case _SleeveLength.threeFourth:
+      case _SleeveLength.long:
+        return _refineLongSleeveItem(crop);
+    }
+  }
+
+  static ClothingCategory _refineLongSleeveItem(img.Image crop) {
+    if (_detectHood(crop)) return ClothingCategory.hoodie;
+
+    final edgeComplexity = _calculateEdgeComplexity(crop);
+    if (edgeComplexity > 0.7) return ClothingCategory.jacket;
+
+    final colorVariance = _calculateColorVariance(crop);
+    if (colorVariance < 0.15) return ClothingCategory.sweater;
+
+    return ClothingCategory.shirt;
+  }
+
+  static _SleeveLength _detectSleeveLength(img.Image crop) {
+    final height = crop.height;
+    final width = crop.width;
+    int armPixelCount = 0;
+    int totalSampled = 0;
+
+    final startY = (height * 2 / 3).toInt();
+    for (int y = startY; y < height; y++) {
+      for (int x = 0; x < width ~/ 4; x++) {
+        if (crop.getPixel(x, y).a > 128) armPixelCount++;
+        totalSampled++;
+      }
+      for (int x = width - width ~/ 4; x < width; x++) {
+        if (crop.getPixel(x, y).a > 128) armPixelCount++;
+        totalSampled++;
+      }
+    }
+
+    final armCoverage = totalSampled > 0 ? armPixelCount / totalSampled : 0.0;
+    if (armCoverage > 0.4) return _SleeveLength.long;
+    if (armCoverage > 0.2) return _SleeveLength.threeFourth;
+    if (armCoverage > 0.05) return _SleeveLength.short;
+    return _SleeveLength.sleeveless;
+  }
+
+  static bool _detectHood(img.Image crop) {
+    final topRegionHeight = (crop.height * 0.15).toInt();
+    if (topRegionHeight < 10) return false;
+
+    int hoodPixels = 0, totalPixels = 0;
+    for (int y = 0; y < topRegionHeight; y++) {
+      for (int x = crop.width ~/ 3; x < crop.width * 2 ~/ 3; x++) {
+        if (crop.getPixel(x, y).a > 128) hoodPixels++;
+        totalPixels++;
+      }
+    }
+
+    return totalPixels > 0 && (hoodPixels / totalPixels) > 0.5;
+  }
+
+  static double _calculateEdgeComplexity(img.Image crop) {
+    int edgeCount = 0, totalChecked = 0;
+
+    for (int y = 1; y < crop.height - 1; y += 4) {
+      for (int x = 1; x < crop.width - 1; x += 4) {
+        final center = crop.getPixel(x, y);
+        final right = crop.getPixel(x + 1, y);
+        final bottom = crop.getPixel(x, y + 1);
+
+        final diffR = (center.r - right.r).abs() + (center.r - bottom.r).abs();
+        final diffG = (center.g - right.g).abs() + (center.g - bottom.g).abs();
+        final diffB = (center.b - bottom.b).abs() + (center.b - bottom.b).abs();
+
+        if ((diffR + diffG + diffB) > 100) edgeCount++;
+        totalChecked++;
+      }
+    }
+
+    return totalChecked > 0 ? edgeCount / totalChecked : 0.0;
+  }
+
+  static double _calculateColorVariance(img.Image crop) {
+    final colors = <int>[];
+
+    for (int y = 0; y < crop.height; y += 4) {
+      for (int x = 0; x < crop.width; x += 4) {
+        final pixel = crop.getPixel(x, y);
+        if (pixel.a < 128) continue;
+
+        final r = (pixel.r.toInt() ~/ 32) * 32;
+        final g = (pixel.g.toInt() ~/ 32) * 32;
+        final b = (pixel.b.toInt() ~/ 32) * 32;
+        colors.add((r << 16) | (g << 8) | b);
+      }
+    }
+
+    if (colors.isEmpty) return 0.0;
+    return (colors.toSet().length / colors.length).clamp(0.0, 1.0);
+  }
+}
