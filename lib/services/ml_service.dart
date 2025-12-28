@@ -320,17 +320,38 @@ class MlService {
     }
   }
 
-  // CLASSIFIER DISABLED - Using visual heuristics instead
-  // Uncomment if you want to re-enable classifier
-  /*
-  /// Internal helper to classify upper_clothes from in-memory image
-  /// Used during segmentation to improve upper_clothes categorization
-  static Future<FashionCategory?> _classifyClothing(img.Image cleanCrop) async {
-    return await _classifyInMemoryImage(cleanCrop);
-  }
-  */
+  /// Internal helper to classify upper_clothes with sanity check
+  /// Only accepts valid top types, rejects nonsense like "handbag" or "flip flops"
+  static Future<ClothingCategory?> _classifyUpperClothes(
+    img.Image cleanCrop,
+  ) async {
+    final fashionType = await _classifyInMemoryImage(cleanCrop);
+    if (fashionType == null) return null;
 
-  // NOTE: Using visual heuristics (sleeve detection, hood, texture analysis)
+    // Sanity check: Is this actually a valid top type?
+    final validTopTypes = [
+      FashionCategory.tshirt,
+      FashionCategory.shirt,
+      FashionCategory.top,
+      FashionCategory.sweater,
+      FashionCategory.sweatshirt,
+      FashionCategory.blazer,
+      FashionCategory.jacket,
+      FashionCategory.kurta,
+    ];
+
+    if (!validTopTypes.contains(fashionType)) {
+      print(
+        'MlService: Classifier returned invalid top type: ${fashionType.label} - rejecting',
+      );
+      return null; // Reject invalid predictions
+    }
+
+    // Valid prediction - use it
+    return fashionType.toAppCategory();
+  }
+
+  // NOTE: Classifier enabled with sanity check for upper_clothes only
 
   /// Classify an in-memory image (for masked classifier images)
   /// Currently unused - classifier disabled in favor of segmentation-based categories
@@ -529,7 +550,7 @@ class MlService {
       // Define all clothing classes to extract (10 classes: indices 3-12)
       // Each maps to: SegmentClass, fallback ClothingCategory
       final clothingClasses = [
-        (SegmentClass.upperClothes, ClothingCategory.tshirt, 'Upper Clothes'),
+        (SegmentClass.upperClothes, ClothingCategory.shirt, 'Upper Clothes'),
         (SegmentClass.pants, ClothingCategory.pants, 'Pants'),
         (SegmentClass.skirt, ClothingCategory.skirt, 'Skirt'),
         (SegmentClass.dress, ClothingCategory.dress, 'Dress'),
@@ -571,23 +592,22 @@ class MlService {
           );
           if (cleanCrop == null) continue;
 
-          // Visual heuristics for upper_clothes (sleeve detection, hood, texture)
-          // More reliable than classifier which has domain mismatch issues
-          ClothingCategory? heuristicCategory;
+          // Classifier with sanity check for upper_clothes
+          // Rejects invalid predictions (handbag, flip flops, etc.)
+          ClothingCategory? classifiedCategory;
           if (segmentClass == SegmentClass.upperClothes) {
-            heuristicCategory =
-                _UpperClothesHeuristics.categorizeUpperClothesHeuristic(
-                  cleanCrop,
-                );
-            print(
-              'MlService: Heuristic categorization → ${heuristicCategory.name}',
-            );
+            classifiedCategory = await _classifyUpperClothes(cleanCrop);
+            if (classifiedCategory != null) {
+              print('MlService: Classifier → ${classifiedCategory.name}');
+            } else {
+              print('MlService: Classifier failed/rejected, using fallback');
+            }
           }
 
           // Save the CLEAN crop for display
           final path = await _saveExtractedItem(cleanCrop);
           if (path != null) {
-            final category = heuristicCategory ?? fallbackCategory;
+            final category = classifiedCategory ?? fallbackCategory;
             items.add(
               SegmentedItem(
                 imagePath: path,
