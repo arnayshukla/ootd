@@ -442,15 +442,14 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       );
 
       if (image != null) {
-        // Crop the image
-        final croppedPath = await _cropImage(image.path);
-        if (croppedPath != null && mounted) {
+        // Use image directly without cropping
+        if (mounted) {
           setState(() {
-            _addedImagePaths.add(croppedPath);
+            _addedImagePaths.add(image.path);
           });
 
           // Navigate to review screen
-          _reviewItem(croppedPath, _addedImagePaths.length - 1);
+          _reviewItem(image.path, _addedImagePaths.length - 1);
         }
       }
     } catch (e) {
@@ -477,12 +476,8 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       );
 
       if (image != null && mounted) {
-        // Crop the image first
-        final croppedPath = await _cropImage(image.path);
-        if (croppedPath == null || !mounted) {
-          setState(() => _isProcessing = false);
-          return;
-        }
+        // Use image directly, no crop needed
+        final imagePath = image.path;
 
         // Show processing dialog
         _showProcessingDialog();
@@ -492,10 +487,8 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
           await MlService.init();
         }
 
-        // Segment the cropped full body photo
-        final segmentedItems = await MlService.segmentFullBodyPhoto(
-          croppedPath,
-        );
+        // Segment the full body photo
+        final segmentedItems = await MlService.segmentFullBodyPhoto(imagePath);
 
         // Close processing dialog
         if (mounted) Navigator.of(context).pop();
