@@ -14,8 +14,7 @@ const userSchema = new mongoose.Schema({
         type: String,
         lowercase: true,
         trim: true,
-        sparse: true, // Allows null/undefined, but unique when present
-        // Note: Index defined at schema level below (not here to avoid duplicate)
+        index: { sparse: true }, // Sparse index allows null/undefined values
     },
 
     // User profile (synced from app)
@@ -61,8 +60,7 @@ userSchema.pre('save', function(next) {
     next();
 });
 
-// Index for email recovery lookup
-userSchema.index({ email: 1 }, { sparse: true });
+// Note: Email index is defined via sparse: true in field definition above
 
 // Virtual for BMI calculation
 userSchema.virtual('bmi').get(function() {
