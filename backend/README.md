@@ -1,148 +1,147 @@
-# OOTD Backend
+# OOTD Backend v2.0
 
-Express.js backend proxy for OOTD app - handles AI outfit generation securely.
+Backend service for the OOTD (Outfit of the Day) app. Provides user sync, wardrobe management, and AI-powered outfit generation.
 
-## Features
-- 🔐 Keeps OpenAI API key server-side
-- 🚦 Rate limiting (100 req/15min per IP)
-- 🎨 Outfit generation with GPT-4o-mini
-- ☁️ Ready for Railway deployment
+## Architecture
 
-## Local Development
-
-### 1. Install Dependencies
-```bash
-cd backend
-npm install
 ```
-
-### 2. Set Environment Variables
-```bash
-cp .env.example .env
-# Edit .env and add your OPENAI_API_KEY
+backend/
+├── config/
+│   └── database.js      # MongoDB connection
+├── middleware/
+│   ├── apiKey.js        # API key validation
+│   └── validators.js    # Request validation with Joi
+├── models/
+│   ├── User.js          # User schema (profile, preferences)
+│   ├── WardrobeItem.js  # Wardrobe item schema
+│   ├── Outfit.js        # Outfit schema
+│   └── index.js         # Model exports
+├── routes/
+│   ├── user.js          # User registration, profile, recovery
+│   ├── wardrobe.js      # Wardrobe sync and CRUD
+│   └── outfit.js        # Outfit sync, CRUD, AI generation
+├── index.js             # Express server entry point
+├── package.json
+└── railway.json
 ```
-
-### 3. Run Server
-```bash
-npm run dev
-```
-
-Server runs on `http://localhost:3000`
 
 ## API Endpoints
 
-### GET /
-Health check
+### User Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/user/register` | Register/update user with deviceId |
+| GET | `/api/user/:deviceId` | Get user profile |
+| PUT | `/api/user/:deviceId` | Update user profile |
+| POST | `/api/user/recover` | Recover deviceId by email |
+| DELETE | `/api/user/:deviceId` | Delete user and all data |
+
+### Wardrobe
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/wardrobe/sync` | Bulk sync wardrobe items |
+| GET | `/api/wardrobe` | Get all wardrobe items |
+| POST | `/api/wardrobe/item` | Create single item |
+| PUT | `/api/wardrobe/item/:localId` | Update single item |
+| DELETE | `/api/wardrobe/item/:localId` | Delete item (soft) |
+| GET | `/api/wardrobe/categories` | Get category counts |
+
+### Outfits
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/outfits/sync` | Bulk sync outfits |
+| GET | `/api/outfits` | Get all outfits |
+| POST | `/api/outfits/generate` | Generate outfit with AI |
+| DELETE | `/api/outfits/:localId` | Delete outfit (soft) |
+| POST | `/api/generate-outfit` | Legacy endpoint (backward compat) |
+
+## Authentication
+
+All `/api/*` endpoints require:
+- `x-api-key` header: API key for app authentication
+- `x-device-id` header: User's device UUID (except `/register` and `/recover`)
+
+## Environment Variables
+
 ```bash
-curl http://localhost:3000
+# Server
+PORT=3000
+NODE_ENV=production
+
+# MongoDB (Railway auto-provides MONGO_URL)
+MONGO_URL=mongodb://...
+
+# OpenAI
+OPENAI_API_KEY=sk-...
+
+# App Authentication
+API_KEY=your-secure-api-key
 ```
 
-### POST /api/generate-outfit
-Generate outfit suggestions
+## Deployment on Railway
 
-**Request:**
-```json
-{
-  "occasion": "Work/Office",
-  "bmi": 23.5,
-  "wardrobe": [
-    {
-      "id": "item_0",
-      "type": "Top",
-      "color": "#FFFFFF",
-      "material": "Cotton",
-      "style": "Formal",
-      "fit": "Slim"
-    }
-  ]
-}
-```
+1. MongoDB is auto-provisioned when you add a MongoDB service
+2. Environment variables are automatically linked
+3. Node.js buildpack auto-detects `package.json`
 
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "outfits": [
-      {
-        "name": "Professional Office Look",
-        "item_ids": ["item_0", "item_1", "item_2"],
-        "reasoning": "This outfit combines..."
-      }
-    ]
-  }
-}
-```
+### Required Environment Variables on Railway:
 
-## Railway Deployment
+- `OPENAI_API_KEY`: Your OpenAI API key
+- `API_KEY`: A secure random string (generate with `openssl rand -hex 32`)
+- `MONGO_URL`: Auto-provided by Railway MongoDB service
 
-### 1. Create New Project
-- Go to Railway dashboard
-- Click "New Project"
-- Select "Deploy from GitHub repo"
-- Choose this repo
-- Set root directory to `/backend`
+## Local Development
 
-### 2. Set Environment Variables
-In Railway dashboard:
-- Add `OPENAI_API_KEY` = your OpenAI key
-- `PORT` is auto-set by Railway
-
-### 3. Deploy
-Railway auto-deploys on push to main branch.
-
-### 4. Get URL
-Copy your Railway URL (e.g., `https://ootd-backend.up.railway.app`)
-
-## Update Flutter App
-
-After deployment, update Flutter to use your backend:
-
-**In `lib/core/config/api_config.dart`:**
-```dart
-static const String backendUrl = 'https://your-app.up.railway.app';
-```
-
-**In `lib/services/llm_outfit_service.dart`:**
-```dart
-// Change from direct OpenAI call to backend call
-final response = await http.post(
-  Uri.parse('${ApiConfig.backendUrl}/api/generate-outfit'),
-  headers: {'Content-Type': 'application/json'},
-  body: jsonEncode({
-    'occasion': occasion,
-    'wardrobe': wardrobeData,
-    'bmi': bmi,
-  }),
-);
-```
-
-## Cost Monitoring
-
-Check Railway logs for request counts:
 ```bash
-railway logs
+# Install dependencies
+npm install
+
+# Create .env file
+cp .env.example .env
+# Edit .env with your values
+
+# Run with hot reload
+npm run dev
+
+# Run production
+npm start
 ```
 
-Monitor OpenAI usage at: https://platform.openai.com/usage
+## Database Collections
 
-## Security
+### users
+- `deviceId`: Primary identifier (UUID from app)
+- `email`: Optional, for recovery
+- `profile`: Name, age, height, weight, gender
+- `preferences`: Sync settings, thresholds
+- `metadata`: App version, platform, CF headers
 
-- ✅ API key stored as Railway environment variable
-- ✅ Rate limiting prevents abuse
-- ✅ CORS enabled for your app domain only (update in production)
-- ✅ No user data logged or stored
+### wardrobeItems
+- `deviceId`: Owner reference
+- `localId`: App's local UUID
+- `category`: Clothing type
+- Attributes: color, material, pattern, fit, style, seasons
+- Sizes: letter, numeric, footwear
+- Tracking: wearCount, inLaundry, lastWornAt
 
-## Troubleshooting
+### outfits
+- `deviceId`: Owner reference
+- `localId`: App's local UUID
+- `itemLocalIds`: Array of wardrobe item IDs
+- AI data: reasoning, model, generation params
+- Tracking: wearCount, isFavorite, lastWornAt
 
-**502 Bad Gateway:**
-- Check Railway logs: `railway logs`
-- Verify `OPENAI_API_KEY` is set
+## Data Flow
 
-**Rate Limited:**
-- Adjust limits in `index.js`
-- Default: 100 requests per 15 minutes
+```
+App (Hive DB - primary) 
+    │
+    └── Fire & Forget ──▶ Backend (MongoDB - backup)
+                              │
+                              └── Optional: Cloudflare R2 (images)
+```
 
-**Slow Responses:**
-- Normal for OpenAI API (2-5 seconds)
-- Consider caching common requests
+The app is local-first. Backend sync is optional and non-blocking.
