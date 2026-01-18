@@ -15,7 +15,7 @@ const userSchema = new mongoose.Schema({
         lowercase: true,
         trim: true,
         sparse: true, // Allows null/undefined, but unique when present
-        index: true,
+        // Note: Index defined at schema level below (not here to avoid duplicate)
     },
 
     // User profile (synced from app)
