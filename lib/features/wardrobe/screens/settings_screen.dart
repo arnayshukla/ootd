@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/config/api_config.dart';
 import '../../../services/database_service.dart';
@@ -617,25 +618,108 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              await SyncService.restoreWithDeviceId(deviceId);
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Account restored! Syncing data...'),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
-                // Reload settings
-                setState(() {
-                  _loadSyncSettings();
-                });
-              }
+              Navigator.pop(context);
+              await _performRestore(deviceId);
             },
             child: const Text('Restore'),
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _performRestore(String deviceId) async {
+    // Show progress dialog
+    if (!mounted) return;
+    
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Restoring Data'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Downloading your wardrobe...'),
+            ],
+          ),
+        ),
+      ),
+    );
+    
+    // Perform restore
+    final appDir = await getApplicationDocumentsDirectory();
+    final imageDir = '${appDir.path}/wardrobe_images';
+    
+    final result = await SyncService.restoreWithDeviceId(
+      deviceId,
+      imageDirectory: imageDir,
+    );
+    
+    // Close progress dialog and show result
+    if (mounted) {
+      Navigator.pop(context); // Close progress dialog
+      _showRestoreResult(result);
+    }
+  }
+
+  void _showRestoreResult(Map<String, dynamic> result) {
+    final success = result['success'] as bool? ?? false;
+    final itemsRestored = result['itemsRestored'] as int? ?? 0;
+    final outfitsRestored = result['outfitsRestored'] as int? ?? 0;
+    final imagesDownloaded = result['imagesDownloaded'] as int? ?? 0;
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(success ? 'Restore Complete!' : 'Restore Failed'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (success) ...[
+              _buildResultRow(Icons.checkroom, '$itemsRestored items restored'),
+              const SizedBox(height: 8),
+              _buildResultRow(Icons.style, '$outfitsRestored outfits restored'),
+              const SizedBox(height: 8),
+              _buildResultRow(Icons.image, '$imagesDownloaded images downloaded'),
+            ] else ...[
+              const Text('Failed to restore your data. Please try again.'),
+            ],
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              if (success) {
+                // Reload settings and go back to wardrobe
+                setState(() {
+                  _loadSyncSettings();
+                });
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              }
+            },
+            child: Text(success ? 'Done' : 'OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultRow(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.accent),
+        const SizedBox(width: 8),
+        Text(text, style: AppTypography.bodyMedium),
+      ],
     );
   }
 

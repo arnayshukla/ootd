@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../core/config/api_config.dart';
 import '../core/constants/app_constants.dart';
@@ -525,13 +526,17 @@ class SyncService {
   }
   
   /// Restore data using recovered device ID
-  /// Returns: { 'success': bool, 'itemsRestored': int, 'outfitsRestored': int, 'imagesRestored': int }
-  static Future<Map<String, dynamic>> restoreWithDeviceId(String deviceId) async {
+  /// This fetches data from backend and restores it locally
+  static Future<Map<String, dynamic>> restoreWithDeviceId(
+    String deviceId, {
+    required String imageDirectory,
+    Function(String status, int current, int total)? onProgress,
+  }) async {
     final result = {
       'success': false,
       'itemsRestored': 0,
       'outfitsRestored': 0,
-      'imagesRestored': 0,
+      'imagesDownloaded': 0,
     };
     
     try {
@@ -544,43 +549,88 @@ class SyncService {
       await _savePreferences();
       
       // 1. Fetch wardrobe items from backend
+      onProgress?.call('Fetching wardrobe...', 0, 0);
       print('SyncService: Fetching wardrobe data...');
+      
       final wardrobeResponse = await http.get(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeEndpoint}'),
         headers: _headers(),
       ).timeout(const Duration(seconds: 30));
       
+      List<dynamic> items = [];
       if (wardrobeResponse.statusCode == 200) {
         final wardrobeData = jsonDecode(wardrobeResponse.body);
-        final items = wardrobeData['data']['items'] as List<dynamic>;
-        
-        // Note: We need to create ClothingItem objects from JSON
-        // This requires the images to be downloaded first
-        result['itemsRestored'] = items.length;
+        items = wardrobeData['data']['items'] as List<dynamic>;
         print('SyncService: Found ${items.length} wardrobe items');
-        
-        // Store items temporarily for image download
-        _pendingRestoreItems = items;
       }
       
       // 2. Fetch outfits from backend
+      onProgress?.call('Fetching outfits...', 0, 0);
       print('SyncService: Fetching outfit data...');
+      
       final outfitsResponse = await http.get(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitsEndpoint}'),
         headers: _headers(),
       ).timeout(const Duration(seconds: 30));
       
+      List<dynamic> outfits = [];
       if (outfitsResponse.statusCode == 200) {
         final outfitsData = jsonDecode(outfitsResponse.body);
-        final outfits = outfitsData['data']['outfits'] as List<dynamic>;
-        result['outfitsRestored'] = outfits.length;
+        outfits = outfitsData['data']['outfits'] as List<dynamic>;
         print('SyncService: Found ${outfits.length} outfits');
+      }
+      
+      // 3. Ensure image directory exists
+      final imageDir = Directory(imageDirectory);
+      if (!await imageDir.exists()) {
+        await imageDir.create(recursive: true);
+      }
+      
+      // 4. Download images and create local items
+      for (int i = 0; i < items.length; i++) {
+        final itemJson = items[i] as Map<String, dynamic>;
+        final itemId = itemJson['localId'] as String;
         
-        // Store outfits temporarily
-        _pendingRestoreOutfits = outfits;
+        onProgress?.call('Downloading images...', i + 1, items.length);
+        
+        // Download image
+        final imagePath = '$imageDirectory/$itemId.jpg';
+        final downloadedPath = await downloadItemImage(itemId, imagePath);
+        
+        if (downloadedPath != null) {
+          result['imagesDownloaded'] = (result['imagesDownloaded'] as int) + 1;
+          
+          // Create ClothingItem from JSON and save locally
+          final clothingItem = _jsonToClothingItem(itemJson, downloadedPath);
+          if (clothingItem != null) {
+            await DatabaseService.saveClothingItem(clothingItem, skipSync: true);
+            result['itemsRestored'] = (result['itemsRestored'] as int) + 1;
+            print('SyncService: Restored item $itemId with image');
+          }
+        } else {
+          // Create item without image if download failed (image might not have been backed up)
+          print('SyncService: Image download failed for $itemId, creating item without image');
+          final clothingItem = _jsonToClothingItem(itemJson, '');
+          if (clothingItem != null) {
+            await DatabaseService.saveClothingItem(clothingItem, skipSync: true);
+            result['itemsRestored'] = (result['itemsRestored'] as int) + 1;
+            print('SyncService: Restored item $itemId without image');
+          }
+        }
+      }
+      
+      // 5. Restore outfits
+      onProgress?.call('Restoring outfits...', 0, outfits.length);
+      for (final outfitJson in outfits) {
+        final outfit = _jsonToOutfit(outfitJson as Map<String, dynamic>);
+        if (outfit != null) {
+          await DatabaseService.saveOutfit(outfit, skipSync: true);
+          result['outfitsRestored'] = (result['outfitsRestored'] as int) + 1;
+        }
       }
       
       result['success'] = true;
+      print('SyncService: Restore complete - ${result['itemsRestored']} items, ${result['outfitsRestored']} outfits');
       return result;
     } catch (e) {
       print('SyncService: Restore error: $e');
@@ -588,57 +638,136 @@ class SyncService {
     }
   }
   
-  // Temporary storage for pending restore data
-  static List<dynamic>? _pendingRestoreItems;
-  static List<dynamic>? _pendingRestoreOutfits;
-  
-  /// Get pending restore items count
-  static int get pendingRestoreItemsCount => _pendingRestoreItems?.length ?? 0;
-  
-  /// Get pending restore outfits count  
-  static int get pendingRestoreOutfitsCount => _pendingRestoreOutfits?.length ?? 0;
-  
-  /// Download and restore all images, then create local items
-  /// This should be called after restoreWithDeviceId
-  /// Returns progress updates via callback
-  static Future<bool> downloadAndRestoreImages({
-    required String imageDirectory,
-    Function(int current, int total)? onProgress,
-  }) async {
-    if (_pendingRestoreItems == null || _pendingRestoreItems!.isEmpty) {
-      print('SyncService: No items to restore');
-      return false;
-    }
-    
-    final items = _pendingRestoreItems!;
-    int restored = 0;
-    
-    for (int i = 0; i < items.length; i++) {
-      final itemJson = items[i] as Map<String, dynamic>;
-      final itemId = itemJson['localId'] as String;
-      
-      // Report progress
-      onProgress?.call(i + 1, items.length);
-      
-      // Download image
-      final imagePath = '$imageDirectory/$itemId.jpg';
-      final downloadedPath = await downloadItemImage(itemId, imagePath);
-      
-      if (downloadedPath != null) {
-        // Create clothing item with downloaded image
-        // Note: This requires parsing the JSON and creating ClothingItem
-        // The actual implementation depends on how you want to handle category/material enums
-        restored++;
+  /// Convert JSON from backend to ClothingItem
+  static ClothingItem? _jsonToClothingItem(Map<String, dynamic> json, String imagePath) {
+    try {
+      // Parse category (string name to enum index)
+      final categoryName = json['category'] as String?;
+      int categoryIndex = 0;
+      if (categoryName != null) {
+        final idx = ClothingCategory.values.indexWhere(
+          (c) => c.name.toLowerCase() == categoryName.toLowerCase()
+        );
+        if (idx >= 0) categoryIndex = idx;
       }
+      
+      // Parse material
+      int? materialIndex;
+      final materialName = json['material'] as String?;
+      if (materialName != null) {
+        final idx = ClothingMaterial.values.indexWhere(
+          (m) => m.name.toLowerCase() == materialName.toLowerCase()
+        );
+        if (idx >= 0) materialIndex = idx;
+      }
+      
+      // Parse fit
+      int? fitIndex;
+      final fitName = json['fit'] as String?;
+      if (fitName != null) {
+        final idx = FitType.values.indexWhere(
+          (f) => f.name.toLowerCase() == fitName.toLowerCase()
+        );
+        if (idx >= 0) fitIndex = idx;
+      }
+      
+      // Parse style
+      int? styleIndex;
+      final styleName = json['style'] as String?;
+      if (styleName != null) {
+        final idx = StyleType.values.indexWhere(
+          (s) => s.name.toLowerCase() == styleName.toLowerCase()
+        );
+        if (idx >= 0) styleIndex = idx;
+      }
+      
+      // Parse pattern
+      int? patternIndex;
+      final patternName = json['pattern'] as String?;
+      if (patternName != null) {
+        final idx = Pattern.values.indexWhere(
+          (p) => p.name.toLowerCase() == patternName.toLowerCase()
+        );
+        if (idx >= 0) patternIndex = idx;
+      }
+      
+      // Parse seasons
+      List<int>? seasonIndices;
+      final seasons = json['seasons'] as List<dynamic>?;
+      if (seasons != null && seasons.isNotEmpty) {
+        seasonIndices = seasons.map((s) {
+          final idx = Season.values.indexWhere(
+            (season) => season.name.toLowerCase() == s.toString().toLowerCase()
+          );
+          return idx >= 0 ? idx : 0;
+        }).toList();
+      }
+      
+      return ClothingItem(
+        id: json['localId'] as String,
+        imagePath: imagePath,
+        categoryIndex: categoryIndex,
+        dominantColor: json['dominantColor'] as String?,
+        colors: (json['colors'] as List<dynamic>?)?.cast<String>(),
+        materialIndex: materialIndex,
+        fitIndex: fitIndex,
+        styleIndex: styleIndex,
+        brand: json['brand'] as String?,
+        notes: json['notes'] as String?,
+        wearCount: json['wearCount'] as int? ?? 0,
+        laundryThreshold: json['laundryThreshold'] as int? ?? 5,
+        inLaundry: json['inLaundry'] as bool? ?? false,
+        customMaterialName: json['customMaterial'] as String?,
+        occasion: json['occasion'] as String?,
+        drapingStyle: json['drapingStyle'] as String?,
+        patternIndex: patternIndex,
+        seasonIndices: seasonIndices,
+      );
+    } catch (e) {
+      print('SyncService: Error parsing clothing item: $e');
+      return null;
     }
-    
-    print('SyncService: Restored $restored/${items.length} images');
-    
-    // Clear pending data
-    _pendingRestoreItems = null;
-    _pendingRestoreOutfits = null;
-    
-    return restored > 0;
+  }
+  
+  /// Convert JSON from backend to Outfit
+  static Outfit? _jsonToOutfit(Map<String, dynamic> json) {
+    try {
+      // Parse occasion
+      final occasionName = json['occasion'] as String?;
+      int occasionIndex = 0;
+      if (occasionName != null) {
+        final idx = OccasionType.values.indexWhere(
+          (o) => o.name.toLowerCase() == occasionName.toLowerCase()
+        );
+        if (idx >= 0) occasionIndex = idx;
+      }
+      
+      // Parse time of day
+      final timeOfDayName = json['timeOfDay'] as String?;
+      int timeOfDayIndex = 0;
+      if (timeOfDayName != null) {
+        final idx = TimeOfDayType.values.indexWhere(
+          (t) => t.name.toLowerCase() == timeOfDayName.toLowerCase()
+        );
+        if (idx >= 0) timeOfDayIndex = idx;
+      }
+      
+      return Outfit(
+        id: json['localId'] as String,
+        itemIds: (json['itemLocalIds'] as List<dynamic>).cast<String>(),
+        occasionIndex: occasionIndex,
+        timeOfDayIndex: timeOfDayIndex,
+        name: json['name'] as String?,
+        wearCount: json['wearCount'] as int? ?? 0,
+        repeatAfterCount: json['repeatAfterCount'] as int? ?? 3,
+        isFavorite: json['isFavorite'] as bool? ?? false,
+        aiGenerated: json['aiGenerated'] as bool?,
+        aiReasoning: json['aiReasoning'] as String?,
+      );
+    } catch (e) {
+      print('SyncService: Error parsing outfit: $e');
+      return null;
+    }
   }
   
   // ==================== Helpers ====================

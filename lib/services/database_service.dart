@@ -82,10 +82,12 @@ class DatabaseService {
   }
 
   /// Save clothing item
-  static Future<void> saveClothingItem(ClothingItem item) async {
+  static Future<void> saveClothingItem(ClothingItem item, {bool skipSync = false}) async {
     await _clothingItemsBox.put(item.id, item);
-    // Fire-and-forget sync to cloud
-    SyncService.syncSingleItem(item);
+    // Fire-and-forget sync to cloud (skip during restore to avoid loops)
+    if (!skipSync) {
+      SyncService.syncSingleItem(item);
+    }
   }
 
   /// Delete clothing item
@@ -137,10 +139,12 @@ class DatabaseService {
   }
 
   /// Save outfit
-  static Future<void> saveOutfit(Outfit outfit) async {
+  static Future<void> saveOutfit(Outfit outfit, {bool skipSync = false}) async {
     await _outfitsBox.put(outfit.id, outfit);
-    // Fire-and-forget sync to cloud
-    SyncService.syncSingleOutfit(outfit);
+    // Fire-and-forget sync to cloud (skip during restore to avoid loops)
+    if (!skipSync) {
+      SyncService.syncSingleOutfit(outfit);
+    }
   }
 
   /// Delete outfit
