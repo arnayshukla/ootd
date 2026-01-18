@@ -20,19 +20,21 @@ router.post('/register', validate(schemas.register), async (req, res) => {
             if (profile) user.profile = { ...user.profile, ...profile };
             if (preferences) user.preferences = { ...user.preferences, ...preferences };
             if (metadata) {
-                user.metadata = { ...user.metadata, ...metadata };
+                // Only update specific metadata fields, not cfHeaders
+                if (metadata.appVersion) user.metadata.appVersion = metadata.appVersion;
+                if (metadata.platform) user.metadata.platform = metadata.platform;
                 user.metadata.lastSyncedAt = new Date();
             }
 
-            // Capture Cloudflare headers if available
+            // Capture Cloudflare headers if available (Railway doesn't pass these by default)
             const cfCountry = req.headers['cf-ipcountry'];
             const cfCity = req.headers['cf-ipcity'];
             const cfTimezone = req.headers['cf-timezone'];
-            if (cfCountry || cfCity || cfTimezone) {
+            if (cfCountry && cfCity) {
                 user.metadata.cfHeaders = {
                     country: cfCountry,
                     city: cfCity,
-                    timezone: cfTimezone,
+                    timezone: cfTimezone || undefined,
                 };
             }
 
@@ -50,28 +52,31 @@ router.post('/register', validate(schemas.register), async (req, res) => {
         }
 
         // Create new user
+        const newMetadata = {
+            lastSyncedAt: new Date(),
+        };
+        if (metadata?.appVersion) newMetadata.appVersion = metadata.appVersion;
+        if (metadata?.platform) newMetadata.platform = metadata.platform;
+        
+        // Capture Cloudflare headers if available
+        const cfCountry = req.headers['cf-ipcountry'];
+        const cfCity = req.headers['cf-ipcity'];
+        const cfTimezone = req.headers['cf-timezone'];
+        if (cfCountry && cfCity) {
+            newMetadata.cfHeaders = {
+                country: cfCountry,
+                city: cfCity,
+                timezone: cfTimezone || undefined,
+            };
+        }
+
         user = new User({
             deviceId,
             email: email || undefined,
             profile: profile || {},
             preferences: preferences || {},
-            metadata: {
-                ...metadata,
-                lastSyncedAt: new Date(),
-            },
+            metadata: newMetadata,
         });
-
-        // Capture Cloudflare headers
-        const cfCountry = req.headers['cf-ipcountry'];
-        const cfCity = req.headers['cf-ipcity'];
-        const cfTimezone = req.headers['cf-timezone'];
-        if (cfCountry || cfCity || cfTimezone) {
-            user.metadata.cfHeaders = {
-                country: cfCountry,
-                city: cfCity,
-                timezone: cfTimezone,
-            };
-        }
 
         await user.save();
 
