@@ -14,6 +14,10 @@ const outfitRoutes = require('./routes/outfit');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust proxy - Railway runs behind a load balancer
+// This is required for express-rate-limit to work correctly
+app.set('trust proxy', 1);
+
 // ==================== Middleware ====================
 
 // CORS configuration
