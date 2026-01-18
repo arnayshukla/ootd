@@ -3,6 +3,7 @@ import '../models/user_profile.dart';
 import '../models/clothing_item.dart';
 import '../models/outfit.dart';
 import '../core/constants/app_constants.dart';
+import 'sync_service.dart';
 
 /// Database service for managing local storage with Hive
 class DatabaseService {
@@ -83,11 +84,15 @@ class DatabaseService {
   /// Save clothing item
   static Future<void> saveClothingItem(ClothingItem item) async {
     await _clothingItemsBox.put(item.id, item);
+    // Fire-and-forget sync to cloud
+    SyncService.syncSingleItem(item);
   }
 
   /// Delete clothing item
   static Future<void> deleteClothingItem(String id) async {
     await _clothingItemsBox.delete(id);
+    // Fire-and-forget sync deletion to cloud
+    SyncService.markItemDeleted(id);
   }
 
   /// Reset all laundry items
@@ -134,11 +139,15 @@ class DatabaseService {
   /// Save outfit
   static Future<void> saveOutfit(Outfit outfit) async {
     await _outfitsBox.put(outfit.id, outfit);
+    // Fire-and-forget sync to cloud
+    SyncService.syncSingleOutfit(outfit);
   }
 
   /// Delete outfit
   static Future<void> deleteOutfit(String id) async {
     await _outfitsBox.delete(id);
+    // Fire-and-forget sync deletion to cloud (mark as deleted)
+    // Note: Outfits don't have a separate markDeleted endpoint yet
   }
 
   /// Get outfit count since last worn for a specific outfit

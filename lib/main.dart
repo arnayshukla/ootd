@@ -8,6 +8,7 @@ import 'models/outfit.dart';
 import 'features/onboarding/screens/welcome_screen.dart';
 import 'features/wardrobe/screens/home_screen.dart';
 import 'services/database_service.dart';
+import 'services/sync_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,9 @@ void main() async {
 
   // Open boxes
   await DatabaseService.init();
+  
+  // Initialize sync service (generates device UUID if needed)
+  await SyncService.init();
 
   runApp(const ProviderScope(child: OotdApp()));
 }

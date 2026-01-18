@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/config/api_config.dart';
 import '../../../services/database_service.dart';
+import '../../../services/sync_service.dart';
 import '../../onboarding/screens/app_tour_screen.dart';
 import 'profile_edit_screen.dart';
 
@@ -13,6 +15,29 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _cloudSyncEnabled = false;
+  bool _imageBackupEnabled = false;
+  final _emailController = TextEditingController();
+  bool _isRecovering = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSyncSettings();
+  }
+
+  void _loadSyncSettings() {
+    _cloudSyncEnabled = SyncService.isCloudSyncEnabled;
+    _imageBackupEnabled = SyncService.isImageBackupEnabled;
+    _emailController.text = SyncService.recoveryEmail ?? '';
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -46,6 +71,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               }
             },
           ),
+
+          const SizedBox(height: 24),
+
+          // Cloud Sync Settings
+          Text('Cloud Backup', style: AppTypography.headlineMedium),
+          const SizedBox(height: 8),
+          Text(
+            'Optionally backup your data to the cloud',
+            style: AppTypography.bodySmall,
+          ),
+          const SizedBox(height: 12),
+
+          _buildCloudSyncSection(),
 
           const SizedBox(height: 24),
 
@@ -129,17 +167,211 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildSettingTile(
             icon: Icons.security,
             title: 'Privacy Policy',
-            subtitle: 'All data stays on your device',
+            subtitle: _cloudSyncEnabled 
+                ? 'Data synced to secure cloud'
+                : 'All data stays on your device',
             onTap: () => _showPrivacyInfo(),
           ),
 
           const SizedBox(height: 24),
 
+          // Account Recovery (if sync enabled)
+          if (ApiConfig.isConfigured) ...[
+            Text('Account', style: AppTypography.headlineMedium),
+            const SizedBox(height: 12),
+            _buildSettingTile(
+              icon: Icons.restore,
+              title: 'Recover Account',
+              subtitle: 'Restore data from another device',
+              onTap: () => _showRecoveryDialog(),
+            ),
+            const SizedBox(height: 24),
+          ],
+
           // Danger Zone
           _buildDangerButton(),
+
+          const SizedBox(height: 24),
+
+          // Device ID (for debugging)
+          if (SyncService.deviceId.isNotEmpty)
+            Center(
+              child: Text(
+                'Device: ${SyncService.deviceId.substring(0, 8)}...',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Widget _buildCloudSyncSection() {
+    final lastSync = SyncService.preferences?.lastSyncedAt;
+    final isConfigured = ApiConfig.isConfigured;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _cloudSyncEnabled 
+              ? AppColors.accent.withValues(alpha: 0.3)
+              : AppColors.surfaceBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Cloud sync toggle
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Enable Cloud Sync', style: AppTypography.titleMedium),
+            subtitle: Text(
+              isConfigured 
+                  ? 'Sync wardrobe and outfits to cloud'
+                  : 'Cloud sync not configured',
+              style: AppTypography.bodySmall,
+            ),
+            value: _cloudSyncEnabled,
+            onChanged: isConfigured ? (value) async {
+              setState(() => _cloudSyncEnabled = value);
+              await SyncService.setCloudSyncEnabled(value);
+              if (value && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Cloud sync enabled! Syncing data...'),
+                    backgroundColor: AppColors.success,
+                  ),
+                );
+              }
+            } : null,
+            activeColor: AppColors.accent,
+          ),
+
+          if (_cloudSyncEnabled) ...[
+            const Divider(height: 24),
+
+            // Image backup toggle
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Backup Images', style: AppTypography.titleMedium),
+              subtitle: Text(
+                'Upload photos to cloud (uses more data)',
+                style: AppTypography.bodySmall,
+              ),
+              value: _imageBackupEnabled,
+              onChanged: (value) async {
+                setState(() => _imageBackupEnabled = value);
+                await SyncService.setImageBackupEnabled(value);
+              },
+              activeColor: AppColors.accent,
+            ),
+
+            const Divider(height: 24),
+
+            // Recovery email
+            Text('Recovery Email (Optional)', style: AppTypography.labelLarge),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _emailController,
+              decoration: InputDecoration(
+                hintText: 'your@email.com',
+                hintStyle: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+                filled: true,
+                fillColor: AppColors.surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.save, size: 20),
+                  onPressed: () async {
+                    final email = _emailController.text.trim();
+                    await SyncService.setRecoveryEmail(
+                      email.isEmpty ? null : email,
+                    );
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            email.isEmpty 
+                                ? 'Recovery email removed'
+                                : 'Recovery email saved',
+                          ),
+                          backgroundColor: AppColors.success,
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+              keyboardType: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Add an email to recover your data if you change devices',
+              style: AppTypography.bodySmall,
+            ),
+
+            if (lastSync != null) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Icon(
+                    Icons.check_circle,
+                    size: 16,
+                    color: AppColors.success,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Last synced: ${_formatDate(lastSync)}',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.success,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 16),
+
+            // Manual sync button
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  SyncService.syncAll();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Syncing data in background...'),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.sync),
+                label: const Text('Sync Now'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final diff = now.difference(date);
+
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    return '${date.day}/${date.month}/${date.year}';
   }
 
   Widget _buildSettingTile({
@@ -219,7 +451,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text('Saved Outfits: $outfitCount', style: AppTypography.bodyLarge),
             const SizedBox(height: 16),
             Text(
-              'All data is stored locally on your device.',
+              _cloudSyncEnabled 
+                  ? 'Data is stored locally and synced to cloud.'
+                  : 'All data is stored locally on your device.',
               style: AppTypography.bodySmall,
             ),
           ],
@@ -240,17 +474,165 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Privacy First'),
-        content: const Text(
-          '✅ All data stays on your device\n'
-          '✅ Image processing is done locally\n'
-          '✅ No data collection or tracking\n'
-          '✅ Optional AI features (requires internet)\n\n'
-          'Your wardrobe is 100% private.',
+        content: Text(
+          _cloudSyncEnabled
+              ? '✅ Data synced to secure servers\n'
+                '✅ End-to-end encrypted\n'
+                '✅ You control what gets synced\n'
+                '✅ Delete anytime from cloud\n\n'
+                'Cloud sync is optional. Disable it in settings to keep all data local.'
+              : '✅ All data stays on your device\n'
+                '✅ Image processing is done locally\n'
+                '✅ No data collection or tracking\n'
+                '✅ Optional AI features (requires internet)\n\n'
+                'Your wardrobe is 100% private.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showRecoveryDialog() {
+    final recoveryEmailController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Recover Account'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Enter the email address you used to backup your data:',
+                style: AppTypography.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: recoveryEmailController,
+                decoration: InputDecoration(
+                  hintText: 'your@email.com',
+                  filled: true,
+                  fillColor: AppColors.surfaceLight,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                keyboardType: TextInputType.emailAddress,
+              ),
+              if (_isRecovering) ...[
+                const SizedBox(height: 16),
+                const Center(child: CircularProgressIndicator()),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: _isRecovering ? null : () async {
+                final email = recoveryEmailController.text.trim();
+                if (email.isEmpty) return;
+
+                setDialogState(() => _isRecovering = true);
+                setState(() => _isRecovering = true);
+
+                final deviceId = await SyncService.recoverByEmail(email);
+
+                setDialogState(() => _isRecovering = false);
+                setState(() => _isRecovering = false);
+
+                if (deviceId != null) {
+                  // Found account
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                    _showRecoveryConfirmation(deviceId);
+                  }
+                } else {
+                  // Not found
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('No account found with this email'),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Recover'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showRecoveryConfirmation(String deviceId) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Account Found!'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('We found your account. Would you like to restore your data?'),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.warning, color: AppColors.warning, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'This will replace your current local data.',
+                      style: AppTypography.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await SyncService.restoreWithDeviceId(deviceId);
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Account restored! Syncing data...'),
+                    backgroundColor: AppColors.success,
+                  ),
+                );
+                // Reload settings
+                setState(() {
+                  _loadSyncSettings();
+                });
+              }
+            },
+            child: const Text('Restore'),
           ),
         ],
       ),
@@ -263,9 +645,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Clear All Data?'),
-        content: const Text(
-          'This will permanently delete all your clothing items and outfits. '
-          'This action cannot be undone.',
+        content: Text(
+          _cloudSyncEnabled
+              ? 'This will permanently delete all your local data. '
+                'Your cloud backup will remain intact.'
+              : 'This will permanently delete all your clothing items and outfits. '
+                'This action cannot be undone.',
         ),
         actions: [
           TextButton(
