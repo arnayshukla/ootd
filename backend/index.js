@@ -10,6 +10,8 @@ const validateApiKey = require('./middleware/apiKey');
 const userRoutes = require('./routes/user');
 const wardrobeRoutes = require('./routes/wardrobe');
 const outfitRoutes = require('./routes/outfit');
+const storageRoutes = require('./routes/storage');
+const { isR2Configured } = require('./config/r2');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -86,6 +88,9 @@ app.use('/api/wardrobe', wardrobeRoutes);
 
 // Outfit routes (with stricter rate limiting for generation)
 app.use('/api/outfits', outfitRoutes);
+
+// Storage routes (R2 image backup)
+app.use('/api/storage', storageRoutes);
 
 // AI generation endpoint with stricter rate limit
 app.use('/api/outfits/generate', aiLimiter);
@@ -265,8 +270,17 @@ const startServer = async () => {
             console.log('  ├─ POST /api/outfits/sync');
             console.log('  ├─ GET  /api/outfits');
             console.log('  ├─ POST /api/outfits/generate');
-            console.log('  └─ POST /api/generate-outfit (legacy)');
+            console.log('  ├─ POST /api/generate-outfit (legacy)');
+            console.log('  ├─ GET  /api/storage/status');
+            console.log('  ├─ POST /api/storage/upload-url');
+            console.log('  ├─ POST /api/storage/download-url');
+            console.log('  └─ POST /api/storage/download-urls');
             console.log('');
+            if (isR2Configured()) {
+                console.log('  📦 R2 Storage: Configured');
+            } else {
+                console.log('  ⚠️  R2 Storage: Not configured');
+            }
             console.log('==========================================');
         });
     } catch (error) {
