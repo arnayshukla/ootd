@@ -362,14 +362,48 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   List<ClothingItem> _suggestedItems = [];
   bool _isGenerating = false;
   String? _aiReasoning;
+  
+  // Controller to scroll to generated content
+  final DraggableScrollableController _sheetController = DraggableScrollableController();
+  ScrollController? _listScrollController;
+
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  /// Scroll to show generated outfit after successful generation
+  void _scrollToResults() {
+    // First expand the sheet
+    _sheetController.animateTo(
+      0.95,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+    
+    // Then scroll the list to bottom
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (_listScrollController != null && _listScrollController!.hasClients) {
+        _listScrollController!.animateTo(
+          _listScrollController!.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
+      controller: _sheetController,
       initialChildSize: 0.7,
       minChildSize: 0.5,
       maxChildSize: 0.95,
-      builder: (context, scrollController) => Container(
+      builder: (context, scrollController) {
+        _listScrollController = scrollController;
+        return Container(
         decoration: BoxDecoration(
           color: AppColors.background,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -576,7 +610,8 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
             ),
           ],
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -677,6 +712,9 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
               _aiReasoning = reasoning;
             });
             debugPrint('State updated: _suggestedItems now has ${_suggestedItems.length} items');
+            
+            // Scroll to show the generated results
+            _scrollToResults();
             return;
           }
         } catch (e) {
@@ -734,6 +772,11 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
         _suggestedItems = outfit;
         _aiReasoning = null;
       });
+      
+      // Scroll to show the generated results
+      if (outfit.isNotEmpty) {
+        _scrollToResults();
+      }
     } finally {
       if (mounted) {
         setState(() => _isGenerating = false);
