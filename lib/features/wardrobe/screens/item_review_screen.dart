@@ -23,8 +23,11 @@ class EditedItemData {
   final ClothingMaterial? material;
   final String? customMaterialName;
   final FitType? fit;
+  final String? customFitName;
   final StyleType? style;
+  final String? customStyleName;
   final Pattern? pattern;
+  final String? customPatternName;
   final List<Season> seasons;
   final ClothingSize? size;
   final NumericSize? numericSize;
@@ -44,8 +47,11 @@ class EditedItemData {
     this.material,
     this.customMaterialName,
     this.fit,
+    this.customFitName,
     this.style,
+    this.customStyleName,
     this.pattern,
+    this.customPatternName,
     this.seasons = const [],
     this.size,
     this.numericSize,
@@ -128,6 +134,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
   String? _dominantColor;
   String? _customMaterialName;
+  String? _customFitName;
+  String? _customStyleName;
+  String? _customPatternName;
   String? _occasion; // For ethnic wear
   String? _drapingStyle; // For sarees
   Pattern? _selectedPattern; // Pattern selection
@@ -316,8 +325,17 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
           ? _customMaterialName 
           : null,
       fit: _selectedFit,
+      customFitName: _selectedFit == FitType.other 
+          ? _customFitName 
+          : null,
       style: _selectedStyle,
+      customStyleName: _selectedStyle == StyleType.other 
+          ? _customStyleName 
+          : null,
       pattern: _selectedPattern,
+      customPatternName: _selectedPattern == Pattern.other 
+          ? _customPatternName 
+          : null,
       seasons: _selectedSeasons,
       size: _selectedSize,
       numericSize: _selectedNumericSize,
@@ -438,6 +456,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               labelBuilder: (s) => s.label,
               onSelected: (s) => setState(() => _selectedStyle = s),
               initiallyExpanded: false,
+              otherOption: StyleType.other,
+              customValue: _customStyleName,
+              onCustomValueChanged: (v) =>
+                  setState(() => _customStyleName = v),
             ),
 
             const SizedBox(height: 12),
@@ -449,6 +471,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               labelBuilder: (f) => f.label,
               onSelected: (f) => setState(() => _selectedFit = f),
               initiallyExpanded: false,
+              otherOption: FitType.other,
+              customValue: _customFitName,
+              onCustomValueChanged: (v) =>
+                  setState(() => _customFitName = v),
             ),
 
             const SizedBox(height: 12),
@@ -460,6 +486,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               labelBuilder: (p) => p.label,
               onSelected: (p) => setState(() => _selectedPattern = p),
               initiallyExpanded: false,
+              otherOption: Pattern.other,
+              customValue: _customPatternName,
+              onCustomValueChanged: (v) =>
+                  setState(() => _customPatternName = v),
             ),
 
             // ═══════════════════════════════════════════════════════════════

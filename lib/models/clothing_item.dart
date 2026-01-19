@@ -81,6 +81,15 @@ class ClothingItem extends HiveObject {
   @HiveField(24)
   int? footwearStyleIndex; // FootwearStyle enum index (for footwear only)
 
+  @HiveField(25)
+  String? customFitName; // Custom fit name when 'other' is selected
+
+  @HiveField(26)
+  String? customStyleName; // Custom style name when 'other' is selected
+
+  @HiveField(27)
+  String? customPatternName; // Custom pattern name when 'other' is selected
+
   ClothingItem({
     String? id,
     required this.imagePath,
@@ -107,6 +116,9 @@ class ClothingItem extends HiveObject {
     this.patternIndex,
     this.seasonIndices,
     this.footwearStyleIndex,
+    this.customFitName,
+    this.customStyleName,
+    this.customPatternName,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now();
 

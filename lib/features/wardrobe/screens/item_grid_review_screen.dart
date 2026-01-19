@@ -19,8 +19,11 @@ class ReviewItem {
   ClothingMaterial? material;
   String? customMaterialName;
   FitType? fit;
+  String? customFitName;
   StyleType? style;
+  String? customStyleName;
   Pattern? pattern;
+  String? customPatternName;
   List<Season> seasons;
   ClothingSize? size;
   NumericSize? numericSize;
@@ -43,8 +46,11 @@ class ReviewItem {
     this.material,
     this.customMaterialName,
     this.fit,
+    this.customFitName,
     this.style,
+    this.customStyleName,
     this.pattern,
+    this.customPatternName,
     this.seasons = const [],
     this.size,
     this.numericSize,
@@ -163,8 +169,11 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
               _items[index].material = editedData.material;
               _items[index].customMaterialName = editedData.customMaterialName;
               _items[index].fit = editedData.fit;
+              _items[index].customFitName = editedData.customFitName;
               _items[index].style = editedData.style;
+              _items[index].customStyleName = editedData.customStyleName;
               _items[index].pattern = editedData.pattern;
+              _items[index].customPatternName = editedData.customPatternName;
               _items[index].seasons = editedData.seasons;
               _items[index].size = editedData.size;
               _items[index].numericSize = editedData.numericSize;
@@ -217,8 +226,11 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
             materialIndex: reviewItem.material?.index,
             customMaterialName: reviewItem.customMaterialName,
             fitIndex: reviewItem.fit?.index,
+            customFitName: reviewItem.customFitName,
             styleIndex: reviewItem.style?.index,
+            customStyleName: reviewItem.customStyleName,
             patternIndex: reviewItem.pattern?.index,
+            customPatternName: reviewItem.customPatternName,
             seasonIndices: reviewItem.seasons.isNotEmpty 
                 ? reviewItem.seasons.map((s) => s.index).toList() 
                 : null,
