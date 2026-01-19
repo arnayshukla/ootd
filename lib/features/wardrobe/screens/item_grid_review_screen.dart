@@ -10,27 +10,63 @@ import '../../../services/database_service.dart';
 import 'item_review_screen.dart';
 
 /// Data class for items being reviewed in the grid
+/// Stores all editable fields so user can edit in ItemReviewScreen and return to grid
 class ReviewItem {
-  final String imagePath;
-  final ClothingCategory suggestedCategory;
-  final String? dominantColor;
+  String imagePath;
+  ClothingCategory category;
+  String? dominantColor;
+  List<String>? colors;
+  ClothingMaterial? material;
+  String? customMaterialName;
+  FitType? fit;
+  StyleType? style;
+  Pattern? pattern;
+  List<Season> seasons;
+  ClothingSize? size;
+  NumericSize? numericSize;
+  FootwearSize? footwearSize;
+  FootwearStyle? footwearStyle;
+  AccessoryType? accessoryType;
+  String? occasion;
+  String? drapingStyle;
+  String? brand;
+  String? notes;
   bool isSelected;
   bool isSaved;
+  bool isEdited;
 
   ReviewItem({
     required this.imagePath,
-    required this.suggestedCategory,
+    required this.category,
     this.dominantColor,
-    this.isSelected = true, // Selected by default
+    this.colors,
+    this.material,
+    this.customMaterialName,
+    this.fit,
+    this.style,
+    this.pattern,
+    this.seasons = const [],
+    this.size,
+    this.numericSize,
+    this.footwearSize,
+    this.footwearStyle,
+    this.accessoryType,
+    this.occasion,
+    this.drapingStyle,
+    this.brand,
+    this.notes,
+    this.isSelected = true,
     this.isSaved = false,
+    this.isEdited = false,
   });
 
   /// Create from SegmentedItem
   factory ReviewItem.fromSegmented(SegmentedItem item) {
     return ReviewItem(
       imagePath: item.imagePath,
-      suggestedCategory: item.suggestedCategory,
+      category: item.suggestedCategory,
       dominantColor: item.dominantColor,
+      colors: item.dominantColor != null ? [item.dominantColor!] : null,
     );
   }
 }
@@ -100,13 +136,46 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
       MaterialPageRoute(
         builder: (context) => ItemReviewScreen(
           imagePath: item.imagePath,
-          suggestedCategory: item.suggestedCategory,
+          suggestedCategory: item.category,
           suggestedColor: item.dominantColor,
-          onSave: () {
-            // Item was saved individually from edit screen
+          // Pass current values for editing
+          initialMaterial: item.material,
+          initialFit: item.fit,
+          initialStyle: item.style,
+          initialPattern: item.pattern,
+          initialSeasons: item.seasons,
+          initialSize: item.size,
+          initialNumericSize: item.numericSize,
+          initialFootwearSize: item.footwearSize,
+          initialFootwearStyle: item.footwearStyle,
+          initialAccessoryType: item.accessoryType,
+          initialOccasion: item.occasion,
+          initialDrapingStyle: item.drapingStyle,
+          initialBrand: item.brand,
+          initialNotes: item.notes,
+          // Apply edits and return to grid
+          onApply: (editedData) {
             setState(() {
-              _items[index].isSaved = true;
-              _items[index].isSelected = false;
+              _items[index].imagePath = editedData.imagePath;
+              _items[index].category = editedData.category;
+              _items[index].dominantColor = editedData.dominantColor;
+              _items[index].colors = editedData.colors;
+              _items[index].material = editedData.material;
+              _items[index].customMaterialName = editedData.customMaterialName;
+              _items[index].fit = editedData.fit;
+              _items[index].style = editedData.style;
+              _items[index].pattern = editedData.pattern;
+              _items[index].seasons = editedData.seasons;
+              _items[index].size = editedData.size;
+              _items[index].numericSize = editedData.numericSize;
+              _items[index].footwearSize = editedData.footwearSize;
+              _items[index].footwearStyle = editedData.footwearStyle;
+              _items[index].accessoryType = editedData.accessoryType;
+              _items[index].occasion = editedData.occasion;
+              _items[index].drapingStyle = editedData.drapingStyle;
+              _items[index].brand = editedData.brand;
+              _items[index].notes = editedData.notes;
+              _items[index].isEdited = true;
             });
           },
         ),
@@ -139,14 +208,29 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
           final savedPath = '${clothingDir.path}/$fileName';
           await File(reviewItem.imagePath).copy(savedPath);
 
-          // Create ClothingItem with AI suggestions
+          // Create ClothingItem with all edited data
           final item = ClothingItem(
             imagePath: savedPath,
-            categoryIndex: reviewItem.suggestedCategory.index,
+            categoryIndex: reviewItem.category.index,
             dominantColor: reviewItem.dominantColor,
-            colors: reviewItem.dominantColor != null
-                ? [reviewItem.dominantColor!]
+            colors: reviewItem.colors,
+            materialIndex: reviewItem.material?.index,
+            customMaterialName: reviewItem.customMaterialName,
+            fitIndex: reviewItem.fit?.index,
+            styleIndex: reviewItem.style?.index,
+            patternIndex: reviewItem.pattern?.index,
+            seasonIndices: reviewItem.seasons.isNotEmpty 
+                ? reviewItem.seasons.map((s) => s.index).toList() 
                 : null,
+            sizeIndex: reviewItem.size?.index,
+            numericSizeIndex: reviewItem.numericSize?.index,
+            footwearSizeIndex: reviewItem.footwearSize?.index,
+            footwearStyleIndex: reviewItem.footwearStyle?.index,
+            accessoryTypeIndex: reviewItem.accessoryType?.index,
+            occasion: reviewItem.occasion,
+            drapingStyle: reviewItem.drapingStyle,
+            brand: reviewItem.brand,
+            notes: reviewItem.notes,
             wearCount: 0,
             laundryThreshold: AppConstants.defaultLaundryThreshold,
           );
@@ -438,12 +522,36 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Category label
-                      Text(
-                        item.suggestedCategory.label,
-                        style: AppTypography.labelLarge.copyWith(
-                          color: Colors.white,
-                        ),
+                      // Category label with edited indicator
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.category.label,
+                              style: AppTypography.labelLarge.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          if (item.isEdited && !isSaved)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.info,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'Edited',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       // Status text
                       if (isSaved)

@@ -223,8 +223,8 @@ enum ClothingSize {
   m('M'),
   l('L'),
   xl('XL'),
-  xxl('XXL'),
-  xxxl('XXXL');
+  xxl('2XL'),
+  xxxl('3XL');
 
   final String label;
 

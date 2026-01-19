@@ -14,6 +14,51 @@ import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/color_service.dart';
 
+/// Data class for returning edited item data without saving to database
+class EditedItemData {
+  final String imagePath;
+  final ClothingCategory category;
+  final String? dominantColor;
+  final List<String>? colors;
+  final ClothingMaterial? material;
+  final String? customMaterialName;
+  final FitType? fit;
+  final StyleType? style;
+  final Pattern? pattern;
+  final List<Season> seasons;
+  final ClothingSize? size;
+  final NumericSize? numericSize;
+  final FootwearSize? footwearSize;
+  final FootwearStyle? footwearStyle;
+  final AccessoryType? accessoryType;
+  final String? occasion;
+  final String? drapingStyle;
+  final String? brand;
+  final String? notes;
+
+  EditedItemData({
+    required this.imagePath,
+    required this.category,
+    this.dominantColor,
+    this.colors,
+    this.material,
+    this.customMaterialName,
+    this.fit,
+    this.style,
+    this.pattern,
+    this.seasons = const [],
+    this.size,
+    this.numericSize,
+    this.footwearSize,
+    this.footwearStyle,
+    this.accessoryType,
+    this.occasion,
+    this.drapingStyle,
+    this.brand,
+    this.notes,
+  });
+}
+
 class ItemReviewScreen extends ConsumerStatefulWidget {
   final String imagePath;
   final VoidCallback? onSave;
@@ -21,6 +66,23 @@ class ItemReviewScreen extends ConsumerStatefulWidget {
   final ClothingItem? existingItem; // For editing existing items
   final ClothingCategory? suggestedCategory; // AI-suggested category
   final String? suggestedColor; // AI-suggested dominant color
+  final void Function(EditedItemData)? onApply; // Return edits without saving (for grid review)
+  
+  // Pre-filled values when editing from grid
+  final ClothingMaterial? initialMaterial;
+  final FitType? initialFit;
+  final StyleType? initialStyle;
+  final Pattern? initialPattern;
+  final List<Season>? initialSeasons;
+  final ClothingSize? initialSize;
+  final NumericSize? initialNumericSize;
+  final FootwearSize? initialFootwearSize;
+  final FootwearStyle? initialFootwearStyle;
+  final AccessoryType? initialAccessoryType;
+  final String? initialOccasion;
+  final String? initialDrapingStyle;
+  final String? initialBrand;
+  final String? initialNotes;
 
   const ItemReviewScreen({
     super.key,
@@ -30,6 +92,21 @@ class ItemReviewScreen extends ConsumerStatefulWidget {
     this.existingItem,
     this.suggestedCategory,
     this.suggestedColor,
+    this.onApply,
+    this.initialMaterial,
+    this.initialFit,
+    this.initialStyle,
+    this.initialPattern,
+    this.initialSeasons,
+    this.initialSize,
+    this.initialNumericSize,
+    this.initialFootwearSize,
+    this.initialFootwearStyle,
+    this.initialAccessoryType,
+    this.initialOccasion,
+    this.initialDrapingStyle,
+    this.initialBrand,
+    this.initialNotes,
   });
 
   @override
@@ -83,6 +160,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     super.initState();
     _imagePath = widget.imagePath; // Initialize with original path
     if (widget.existingItem != null) {
+      // Editing existing saved item
       _selectedCategory = widget.existingItem!.category;
       _selectedMaterial = widget.existingItem!.material;
       _selectedFit = widget.existingItem!.fit;
@@ -103,8 +181,25 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       _selectedSeasons = widget.existingItem!.seasons;
       _isAnalyzing = false;
     } else {
-      // Use AI suggestions if available
+      // New item - use AI suggestions and/or initial values from grid
       _selectedCategory = widget.suggestedCategory ?? ClothingCategory.tshirt;
+      
+      // Apply initial values (from grid review edits)
+      _selectedMaterial = widget.initialMaterial;
+      _selectedFit = widget.initialFit;
+      _selectedStyle = widget.initialStyle;
+      _selectedPattern = widget.initialPattern;
+      _selectedSeasons = widget.initialSeasons ?? [];
+      _selectedSize = widget.initialSize;
+      _selectedNumericSize = widget.initialNumericSize;
+      _selectedFootwearSize = widget.initialFootwearSize;
+      _selectedFootwearStyle = widget.initialFootwearStyle;
+      _selectedAccessoryType = widget.initialAccessoryType;
+      _occasion = widget.initialOccasion;
+      _drapingStyle = widget.initialDrapingStyle;
+      _brandText = widget.initialBrand ?? '';
+      _notesText = widget.initialNotes ?? '';
+      
       if (widget.suggestedColor != null) {
         _dominantColor = widget.suggestedColor;
         _detectedColors = [widget.suggestedColor!];
@@ -206,11 +301,46 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     }
   }
 
+  /// Check if we're in edit mode (from grid review)
+  bool get _isEditMode => widget.onApply != null;
+  
+  /// Apply edits and return to grid without saving to database
+  void _applyEdits() {
+    final editedData = EditedItemData(
+      imagePath: _imagePath,
+      category: _selectedCategory,
+      dominantColor: _dominantColor,
+      colors: _detectedColors.isNotEmpty ? _detectedColors : null,
+      material: _selectedMaterial,
+      customMaterialName: _selectedMaterial == ClothingMaterial.other 
+          ? _customMaterialName 
+          : null,
+      fit: _selectedFit,
+      style: _selectedStyle,
+      pattern: _selectedPattern,
+      seasons: _selectedSeasons,
+      size: _selectedSize,
+      numericSize: _selectedNumericSize,
+      footwearSize: _selectedFootwearSize,
+      footwearStyle: _selectedFootwearStyle,
+      accessoryType: _selectedAccessoryType,
+      occasion: _selectedCategory.isEthnic ? _occasion : null,
+      drapingStyle: _selectedCategory == ClothingCategory.saree 
+          ? _drapingStyle 
+          : null,
+      brand: _brandText.isNotEmpty ? _brandText.trim() : null,
+      notes: _notesText.isNotEmpty ? _notesText.trim() : null,
+    );
+    
+    Navigator.of(context).pop();
+    widget.onApply?.call(editedData);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Review Item'),
+        title: Text(_isEditMode ? 'Edit Item' : 'Review Item'),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () {
@@ -218,8 +348,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
           },
         ),
         actions: [
-          // Skip button (only show if onDiscard callback exists)
-          if (widget.onDiscard != null)
+          // Skip button (only show if onDiscard callback exists and not in edit mode)
+          if (widget.onDiscard != null && !_isEditMode)
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
@@ -227,17 +357,24 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               },
               child: const Text('Skip'),
             ),
-          // Save button
-          TextButton(
-            onPressed: _isSaving ? null : _saveItem,
-            child: _isSaving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Save'),
-          ),
+          // Apply button (in edit mode from grid)
+          if (_isEditMode)
+            TextButton(
+              onPressed: _applyEdits,
+              child: const Text('Apply'),
+            ),
+          // Save button (only show if not in edit mode, or show alongside Apply)
+          if (!_isEditMode)
+            TextButton(
+              onPressed: _isSaving ? null : _saveItem,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save'),
+            ),
         ],
       ),
       body: SingleChildScrollView(

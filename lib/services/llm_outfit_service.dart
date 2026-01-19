@@ -215,7 +215,10 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
 
     final response = await http.post(
       Uri.parse('${ApiConfig.backendUrl}/api/generate-outfit'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': ApiConfig.apiKey,
+      },
       body: jsonEncode(requestBody),
     );
 
