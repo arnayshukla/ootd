@@ -12,6 +12,7 @@ import '../../../services/database_service.dart';
 import '../../../services/ml_service.dart';
 import '../../wardrobe/screens/home_screen.dart';
 import '../../wardrobe/screens/item_review_screen.dart';
+import '../../wardrobe/screens/item_grid_review_screen.dart';
 
 class AddItemsScreen extends ConsumerStatefulWidget {
   final bool useFullBodyPhoto;
@@ -494,47 +495,25 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
         if (mounted) Navigator.of(context).pop();
 
         if (segmentedItems.isNotEmpty) {
-          print('DEBUG: Segmented ${segmentedItems.length} items');
+          debugPrint('DEBUG: Segmented ${segmentedItems.length} items');
 
           setState(() {
             // Track initial detection count for progress display
             _initialDetectedCount = segmentedItems.length;
           });
 
-          // Add segmented items for review
-          for (var i = 0; i < segmentedItems.length; i++) {
-            final item = segmentedItems[i];
-            print(
-              'DEBUG: Adding item $i: ${item.suggestedCategory.label} at ${item.imagePath}',
-            );
-            setState(() {
-              _addedImagePaths.add(item.imagePath);
-              _segmentedItemData[item.imagePath] = item; // Store the item data
-            });
-          }
-
-          print('DEBUG: Total paths in list: ${_addedImagePaths.length}');
-
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Found ${segmentedItems.length} clothing item(s)! Tap to review.',
+            // Navigate to grid review screen with all detected items
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => ItemGridReviewScreen(
+                  detectedItems: segmentedItems,
+                  onComplete: () {
+                    _finishAndNavigateToWardrobe();
+                  },
                 ),
-                backgroundColor: AppColors.success,
               ),
             );
-
-            // Navigate to review first segmented item
-            if (segmentedItems.isNotEmpty) {
-              _reviewItemWithSuggestion(
-                segmentedItems.first.imagePath,
-                0,
-                segmentedItems.first.suggestedCategory,
-                segmentedItems.first.dominantColor,
-                autoAdvanceToNext: true, // Auto-advance through all items
-              );
-            }
           }
         } else {
           // Fallback: add original image if segmentation fails

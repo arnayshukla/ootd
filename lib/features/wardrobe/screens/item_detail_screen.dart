@@ -301,6 +301,39 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ],
           ),
           const SizedBox(height: 16),
+          
+          // Action buttons row
+          Row(
+            children: [
+              // Wear button
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: _item.inLaundry ? null : _wearItem,
+                  icon: const Icon(Icons.checkroom, size: 18),
+                  label: Text(_item.inLaundry ? 'In Laundry' : 'Wear'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+              if (_item.wearCount > 0) ...[
+                const SizedBox(width: 8),
+                // Undo button
+                OutlinedButton(
+                  onPressed: _undoLastWear,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                    side: const BorderSide(color: AppColors.surfaceBorder),
+                  ),
+                  child: const Icon(Icons.undo, size: 18),
+                ),
+              ],
+            ],
+          ),
+          
+          const SizedBox(height: 12),
+          
+          // View history button
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -322,6 +355,63 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ],
       ),
     );
+  }
+  
+  void _wearItem() {
+    _item.incrementWearCount();
+    setState(() {});
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Item marked as worn!'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+  }
+  
+  Future<void> _undoLastWear() async {
+    if (_item.wearCount == 0) return;
+    
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Undo Last Wear?'),
+        content: const Text(
+          'This will decrease the wear count by 1.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Undo'),
+          ),
+        ],
+      ),
+    );
+    
+    if (confirmed == true) {
+      setState(() {
+        _item.wearCount = (_item.wearCount - 1).clamp(0, 999);
+        // If item was in laundry but now below threshold, take it out
+        if (_item.inLaundry && _item.wearCount < _item.laundryThreshold) {
+          _item.inLaundry = false;
+        }
+        _item.save();
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Wear count decreased'),
+            backgroundColor: AppColors.info,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildStatItem(String value, String label, IconData icon) {

@@ -9,6 +9,7 @@ import 'package:crop_your_image/crop_your_image.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/expandable_chip_section.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/color_service.dart';
@@ -45,8 +46,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   NumericSize? _selectedNumericSize;
   FootwearSize? _selectedFootwearSize;
   FootwearStyle? _selectedFootwearStyle;
-  final _brandController = TextEditingController();
-  final _notesController = TextEditingController();
+  String _brandText = '';
+  String _notesText = '';
 
   String? _dominantColor;
   String? _customMaterialName;
@@ -58,6 +59,24 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   bool _isAnalyzing = true;
   bool _isSaving = false;
   late String _imagePath; // Track current image path (mutable for cropping)
+
+  // Ethnic occasion options
+  static const List<String> _occasionOptions = [
+    'Daily',
+    'Casual',
+    'Festival',
+    'Wedding',
+    'Formal'
+  ];
+
+  // Draping style options for sarees
+  static const List<String> _drapingStyleOptions = [
+    'Nivi',
+    'Bengali',
+    'Gujarati',
+    'Maharashtrian',
+    'Other'
+  ];
 
   @override
   void initState() {
@@ -72,8 +91,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       _selectedSize = widget.existingItem!.size;
       _selectedNumericSize = widget.existingItem!.numericSize;
       _selectedFootwearSize = widget.existingItem!.footwearSize;
-      _brandController.text = widget.existingItem!.brand ?? '';
-      _notesController.text = widget.existingItem!.notes ?? '';
+      _selectedFootwearStyle = widget.existingItem!.footwearStyle;
+      _brandText = widget.existingItem!.brand ?? '';
+      _notesText = widget.existingItem!.notes ?? '';
       _dominantColor = widget.existingItem!.dominantColor;
       _detectedColors = widget.existingItem!.colors ?? [];
       _customMaterialName = widget.existingItem!.customMaterialName;
@@ -91,13 +111,6 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       }
       _analyzeImage();
     }
-  }
-
-  @override
-  void dispose() {
-    _brandController.dispose();
-    _notesController.dispose();
-    super.dispose();
   }
 
   Future<void> _analyzeImage() async {
@@ -233,397 +246,194 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Image Preview with Detected Label Badge
-            AspectRatio(
-              aspectRatio: 1,
-              child: Stack(
-                children: [
-                  // Image container
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.surfaceBorder),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(15),
-                      child: Image.file(
-                        File(_imagePath),
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
-                      ),
-                    ),
-                  ),
-
-                  // Detected Category Badge
-                  Positioned(
-                    top: 16,
-                    left: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppColors.accent.withOpacity(0.95),
-                            AppColors.accentLight.withOpacity(0.85),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.check_circle,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Detected: ${_selectedCategory.label}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Crop button (bottom-left)
-                  Positioned(
-                    bottom: 12,
-                    left: 12,
-                    child: Material(
-                      color: AppColors.surface.withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(20),
-                      child: InkWell(
-                        onTap: _cropCurrentImage,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.crop,
-                                color: AppColors.accent,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Crop',
-                                style: AppTypography.labelMedium.copyWith(
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ).animate().fadeIn(duration: 300.ms),
+            _buildImagePreview(),
 
             const SizedBox(height: 24),
 
-            // Detected Colors
+            // Detected Colors Section
             if (_isAnalyzing)
               _buildLoadingSection('Analyzing colors...')
             else if (_detectedColors.isNotEmpty)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildColorSection(),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _showColorPicker,
-                    icon: const Icon(Icons.palette, size: 20),
-                    label: const Text('Pick Custom Color'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _buildColorSection(),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // Category Selection
-            _buildSectionTitle('Category'),
-            const SizedBox(height: 12),
-            _buildCategorySelector(),
-
-            const SizedBox(height: 24),
-
-            // Material Selection
-            _buildSectionTitle('Material'),
-            const SizedBox(height: 12),
-            _buildChipSelector<ClothingMaterial>(
-              values: ClothingMaterial.values,
-              selected: _selectedMaterial,
-              labelBuilder: (m) => m.label,
-              onSelected: (m) => setState(() => _selectedMaterial = m),
+            // ═══════════════════════════════════════════════════════════════
+            // CATEGORY - Always visible, required
+            // ═══════════════════════════════════════════════════════════════
+            ExpandableChipSection<ClothingCategory>(
+              title: 'Category',
+              icon: Icons.category_outlined,
+              options: ClothingCategory.values,
+              selectedValue: _selectedCategory,
+              labelBuilder: (c) => c.label,
+              onSelected: (c) => setState(() {
+                _selectedCategory = c ?? ClothingCategory.tshirt;
+                // Reset category-specific fields when category changes
+                _selectedAccessoryType = null;
+                _selectedFootwearSize = null;
+                _selectedFootwearStyle = null;
+                _selectedSize = null;
+                _selectedNumericSize = null;
+                _occasion = null;
+                _drapingStyle = null;
+              }),
+              isRequired: true,
+              initiallyExpanded: false,
             ),
 
-            // Custom Material Field (when Other is selected)
-            if (_selectedMaterial == ClothingMaterial.other)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: TextFormField(
-                  initialValue: _customMaterialName,
-                  decoration: const InputDecoration(
-                    labelText: 'Specify Material',
-                    hintText: 'e.g., Velvet, Suede, Nylon',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (value) =>
-                      setState(() => _customMaterialName = value),
-                  style: AppTypography.bodyLarge,
-                ),
-              ),
-
-            const SizedBox(height: 24),
-
-            // Pattern Selection
-            _buildSectionTitle('Pattern'),
             const SizedBox(height: 12),
-            _buildChipSelector<Pattern>(
-              values: Pattern.values,
-              selected: _selectedPattern,
-              labelBuilder: (p) => p.label,
-              onSelected: (p) => setState(() => _selectedPattern = p),
-            ),
 
-            const SizedBox(height: 24),
+            // ═══════════════════════════════════════════════════════════════
+            // SIZE - Contextual based on category (expanded by default)
+            // ═══════════════════════════════════════════════════════════════
+            _buildSizeSection(),
 
-            // Season Selection (multiple)
-            _buildSectionTitle('Season'),
+            // ═══════════════════════════════════════════════════════════════
+            // STYLE & FIT - Secondary details (collapsed)
+            // ═══════════════════════════════════════════════════════════════
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: Season.values.map((season) {
-                final isSelected = _selectedSeasons.contains(season);
-                return ChoiceChip(
-                  label: Text(season.label),
-                  selected: isSelected,
-                  onSelected: (_) {
-                    setState(() {
-                      if (isSelected) {
-                        _selectedSeasons.remove(season);
-                      } else {
-                        _selectedSeasons.add(season);
-                      }
-                    });
-                  },
-                  selectedColor: AppColors.accent,
-                  backgroundColor: AppColors.surface,
-                  labelStyle: AppTypography.bodyMedium.copyWith(
-                    color: isSelected
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
-                  ),
-                );
-              }).toList(),
-            ),
-
-            const SizedBox(height: 24),
-
-            const SizedBox(height: 24),
-
-            // Ethnic Wear: Occasion (for all ethnic items)
-            if (_selectedCategory.isEthnic) ...[
-              _buildSectionTitle('Occasion (Optional)'),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: ['Daily', 'Casual', 'Festival', 'Wedding', 'Formal']
-                    .map((occasion) {
-                      final isSelected = _occasion == occasion;
-                      return ChoiceChip(
-                        label: Text(occasion),
-                        selected: isSelected,
-                        onSelected: (_) => setState(
-                          () => _occasion = isSelected ? null : occasion,
-                        ),
-                        selectedColor: AppColors.accent,
-                        backgroundColor: AppColors.surface,
-                      );
-                    })
-                    .toList(),
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            // Ethnic Wear: Draping Style (for sarees only)
-            if (_selectedCategory == ClothingCategory.saree) ...[
-              _buildSectionTitle('Draping Style (Optional)'),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children:
-                    [
-                      'Nivi',
-                      'Bengali',
-                      'Gujarati',
-                      'Maharashtrian',
-                      'Other',
-                    ].map((style) {
-                      final isSelected = _drapingStyle == style;
-                      return ChoiceChip(
-                        label: Text(style),
-                        selected: isSelected,
-                        onSelected: (_) => setState(
-                          () => _drapingStyle = isSelected ? null : style,
-                        ),
-                        selectedColor: AppColors.accent,
-                        backgroundColor: AppColors.surface,
-                      );
-                    }).toList(),
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            // Fit Selection
-            _buildSectionTitle('Fit'),
-            const SizedBox(height: 12),
-            _buildChipSelector<FitType>(
-              values: FitType.values,
-              selected: _selectedFit,
-              labelBuilder: (f) => f.label,
-              onSelected: (f) => setState(() => _selectedFit = f),
-            ),
-
-            const SizedBox(height: 24),
-
-            // Style Selection
-            _buildSectionTitle('Style'),
-            const SizedBox(height: 12),
-            _buildChipSelector<StyleType>(
-              values: StyleType.values,
-              selected: _selectedStyle,
+            ExpandableChipSection<StyleType>(
+              title: 'Style',
+              icon: Icons.style_outlined,
+              options: StyleType.values,
+              selectedValue: _selectedStyle,
               labelBuilder: (s) => s.label,
               onSelected: (s) => setState(() => _selectedStyle = s),
+              initiallyExpanded: false,
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            ExpandableChipSection<FitType>(
+              title: 'Fit',
+              icon: Icons.straighten_outlined,
+              options: FitType.values,
+              selectedValue: _selectedFit,
+              labelBuilder: (f) => f.label,
+              onSelected: (f) => setState(() => _selectedFit = f),
+              initiallyExpanded: false,
+            ),
 
-            // Accessory Type (for all accessories)
+            const SizedBox(height: 12),
+            ExpandableChipSection<Pattern>(
+              title: 'Pattern',
+              icon: Icons.texture_outlined,
+              options: Pattern.values,
+              selectedValue: _selectedPattern,
+              labelBuilder: (p) => p.label,
+              onSelected: (p) => setState(() => _selectedPattern = p),
+              initiallyExpanded: false,
+            ),
+
+            // ═══════════════════════════════════════════════════════════════
+            // FABRIC & SEASON - Material details (collapsed)
+            // ═══════════════════════════════════════════════════════════════
+            const SizedBox(height: 12),
+            ExpandableChipSection<ClothingMaterial>(
+              title: 'Material',
+              icon: Icons.layers_outlined,
+              options: ClothingMaterial.values,
+              selectedValue: _selectedMaterial,
+              labelBuilder: (m) => m.label,
+              onSelected: (m) => setState(() => _selectedMaterial = m),
+              initiallyExpanded: false,
+              otherOption: ClothingMaterial.other,
+              customValue: _customMaterialName,
+              onCustomValueChanged: (v) =>
+                  setState(() => _customMaterialName = v),
+            ),
+
+            const SizedBox(height: 12),
+            ExpandableChipSection<Season>(
+              title: 'Season',
+              icon: Icons.wb_sunny_outlined,
+              options: Season.values,
+              selectedValues: _selectedSeasons,
+              labelBuilder: (s) => s.label,
+              onMultiSelected: (seasons) =>
+                  setState(() => _selectedSeasons = seasons),
+              allowMultiple: true,
+              initiallyExpanded: false,
+            ),
+
+            // ═══════════════════════════════════════════════════════════════
+            // CATEGORY-SPECIFIC SECTIONS
+            // ═══════════════════════════════════════════════════════════════
+
+            // Accessory Type (for accessories)
             if (_selectedCategory.isAccessory) ...[
-              _buildSectionTitle('Accessory Type'),
               const SizedBox(height: 12),
-              _buildChipSelector<AccessoryType>(
-                values: AccessoryType.values,
-                selected: _selectedAccessoryType,
+              ExpandableChipSection<AccessoryType>(
+                title: 'Accessory Type',
+                icon: Icons.watch_outlined,
+                options: AccessoryType.values,
+                selectedValue: _selectedAccessoryType,
                 labelBuilder: (a) => a.label,
                 onSelected: (a) => setState(() => _selectedAccessoryType = a),
+                initiallyExpanded: true,
               ),
-              const SizedBox(height: 24),
             ],
 
-            // Size Selection (letter sizes for tops, dresses, outerwear)
-            if (_selectedCategory.isTop ||
-                _selectedCategory.isFullBody ||
-                _selectedCategory.isOuterwear) ...[
-              _buildSectionTitle('Size (Optional)'),
-              const SizedBox(height: 12),
-              _buildChipSelector<ClothingSize>(
-                values: ClothingSize.values,
-                selected: _selectedSize,
-                labelBuilder: (s) => s.label,
-                onSelected: (s) => setState(() => _selectedSize = s),
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            // Numeric Size (for bottoms)
-            if (_selectedCategory.isBottom) ...[
-              _buildSectionTitle('Size (Optional)'),
-              const SizedBox(height: 12),
-              _buildChipSelector<NumericSize>(
-                values: NumericSize.values,
-                selected: _selectedNumericSize,
-                labelBuilder: (n) => n.label,
-                onSelected: (n) => setState(() => _selectedNumericSize = n),
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            // Footwear size (for all footwear)
+            // Footwear Style (for footwear)
             if (_selectedCategory.isFootwear) ...[
-              _buildSectionTitle('Shoe Size'),
               const SizedBox(height: 12),
-              _buildChipSelector<FootwearSize>(
-                values: FootwearSize.values,
-                selected: _selectedFootwearSize,
-                labelBuilder: (s) => s.label,
-                onSelected: (s) => setState(() => _selectedFootwearSize = s),
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            // Footwear style (for all footwear)
-            if (_selectedCategory.isFootwear) ...[
-              _buildSectionTitle('Footwear Style'),
-              const SizedBox(height: 12),
-              _buildChipSelector<FootwearStyle>(
-                values: FootwearStyle.values,
-                selected: _selectedFootwearStyle,
+              ExpandableChipSection<FootwearStyle>(
+                title: 'Footwear Style',
+                icon: Icons.directions_walk_outlined,
+                options: FootwearStyle.values,
+                selectedValue: _selectedFootwearStyle,
                 labelBuilder: (s) => s.label,
                 onSelected: (s) => setState(() => _selectedFootwearStyle = s),
+                initiallyExpanded: true,
               ),
-              const SizedBox(height: 24),
             ],
 
-            // Brand
-            _buildSectionTitle('Brand (Optional)'),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _brandController,
-              style: AppTypography.bodyLarge,
-              decoration: const InputDecoration(
-                hintText: 'e.g., Nike, Zara, H&M',
-                prefixIcon: Icon(
-                  Icons.sell_outlined,
-                  color: AppColors.textTertiary,
-                ),
+            // Ethnic Wear Options
+            if (_selectedCategory.isEthnic) ...[
+              const SizedBox(height: 12),
+              _buildStringChipSection(
+                title: 'Occasion',
+                icon: Icons.celebration_outlined,
+                options: _occasionOptions,
+                selectedValue: _occasion,
+                onSelected: (o) => setState(() => _occasion = o),
               ),
+            ],
+
+            // Saree Draping Style
+            if (_selectedCategory == ClothingCategory.saree) ...[
+              const SizedBox(height: 12),
+              _buildStringChipSection(
+                title: 'Draping Style',
+                icon: Icons.auto_awesome_outlined,
+                options: _drapingStyleOptions,
+                selectedValue: _drapingStyle,
+                onSelected: (s) => setState(() => _drapingStyle = s),
+              ),
+            ],
+
+            // ═══════════════════════════════════════════════════════════════
+            // ADDITIONAL INFO - Brand & Notes (collapsed)
+            // ═══════════════════════════════════════════════════════════════
+            const SizedBox(height: 12),
+            ExpandableTextField(
+              title: 'Brand',
+              icon: Icons.sell_outlined,
+              value: _brandText,
+              hintText: 'e.g., Nike, Zara, H&M',
+              onChanged: (v) => setState(() => _brandText = v),
+              initiallyExpanded: false,
             ),
 
-            const SizedBox(height: 24),
-
-            // Notes
-            _buildSectionTitle('Notes (Optional)'),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _notesController,
-              style: AppTypography.bodyLarge,
+            ExpandableTextField(
+              title: 'Notes',
+              icon: Icons.notes_outlined,
+              value: _notesText,
+              hintText: 'Any additional notes...',
+              onChanged: (v) => setState(() => _notesText = v),
               maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Any additional notes...',
-              ),
+              initiallyExpanded: false,
             ),
 
             const SizedBox(height: 40),
@@ -631,6 +441,116 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildImagePreview() {
+    return AspectRatio(
+      aspectRatio: 1,
+      child: Stack(
+        children: [
+          // Image container
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.surfaceBorder),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Image.file(
+                File(_imagePath),
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+              ),
+            ),
+          ),
+
+          // Detected Category Badge
+          Positioned(
+            top: 16,
+            left: 16,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.accent.withOpacity(0.95),
+                    AppColors.accentLight.withOpacity(0.85),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.check_circle,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Detected: ${_selectedCategory.label}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Crop button (bottom-left)
+          Positioned(
+            bottom: 12,
+            left: 12,
+            child: Material(
+              color: AppColors.surface.withOpacity(0.9),
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                onTap: _cropCurrentImage,
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.crop,
+                        color: AppColors.accent,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Crop',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 300.ms);
   }
 
   Widget _buildLoadingSection(String text) {
@@ -656,97 +576,229 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   }
 
   Widget _buildColorSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle('Detected Colors'),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: _detectedColors.map((colorHex) {
-            final color = _hexToColor(colorHex);
-            final isSelected = colorHex == _dominantColor;
-            return GestureDetector(
-              onTap: () => setState(() => _dominantColor = colorHex),
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected
-                        ? AppColors.accent
-                        : AppColors.surfaceBorder,
-                    width: isSelected ? 3 : 1,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.surfaceBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.palette_outlined,
+                size: 20,
+                color: _dominantColor != null
+                    ? AppColors.accent
+                    : AppColors.textTertiary,
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Colors',
+                style: AppTypography.labelLarge.copyWith(
+                  color: _dominantColor != null
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _showColorPicker,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Custom'),
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: _detectedColors.map((colorHex) {
+              final color = _hexToColor(colorHex);
+              final isSelected = colorHex == _dominantColor;
+              return GestureDetector(
+                onTap: () => setState(() => _dominantColor = colorHex),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color:
+                          isSelected ? AppColors.accent : AppColors.surfaceBorder,
+                      width: isSelected ? 3 : 1,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: AppColors.accent.withValues(alpha: 0.3),
+                              blurRadius: 8,
+                            ),
+                          ]
+                        : null,
                   ),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: AppColors.accent.withValues(alpha: 0.3),
-                            blurRadius: 8,
-                          ),
-                        ]
+                  child: isSelected
+                      ? Icon(
+                          Icons.check,
+                          color: _getContrastColor(color),
+                          size: 20,
+                        )
                       : null,
                 ),
-                child: isSelected
-                    ? const Icon(Icons.check, color: Colors.white, size: 20)
-                    : null,
-              ),
-            );
-          }).toList(),
-        ),
-      ],
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     ).animate().fadeIn(duration: 300.ms);
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(title, style: AppTypography.labelLarge);
+  Widget _buildSizeSection() {
+    // Determine which size selector to show based on category
+    if (_selectedCategory.isTop ||
+        _selectedCategory.isFullBody ||
+        _selectedCategory.isOuterwear) {
+      return ExpandableChipSection<ClothingSize>(
+        title: 'Size',
+        icon: Icons.straighten_outlined,
+        options: ClothingSize.values,
+        selectedValue: _selectedSize,
+        labelBuilder: (s) => s.label,
+        onSelected: (s) => setState(() => _selectedSize = s),
+        initiallyExpanded: true,
+      );
+    } else if (_selectedCategory.isBottom) {
+      return ExpandableChipSection<NumericSize>(
+        title: 'Size',
+        icon: Icons.straighten_outlined,
+        options: NumericSize.values,
+        selectedValue: _selectedNumericSize,
+        labelBuilder: (n) => n.label,
+        onSelected: (n) => setState(() => _selectedNumericSize = n),
+        initiallyExpanded: true,
+      );
+    } else if (_selectedCategory.isFootwear) {
+      return ExpandableChipSection<FootwearSize>(
+        title: 'Shoe Size',
+        icon: Icons.straighten_outlined,
+        options: FootwearSize.values,
+        selectedValue: _selectedFootwearSize,
+        labelBuilder: (s) => s.label,
+        onSelected: (s) => setState(() => _selectedFootwearSize = s),
+        initiallyExpanded: true,
+      );
+    }
+    // No size section for accessories and some other categories
+    return const SizedBox.shrink();
   }
 
-  Widget _buildCategorySelector() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: ClothingCategory.values.map((category) {
-        final isSelected = _selectedCategory == category;
-        return ChoiceChip(
-          label: Text(category.label),
-          selected: isSelected,
-          onSelected: (_) => setState(() => _selectedCategory = category),
-          selectedColor: AppColors.accent,
-          backgroundColor: AppColors.surface,
-          labelStyle: AppTypography.labelMedium.copyWith(
-            color: isSelected ? Colors.white : AppColors.textPrimary,
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildChipSelector<T>({
-    required List<T> values,
-    required T? selected,
-    required String Function(T) labelBuilder,
-    required void Function(T?) onSelected,
+  /// Build a chip section for String options (occasion, draping style)
+  Widget _buildStringChipSection({
+    required String title,
+    required IconData icon,
+    required List<String> options,
+    required String? selectedValue,
+    required void Function(String?) onSelected,
   }) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: values.map((value) {
-        final isSelected = selected == value;
-        return ChoiceChip(
-          label: Text(labelBuilder(value)),
-          selected: isSelected,
-          onSelected: (sel) => onSelected(sel ? value : null),
-          selectedColor: AppColors.accent,
-          backgroundColor: AppColors.surface,
-          labelStyle: AppTypography.labelMedium.copyWith(
-            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+    final hasSelection = selectedValue != null;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasSelection
+              ? AppColors.accent.withOpacity(0.3)
+              : AppColors.surfaceBorder,
+          width: 1,
+        ),
+      ),
+      child: ExpansionTile(
+        leading: Icon(
+          icon,
+          size: 20,
+          color: hasSelection ? AppColors.accent : AppColors.textTertiary,
+        ),
+        title: Text(
+          title,
+          style: AppTypography.labelLarge.copyWith(
+            color: hasSelection ? AppColors.textPrimary : AppColors.textSecondary,
           ),
-        );
-      }).toList(),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (selectedValue != null)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  selectedValue,
+                  style: AppTypography.labelMedium.copyWith(
+                    color: AppColors.accent,
+                  ),
+                ),
+              ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: AppColors.textTertiary,
+            ),
+          ],
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+        ),
+        collapsedShape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+        ),
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        children: [
+          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: options.map((option) {
+                final isSelected = selectedValue == option;
+                return ChoiceChip(
+                  label: Text(option),
+                  selected: isSelected,
+                  onSelected: (_) =>
+                      onSelected(isSelected ? null : option),
+                  selectedColor: AppColors.accent,
+                  backgroundColor: AppColors.surfaceLight,
+                  labelStyle: AppTypography.labelMedium.copyWith(
+                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  side: BorderSide(
+                    color:
+                        isSelected ? AppColors.accent : AppColors.surfaceBorder,
+                    width: 1,
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -756,6 +808,11 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       hex = 'FF$hex';
     }
     return Color(int.parse(hex, radix: 16));
+  }
+
+  Color _getContrastColor(Color color) {
+    final luminance = color.computeLuminance();
+    return luminance > 0.5 ? Colors.black : Colors.white;
   }
 
   Future<void> _saveItem() async {
@@ -795,6 +852,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         sizeIndex: _selectedSize?.index,
         numericSizeIndex: _selectedNumericSize?.index,
         footwearSizeIndex: _selectedFootwearSize?.index,
+        footwearStyleIndex: _selectedFootwearStyle?.index,
         customMaterialName: _selectedMaterial == ClothingMaterial.other
             ? _customMaterialName
             : null,
@@ -806,12 +864,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         seasonIndices: _selectedSeasons.isNotEmpty
             ? _selectedSeasons.map((s) => s.index).toList()
             : null,
-        brand: _brandController.text.isNotEmpty
-            ? _brandController.text.trim()
-            : null,
-        notes: _notesController.text.isNotEmpty
-            ? _notesController.text.trim()
-            : null,
+        brand: _brandText.isNotEmpty ? _brandText.trim() : null,
+        notes: _notesText.isNotEmpty ? _notesText.trim() : null,
         wearCount: widget.existingItem?.wearCount ?? 0,
         laundryThreshold:
             widget.existingItem?.laundryThreshold ??
@@ -839,10 +893,6 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             backgroundColor: AppColors.error,
           ),
         );
-      }
-    } finally {
-      if (mounted) {
-        // _isSaving is already set to false in try/catch blocks
       }
     }
   }

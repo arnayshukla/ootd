@@ -1,0 +1,602 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../models/clothing_item.dart';
+import '../../../models/outfit.dart';
+import '../../../services/database_service.dart';
+import '../../../services/outfit_image_generator.dart';
+import '../../wardrobe/screens/item_detail_screen.dart';
+
+class OutfitDetailScreen extends StatefulWidget {
+  final Outfit outfit;
+
+  const OutfitDetailScreen({super.key, required this.outfit});
+
+  @override
+  State<OutfitDetailScreen> createState() => _OutfitDetailScreenState();
+}
+
+class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
+  late Outfit _outfit;
+  List<ClothingItem> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _outfit = widget.outfit;
+    _loadItems();
+  }
+
+  void _loadItems() {
+    _items = _outfit.itemIds
+        .map((id) => DatabaseService.getClothingItem(id))
+        .where((item) => item != null)
+        .cast<ClothingItem>()
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          // Hero image / preview
+          SliverAppBar(
+            expandedHeight: MediaQuery.of(context).size.height * 0.45,
+            pinned: true,
+            leading: IconButton(
+              icon: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_back_ios_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            actions: [
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _outfit.isFavorite
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    color: _outfit.isFavorite ? AppColors.error : Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _toggleFavorite,
+              ),
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.share_outlined,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _shareOutfit,
+              ),
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _deleteOutfit,
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: _buildOutfitPreview(),
+            ),
+          ),
+
+          // Content
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Tags row
+                  Row(
+                    children: [
+                      _buildTag(_outfit.occasion.label, AppColors.accent),
+                      const SizedBox(width: 8),
+                      _buildTag(_outfit.timeOfDay.label, AppColors.surfaceLight),
+                      if (_outfit.aiGenerated == true) ...[
+                        const SizedBox(width: 8),
+                        _buildTag(
+                          'AI Generated',
+                          AppColors.accent.withOpacity(0.2),
+                          icon: Icons.auto_awesome,
+                          iconColor: AppColors.accent,
+                        ),
+                      ],
+                    ],
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Items in this outfit
+                  Text(
+                    'Items in this outfit',
+                    style: AppTypography.labelLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 100,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _items.length,
+                      itemBuilder: (context, index) {
+                        final item = _items[index];
+                        return GestureDetector(
+                          onTap: () => _openItemDetail(item),
+                          child: Container(
+                            width: 80,
+                            margin: const EdgeInsets.only(right: 12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.surfaceBorder),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(11),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.file(
+                                    File(item.imagePath),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      color: AppColors.surface,
+                                      child:
+                                          const Icon(Icons.broken_image),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 4,
+                                      ),
+                                      color: Colors.black.withOpacity(0.7),
+                                      child: Text(
+                                        item.category.label,
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ).animate().fadeIn(
+                                duration: 200.ms,
+                                delay: (index * 50).ms,
+                              ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  // AI Styling Notes (if available)
+                  if (_outfit.aiReasoning != null &&
+                      _outfit.aiReasoning!.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.accent.withOpacity(0.1),
+                            AppColors.accentDark.withOpacity(0.05),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.accent.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.auto_awesome,
+                                color: AppColors.accent,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'AI Styling Notes',
+                                style: AppTypography.labelLarge.copyWith(
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _outfit.aiReasoning!,
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ).animate().fadeIn(delay: 200.ms),
+                  ],
+
+                  // Details section
+                  const SizedBox(height: 24),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.surfaceBorder),
+                    ),
+                    child: Column(
+                      children: [
+                        _buildDetailRow(
+                          Icons.repeat,
+                          'Worn',
+                          '${_outfit.wearCount} time${_outfit.wearCount == 1 ? '' : 's'}',
+                        ),
+                        const Divider(color: AppColors.surfaceBorder, height: 24),
+                        _buildDetailRow(
+                          Icons.calendar_today_outlined,
+                          'Created',
+                          _formatDate(_outfit.createdAt),
+                        ),
+                        if (_outfit.lastWornAt != null) ...[
+                          const Divider(
+                              color: AppColors.surfaceBorder, height: 24),
+                          _buildDetailRow(
+                            Icons.history,
+                            'Last worn',
+                            _formatDate(_outfit.lastWornAt!),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Action buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _wearOutfit,
+                          icon: const Icon(Icons.checkroom),
+                          label: const Text('Wear This Outfit'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                        ),
+                      ),
+                      if (_outfit.wearCount > 0) ...[
+                        const SizedBox(width: 12),
+                        OutlinedButton(
+                          onPressed: _undoLastWear,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: const Icon(Icons.undo),
+                        ),
+                      ],
+                    ],
+                  ),
+
+                  const SizedBox(height: 32),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOutfitPreview() {
+    if (_items.isEmpty) {
+      return Container(
+        color: AppColors.surfaceLight,
+        child: const Center(
+          child: Icon(
+            Icons.style_outlined,
+            size: 64,
+            color: AppColors.textTertiary,
+          ),
+        ),
+      );
+    }
+
+    // Create a grid preview of items
+    return Container(
+      color: AppColors.surfaceLight,
+      child: GridView.count(
+        crossAxisCount: 2,
+        physics: const NeverScrollableScrollPhysics(),
+        children: List.generate(
+          4,
+          (i) {
+            if (i < _items.length) {
+              return Image.file(
+                File(_items[i].imagePath),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.surface,
+                  child: const Icon(Icons.broken_image),
+                ),
+              );
+            }
+            return Container(color: AppColors.surface);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTag(String text, Color backgroundColor,
+      {IconData? icon, Color? iconColor}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: iconColor ?? AppColors.textPrimary),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            text,
+            style: AppTypography.labelMedium.copyWith(
+              color: backgroundColor == AppColors.accent
+                  ? Colors.white
+                  : AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.textTertiary),
+        const SizedBox(width: 12),
+        Text(label, style: AppTypography.bodyMedium),
+        const Spacer(),
+        Text(
+          value,
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final diff = now.difference(date);
+
+    if (diff.inDays == 0) return 'Today';
+    if (diff.inDays == 1) return 'Yesterday';
+    if (diff.inDays < 7) return '${diff.inDays} days ago';
+
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  void _openItemDetail(ClothingItem item) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ItemDetailScreen(item: item),
+      ),
+    );
+  }
+
+  void _toggleFavorite() {
+    setState(() {
+      _outfit.isFavorite = !_outfit.isFavorite;
+      _outfit.save();
+    });
+  }
+
+  Future<void> _wearOutfit() async {
+    // Update outfit wear count
+    _outfit.wear();
+
+    // Update each item's wear count
+    for (final item in _items) {
+      item.incrementWearCount();
+    }
+
+    setState(() {
+      // Refresh items to show updated laundry status
+      _loadItems();
+    });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Outfit marked as worn!'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
+  }
+
+  Future<void> _undoLastWear() async {
+    if (_outfit.wearCount == 0) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Undo Last Wear?'),
+        content: const Text(
+          'This will decrease the wear count for this outfit and all items in it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Undo'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      // Decrease outfit wear count
+      _outfit.wearCount = (_outfit.wearCount - 1).clamp(0, 999);
+      _outfit.save();
+
+      // Decrease each item's wear count
+      for (final item in _items) {
+        if (item.wearCount > 0) {
+          item.wearCount--;
+          // If item was in laundry but now below threshold, take it out
+          if (item.inLaundry && item.wearCount < item.laundryThreshold) {
+            item.inLaundry = false;
+          }
+          item.save();
+        }
+      }
+
+      setState(() {
+        _loadItems();
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Wear count decreased'),
+            backgroundColor: AppColors.info,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _shareOutfit() async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Generating outfit image...'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+
+      final imageFile = await OutfitImageGenerator.generateOutfitImage(_outfit);
+
+      if (imageFile != null && mounted) {
+        final box = context.findRenderObject() as RenderBox?;
+        await Share.shareXFiles(
+          [XFile(imageFile.path)],
+          sharePositionOrigin:
+              box != null ? box.localToGlobal(Offset.zero) & box.size : null,
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to generate outfit image'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error sharing outfit: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteOutfit() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Delete Outfit?'),
+        content: const Text(
+          'This will permanently delete this outfit. The clothing items will not be affected.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await DatabaseService.deleteOutfit(_outfit.id);
+
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Outfit deleted'),
+          ),
+        );
+      }
+    }
+  }
+}
