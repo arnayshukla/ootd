@@ -272,15 +272,27 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
 
         // Map internal IDs to real items
         final items = <ClothingItem>[];
+        print('LLM: Mapping item IDs: $itemIds');
         for (final itemId in itemIds) {
-          final index = int.parse(itemId.replaceAll('item_', ''));
-          if (index < wardrobe.length) {
-            items.add(wardrobe[index]);
+          try {
+            final index = int.parse(itemId.replaceAll('item_', ''));
+            print('LLM: Item ID $itemId -> index $index (wardrobe size: ${wardrobe.length})');
+            if (index < wardrobe.length) {
+              items.add(wardrobe[index]);
+              print('LLM: Added item: ${wardrobe[index].category.label}');
+            } else {
+              print('LLM: Index $index out of bounds!');
+            }
+          } catch (e) {
+            print('LLM: Error parsing item ID $itemId: $e');
           }
         }
 
+        print('LLM: Outfit "$name" has ${items.length} items');
         if (items.length >= 2) {
           results.add({'name': name, 'items': items, 'reasoning': reasoning});
+        } else {
+          print('LLM: Skipping outfit - not enough items (need >= 2)');
         }
       }
 

@@ -647,13 +647,36 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
 
           if (llmOutfits.isNotEmpty) {
             final suggestion = llmOutfits[0];
-            final items = suggestion['items'] as List<ClothingItem>;
-            final reasoning = suggestion['reasoning'] as String;
+            debugPrint('AI Outfit suggestion keys: ${suggestion.keys}');
+            
+            // Safe cast - items might come as List<dynamic>
+            final rawItems = suggestion['items'];
+            debugPrint('AI Outfit rawItems type: ${rawItems.runtimeType}');
+            
+            List<ClothingItem> items;
+            if (rawItems is List<ClothingItem>) {
+              items = rawItems;
+            } else if (rawItems is List) {
+              items = rawItems.cast<ClothingItem>().toList();
+            } else {
+              debugPrint('AI Outfit ERROR: items is not a List!');
+              throw Exception('Invalid items type: ${rawItems.runtimeType}');
+            }
+            
+            final reasoning = suggestion['reasoning'] as String? ?? '';
+            debugPrint('AI Outfit items count: ${items.length}');
+            debugPrint('AI Outfit reasoning: $reasoning');
+
+            if (items.isEmpty) {
+              debugPrint('AI Outfit WARNING: items list is empty!');
+              throw Exception('No valid items in outfit');
+            }
 
             setState(() {
               _suggestedItems = items;
               _aiReasoning = reasoning;
             });
+            debugPrint('State updated: _suggestedItems now has ${_suggestedItems.length} items');
             return;
           }
         } catch (e) {
