@@ -9,6 +9,7 @@ import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/llm_outfit_service.dart';
+import '../../../services/tour_service.dart';
 import '../../onboarding/screens/add_items_screen.dart';
 import '../../../core/config/api_config.dart';
 import 'outfit_detail_screen.dart';
@@ -30,6 +31,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           ? _buildEmptyState()
           : _buildOutfitGrid(savedOutfits),
       floatingActionButton: FloatingActionButton.extended(
+        key: TourService.instance.newOutfitFabKey,
         onPressed: () => _showGenerateSheet(context),
         icon: const Icon(Icons.auto_awesome),
         label: const Text('New Outfit'),

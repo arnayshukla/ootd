@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
+import '../../../services/tour_service.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
 import 'wardrobe_screen.dart';
@@ -27,6 +28,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     _currentIndex = widget.initialTab;
     _loadUserProfile();
+    _setupTourCallbacks();
+    _checkAndShowTour();
+  }
+  
+  void _setupTourCallbacks() {
+    TourService.instance.onNavigateToOutfits = () {
+      setState(() => _currentIndex = 1);
+    };
+    TourService.instance.onNavigateToLaundry = () {
+      setState(() => _currentIndex = 2);
+    };
+    TourService.instance.onNavigateToWardrobe = () {
+      setState(() => _currentIndex = 0);
+    };
+  }
+  
+  void _checkAndShowTour() {
+    // Show tour if user hasn't completed it yet
+    if (TourService.instance.shouldShowTour) {
+      // Wait for the first frame to ensure all widgets are built
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // Small delay to ensure the screen is fully rendered
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (mounted) {
+            TourService.instance.startTour(context);
+          }
+        });
+      });
+    }
   }
 
   Future<void> _loadUserProfile() async {
@@ -85,6 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: _buildTitle(),
         actions: [
           IconButton(
+            key: TourService.instance.settingsButtonKey,
             icon: const Icon(Icons.person_outline_rounded),
             onPressed: _showProfile,
             tooltip: 'Profile',
@@ -103,17 +134,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onTap: (index) => setState(() => _currentIndex = index),
           items: [
             BottomNavigationBarItem(
-              icon: const Icon(Icons.checkroom_outlined),
+              icon: Icon(
+                Icons.checkroom_outlined,
+                key: TourService.instance.wardrobeTabKey,
+              ),
               activeIcon: const Icon(Icons.checkroom),
               label: 'Wardrobe',
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.auto_awesome_outlined),
+              icon: Icon(
+                Icons.auto_awesome_outlined,
+                key: TourService.instance.outfitTabKey,
+              ),
               activeIcon: const Icon(Icons.auto_awesome),
               label: 'Outfits',
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.local_laundry_service_outlined),
+              icon: Icon(
+                Icons.local_laundry_service_outlined,
+                key: TourService.instance.laundryTabKey,
+              ),
               activeIcon: const Icon(Icons.local_laundry_service),
               label: 'Laundry',
             ),

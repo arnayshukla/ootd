@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
+import '../../../services/tour_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import 'item_detail_screen.dart';
 
@@ -203,6 +204,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        key: TourService.instance.addItemFabKey,
         onPressed: _addNewItem,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Item'),

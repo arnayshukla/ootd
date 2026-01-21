@@ -9,6 +9,7 @@ import 'features/onboarding/screens/welcome_screen.dart';
 import 'features/wardrobe/screens/home_screen.dart';
 import 'services/database_service.dart';
 import 'services/sync_service.dart';
+import 'services/tour_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,9 @@ void main() async {
   
   // Initialize sync service (generates device UUID if needed)
   await SyncService.init();
+  
+  // Initialize tour service
+  await TourService.instance.init();
 
   runApp(const ProviderScope(child: OotdApp()));
 }

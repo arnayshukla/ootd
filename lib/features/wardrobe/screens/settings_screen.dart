@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/config/api_config.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
+import '../../../services/tour_service.dart';
 import '../../onboarding/screens/app_tour_screen.dart';
 import 'profile_edit_screen.dart';
 
@@ -126,7 +127,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildSettingTile(
             icon: Icons.help_outline,
             title: 'Show Tutorial Again',
-            subtitle: 'Replay the app tour',
+            subtitle: 'Replay the interactive app tour',
+            onTap: () {
+              // Pop back to home screen and start tour
+              Navigator.of(context).pop();
+              // Small delay to ensure we're back on home screen
+              Future.delayed(const Duration(milliseconds: 300), () {
+                TourService.instance.startTour(context, isReplay: true);
+              });
+            },
+          ),
+          
+          _buildSettingTile(
+            icon: Icons.slideshow_outlined,
+            title: 'View Intro Slides',
+            subtitle: 'See the original introduction',
             onTap: () {
               Navigator.push(
                 context,
