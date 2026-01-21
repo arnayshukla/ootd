@@ -141,11 +141,11 @@ router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
             height, 
             weight, 
             gender,
-            lockedCategory,
+            lockedCategories, // Array of category strings (multi-select)
             lockedItemId,
         } = req.body;
 
-        console.log(`[GENERATE] Occasion: ${occasion}, Items: ${wardrobe.length}, Locked: ${lockedCategory || 'none'}`);
+        console.log(`[GENERATE] Occasion: ${occasion}, Items: ${wardrobe.length}, Locked: ${lockedCategories?.length ? lockedCategories.join(', ') : 'none'}`);
 
         // Build system prompt
         let systemPrompt = `You are a professional, inclusive fashion stylist designing outfits for a global and diverse audience. Create outfit recommendations using ONLY the provided wardrobe items and ONLY the provided item IDs.
@@ -162,14 +162,23 @@ CRITICAL OUTFIT RULES (NON-NEGOTIABLE):
 3. Optional but encouraged additions: Footwear, Outerwear, Accessories.
 4. Use ONLY item IDs provided in the wardrobe list.`;
 
-        // Add locked item constraint
-        if (lockedCategory) {
-            systemPrompt += `
+        // Add locked categories constraint (multi-select)
+        if (lockedCategories && lockedCategories.length > 0) {
+            if (lockedCategories.length === 1) {
+                systemPrompt += `
 
 SPECIAL REQUIREMENT:
-The user specifically wants to include a "${lockedCategory}" in the outfit.
-You MUST include at least one ${lockedCategory} item in EVERY outfit suggestion.
+The user specifically wants to include a "${lockedCategories[0]}" in the outfit.
+You MUST include at least one ${lockedCategories[0]} item in EVERY outfit suggestion.
 Build the rest of the outfit around this required piece.`;
+            } else {
+                systemPrompt += `
+
+SPECIAL REQUIREMENT:
+The user wants to include items from these categories: ${lockedCategories.join(', ')}.
+You MUST include at least one item from EACH of these categories in EVERY outfit suggestion.
+Build the outfit around these required pieces.`;
+            }
         }
 
         if (lockedItemId) {
@@ -215,7 +224,9 @@ Suggest up to 3 outfits.`;
         }
         if (bmi) userPrompt += `User BMI: ${bmi.toFixed(1)}\n`;
         if (gender) userPrompt += `User Gender: ${gender}\n`;
-        if (lockedCategory) userPrompt += `\n⚠️ REQUIRED: Include a ${lockedCategory} in every outfit.\n`;
+        if (lockedCategories && lockedCategories.length > 0) {
+            userPrompt += `\n⚠️ REQUIRED: Include items from these categories in every outfit: ${lockedCategories.join(', ')}.\n`;
+        }
 
         userPrompt += '\nAvailable wardrobe items:\n';
         wardrobe.forEach(item => {
@@ -265,7 +276,7 @@ Suggest up to 3 outfits.`;
             generationParams: {
                 occasion,
                 timeOfDay,
-                lockedCategory,
+                lockedCategories,
                 lockedItemId,
                 userBmi: bmi,
                 userHeight: height,

@@ -359,6 +359,7 @@ class _GenerateOutfitSheet extends ConsumerStatefulWidget {
 class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   OccasionType _selectedOccasion = OccasionType.casual;
   TimeOfDayType _selectedTime = TimeOfDayType.morning;
+  Set<ClothingCategory> _lockedCategories = {}; // Categories that must be included (multi-select)
   List<ClothingItem> _suggestedItems = [];
   bool _isGenerating = false;
   String? _aiReasoning;
@@ -366,6 +367,16 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   // Controller to scroll to generated content
   final DraggableScrollableController _sheetController = DraggableScrollableController();
   ScrollController? _listScrollController;
+  
+  // Categories available in user's wardrobe (with item counts)
+  Map<ClothingCategory, int> get _availableCategories {
+    final items = DatabaseService.getAvailableItems();
+    final counts = <ClothingCategory, int>{};
+    for (final item in items) {
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    }
+    return counts;
+  }
 
   @override
   void dispose() {
@@ -473,6 +484,11 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
                     isRequired: true,
                     initiallyExpanded: false,
                   ),
+
+                  const SizedBox(height: 12),
+
+                  // Must Include Category (Lock Item)
+                  _buildMustIncludeSection(),
 
                   const SizedBox(height: 24),
 
@@ -615,6 +631,140 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
     );
   }
 
+  /// Build the "Must Include" category selector (multi-select)
+  Widget _buildMustIncludeSection() {
+    final categories = _availableCategories;
+    
+    if (categories.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    
+    // Sort categories by count (most items first)
+    final sortedCategories = categories.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    
+    // Build display text for selected categories
+    String selectedDisplay;
+    if (_lockedCategories.isEmpty) {
+      selectedDisplay = 'None';
+    } else if (_lockedCategories.length == 1) {
+      selectedDisplay = _lockedCategories.first.label;
+    } else {
+      selectedDisplay = '${_lockedCategories.length} selected';
+    }
+    
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.surfaceBorder),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: false,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: Icon(
+            Icons.lock_outline,
+            color: _lockedCategories.isNotEmpty ? AppColors.accent : AppColors.textSecondary,
+            size: 22,
+          ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Must Include',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (_lockedCategories.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    selectedDisplay,
+                    style: AppTypography.labelMedium.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  'None',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+            ],
+          ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Clear all button if any selected
+                  if (_lockedCategories.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _lockedCategories.clear()),
+                        child: Text(
+                          'Clear all',
+                          style: AppTypography.labelMedium.copyWith(
+                            color: AppColors.accent,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      // Category options with counts (multi-select FilterChip)
+                      ...sortedCategories.map((entry) {
+                        final category = entry.key;
+                        final count = entry.value;
+                        final isSelected = _lockedCategories.contains(category);
+                        
+                        return FilterChip(
+                          label: Text('${category.label} ($count)'),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            setState(() {
+                              if (selected) {
+                                _lockedCategories.add(category);
+                              } else {
+                                _lockedCategories.remove(category);
+                              }
+                            });
+                          },
+                          selectedColor: AppColors.accent,
+                          backgroundColor: AppColors.surfaceLight,
+                          checkmarkColor: Colors.white,
+                          labelStyle: AppTypography.labelMedium.copyWith(
+                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _generateOutfit() async {
     setState(() {
       _isGenerating = true;
@@ -678,6 +828,9 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
             weight: profile?.weight,
             gender: profile?.gender?.label,
             timeOfDay: _selectedTime.label,
+            lockedCategories: _lockedCategories.isNotEmpty 
+                ? _lockedCategories.map((c) => c.label).toList() 
+                : null,
           );
 
           if (llmOutfits.isNotEmpty) {

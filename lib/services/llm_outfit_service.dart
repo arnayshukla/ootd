@@ -40,6 +40,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     double? weight, // Weight in kg
     String? gender, // Add gender for better styling
     String? timeOfDay, // Add time of day for context
+    List<String>? lockedCategories, // Categories that must be included in all outfits (multi-select)
   }) async {
     if (!ApiConfig.isConfigured) {
       throw Exception('Gemini API key not configured');
@@ -74,6 +75,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
         weight,
         gender,
         timeOfDay,
+        lockedCategories,
       );
     } else {
       response = await _callOpenAI(prompt);
@@ -195,6 +197,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     double? weight,
     String? gender,
     String? timeOfDay,
+    List<String>? lockedCategories,
   ) async {
     final requestBody = {
       'occasion': occasion,
@@ -204,9 +207,13 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
       if (weight != null) 'weight': weight,
       if (gender != null) 'gender': gender,
       if (timeOfDay != null) 'timeOfDay': timeOfDay,
+      if (lockedCategories != null && lockedCategories.isNotEmpty) 'lockedCategories': lockedCategories,
     };
 
     print('LLM: Calling backend proxy at ${ApiConfig.backendUrl}...');
+    if (lockedCategories != null && lockedCategories.isNotEmpty) {
+      print('LLM: Locked categories: ${lockedCategories.join(', ')}');
+    }
     if (height != null && weight != null) {
       print(
         'LLM: Including height/weight: ${height.toStringAsFixed(0)}cm, ${weight.toStringAsFixed(1)}kg',
@@ -214,7 +221,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     }
 
     final response = await http.post(
-      Uri.parse('${ApiConfig.backendUrl}/api/generate-outfit'),
+      Uri.parse('${ApiConfig.backendUrl}/api/outfits/generate'),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': ApiConfig.apiKey,
