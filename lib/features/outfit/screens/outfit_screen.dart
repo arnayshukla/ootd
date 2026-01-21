@@ -359,6 +359,7 @@ class _GenerateOutfitSheet extends ConsumerStatefulWidget {
 class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   OccasionType _selectedOccasion = OccasionType.casual;
   TimeOfDayType _selectedTime = TimeOfDayType.morning;
+  ClothingCategory? _lockedCategory; // Category that must be included
   List<ClothingItem> _suggestedItems = [];
   bool _isGenerating = false;
   String? _aiReasoning;
@@ -366,6 +367,16 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   // Controller to scroll to generated content
   final DraggableScrollableController _sheetController = DraggableScrollableController();
   ScrollController? _listScrollController;
+  
+  // Categories available in user's wardrobe (with item counts)
+  Map<ClothingCategory, int> get _availableCategories {
+    final items = DatabaseService.getAvailableItems();
+    final counts = <ClothingCategory, int>{};
+    for (final item in items) {
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    }
+    return counts;
+  }
 
   @override
   void dispose() {
@@ -473,6 +484,11 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
                     isRequired: true,
                     initiallyExpanded: false,
                   ),
+
+                  const SizedBox(height: 12),
+
+                  // Must Include Category (Lock Item)
+                  _buildMustIncludeSection(),
 
                   const SizedBox(height: 24),
 
@@ -615,6 +631,114 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
     );
   }
 
+  /// Build the "Must Include" category selector
+  Widget _buildMustIncludeSection() {
+    final categories = _availableCategories;
+    
+    if (categories.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    
+    // Sort categories by count (most items first)
+    final sortedCategories = categories.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.surfaceBorder),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: false,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: Icon(
+            Icons.lock_outline,
+            color: _lockedCategory != null ? AppColors.accent : AppColors.textSecondary,
+            size: 22,
+          ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Must Include',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (_lockedCategory != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.accent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    _lockedCategory!.label,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  'None',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+            ],
+          ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  // "None" option
+                  ChoiceChip(
+                    label: const Text('None'),
+                    selected: _lockedCategory == null,
+                    onSelected: (_) => setState(() => _lockedCategory = null),
+                    selectedColor: AppColors.accent,
+                    backgroundColor: AppColors.surfaceLight,
+                    labelStyle: AppTypography.labelMedium.copyWith(
+                      color: _lockedCategory == null 
+                          ? Colors.white 
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                  // Category options with counts
+                  ...sortedCategories.map((entry) {
+                    final category = entry.key;
+                    final count = entry.value;
+                    final isSelected = _lockedCategory == category;
+                    
+                    return ChoiceChip(
+                      label: Text('${category.label} ($count)'),
+                      selected: isSelected,
+                      onSelected: (_) => setState(() => _lockedCategory = category),
+                      selectedColor: AppColors.accent,
+                      backgroundColor: AppColors.surfaceLight,
+                      labelStyle: AppTypography.labelMedium.copyWith(
+                        color: isSelected ? Colors.white : AppColors.textSecondary,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _generateOutfit() async {
     setState(() {
       _isGenerating = true;
@@ -678,6 +802,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
             weight: profile?.weight,
             gender: profile?.gender?.label,
             timeOfDay: _selectedTime.label,
+            lockedCategory: _lockedCategory?.label,
           );
 
           if (llmOutfits.isNotEmpty) {
