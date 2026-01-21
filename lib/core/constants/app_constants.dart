@@ -138,7 +138,8 @@ enum FitType {
   relaxed('Relaxed'),
   oversized('Oversized'),
   fitted('Fitted'),
-  loose('Loose');
+  loose('Loose'),
+  other('Other');
 
   final String label;
 
@@ -156,7 +157,8 @@ enum StyleType {
   minimalist('Minimalist'),
   smart('Smart Casual'),
   lounge('Lounge/Home'),
-  party('Party');
+  party('Party'),
+  other('Other');
 
   final String label;
 
@@ -223,8 +225,8 @@ enum ClothingSize {
   m('M'),
   l('L'),
   xl('XL'),
-  xxl('XXL'),
-  xxxl('XXXL');
+  xxl('2XL'),
+  xxxl('3XL');
 
   final String label;
 
@@ -294,7 +296,8 @@ enum Pattern {
   geometric('Geometric', 'Geometric shapes'),
   polkaDot('Polka Dot', 'Dotted pattern'),
   animalPrint('Animal Print', 'Leopard, zebra, etc.'),
-  abstract('Abstract', 'Abstract designs');
+  abstract('Abstract', 'Abstract designs'),
+  other('Other', 'Custom pattern');
 
   final String label;
   final String description;

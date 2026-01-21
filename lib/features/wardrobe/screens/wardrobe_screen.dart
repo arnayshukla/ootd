@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
+import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import 'item_detail_screen.dart';
 
 class WardrobeScreen extends ConsumerStatefulWidget {
@@ -69,6 +70,12 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
     return items;
   }
 
+  void _addNewItem() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Reload items every time screen builds to update laundry icons
@@ -78,7 +85,8 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       }
     });
 
-    return Column(
+    return Scaffold(
+      body: Column(
       children: [
         // Search Bar
         Padding(
@@ -193,6 +201,16 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                 ),
         ),
       ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addNewItem,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Item'),
+        backgroundColor: AppColors.accent,
+      ).animate().fadeIn(delay: 300.ms).scale(
+            begin: const Offset(0.8, 0.8),
+            end: const Offset(1, 1),
+          ),
     );
   }
 

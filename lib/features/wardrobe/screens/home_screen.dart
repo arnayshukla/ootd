@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
-import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
 import 'wardrobe_screen.dart';
@@ -85,12 +84,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: _buildTitle(),
         actions: [
-          if (_currentIndex == 0)
-            IconButton(
-              icon: const Icon(Icons.add_rounded),
-              onPressed: _addNewItem,
-              tooltip: 'Add Item',
-            ),
           IconButton(
             icon: const Icon(Icons.person_outline_rounded),
             onPressed: _showProfile,
@@ -127,12 +120,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  void _addNewItem() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
     );
   }
 
