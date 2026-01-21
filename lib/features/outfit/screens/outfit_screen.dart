@@ -359,7 +359,7 @@ class _GenerateOutfitSheet extends ConsumerStatefulWidget {
 class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   OccasionType _selectedOccasion = OccasionType.casual;
   TimeOfDayType _selectedTime = TimeOfDayType.morning;
-  ClothingCategory? _lockedCategory; // Category that must be included
+  Set<ClothingCategory> _lockedCategories = {}; // Categories that must be included (multi-select)
   List<ClothingItem> _suggestedItems = [];
   bool _isGenerating = false;
   String? _aiReasoning;
@@ -631,7 +631,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
     );
   }
 
-  /// Build the "Must Include" category selector
+  /// Build the "Must Include" category selector (multi-select)
   Widget _buildMustIncludeSection() {
     final categories = _availableCategories;
     
@@ -642,6 +642,16 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
     // Sort categories by count (most items first)
     final sortedCategories = categories.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    
+    // Build display text for selected categories
+    String selectedDisplay;
+    if (_lockedCategories.isEmpty) {
+      selectedDisplay = 'None';
+    } else if (_lockedCategories.length == 1) {
+      selectedDisplay = _lockedCategories.first.label;
+    } else {
+      selectedDisplay = '${_lockedCategories.length} selected';
+    }
     
     return Container(
       decoration: BoxDecoration(
@@ -656,7 +666,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
           tilePadding: const EdgeInsets.symmetric(horizontal: 16),
           leading: Icon(
             Icons.lock_outline,
-            color: _lockedCategory != null ? AppColors.accent : AppColors.textSecondary,
+            color: _lockedCategories.isNotEmpty ? AppColors.accent : AppColors.textSecondary,
             size: 22,
           ),
           title: Row(
@@ -669,7 +679,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
                   ),
                 ),
               ),
-              if (_lockedCategory != null)
+              if (_lockedCategories.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
@@ -677,8 +687,8 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
-                    _lockedCategory!.label,
-                    style: AppTypography.labelSmall.copyWith(
+                    selectedDisplay,
+                    style: AppTypography.labelMedium.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                     ),
@@ -696,40 +706,56 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // "None" option
-                  ChoiceChip(
-                    label: const Text('None'),
-                    selected: _lockedCategory == null,
-                    onSelected: (_) => setState(() => _lockedCategory = null),
-                    selectedColor: AppColors.accent,
-                    backgroundColor: AppColors.surfaceLight,
-                    labelStyle: AppTypography.labelMedium.copyWith(
-                      color: _lockedCategory == null 
-                          ? Colors.white 
-                          : AppColors.textSecondary,
-                    ),
-                  ),
-                  // Category options with counts
-                  ...sortedCategories.map((entry) {
-                    final category = entry.key;
-                    final count = entry.value;
-                    final isSelected = _lockedCategory == category;
-                    
-                    return ChoiceChip(
-                      label: Text('${category.label} ($count)'),
-                      selected: isSelected,
-                      onSelected: (_) => setState(() => _lockedCategory = category),
-                      selectedColor: AppColors.accent,
-                      backgroundColor: AppColors.surfaceLight,
-                      labelStyle: AppTypography.labelMedium.copyWith(
-                        color: isSelected ? Colors.white : AppColors.textSecondary,
+                  // Clear all button if any selected
+                  if (_lockedCategories.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _lockedCategories.clear()),
+                        child: Text(
+                          'Clear all',
+                          style: AppTypography.labelMedium.copyWith(
+                            color: AppColors.accent,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
                       ),
-                    );
-                  }),
+                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      // Category options with counts (multi-select FilterChip)
+                      ...sortedCategories.map((entry) {
+                        final category = entry.key;
+                        final count = entry.value;
+                        final isSelected = _lockedCategories.contains(category);
+                        
+                        return FilterChip(
+                          label: Text('${category.label} ($count)'),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            setState(() {
+                              if (selected) {
+                                _lockedCategories.add(category);
+                              } else {
+                                _lockedCategories.remove(category);
+                              }
+                            });
+                          },
+                          selectedColor: AppColors.accent,
+                          backgroundColor: AppColors.surfaceLight,
+                          checkmarkColor: Colors.white,
+                          labelStyle: AppTypography.labelMedium.copyWith(
+                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -802,7 +828,9 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
             weight: profile?.weight,
             gender: profile?.gender?.label,
             timeOfDay: _selectedTime.label,
-            lockedCategory: _lockedCategory?.label,
+            lockedCategories: _lockedCategories.isNotEmpty 
+                ? _lockedCategories.map((c) => c.label).toList() 
+                : null,
           );
 
           if (llmOutfits.isNotEmpty) {

@@ -40,7 +40,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     double? weight, // Weight in kg
     String? gender, // Add gender for better styling
     String? timeOfDay, // Add time of day for context
-    String? lockedCategory, // Category that must be included in all outfits
+    List<String>? lockedCategories, // Categories that must be included in all outfits (multi-select)
   }) async {
     if (!ApiConfig.isConfigured) {
       throw Exception('Gemini API key not configured');
@@ -75,7 +75,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
         weight,
         gender,
         timeOfDay,
-        lockedCategory,
+        lockedCategories,
       );
     } else {
       response = await _callOpenAI(prompt);
@@ -197,7 +197,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     double? weight,
     String? gender,
     String? timeOfDay,
-    String? lockedCategory,
+    List<String>? lockedCategories,
   ) async {
     final requestBody = {
       'occasion': occasion,
@@ -207,12 +207,12 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
       if (weight != null) 'weight': weight,
       if (gender != null) 'gender': gender,
       if (timeOfDay != null) 'timeOfDay': timeOfDay,
-      if (lockedCategory != null) 'lockedCategory': lockedCategory,
+      if (lockedCategories != null && lockedCategories.isNotEmpty) 'lockedCategories': lockedCategories,
     };
 
     print('LLM: Calling backend proxy at ${ApiConfig.backendUrl}...');
-    if (lockedCategory != null) {
-      print('LLM: Locked category: $lockedCategory');
+    if (lockedCategories != null && lockedCategories.isNotEmpty) {
+      print('LLM: Locked categories: ${lockedCategories.join(', ')}');
     }
     if (height != null && weight != null) {
       print(
@@ -221,7 +221,7 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
     }
 
     final response = await http.post(
-      Uri.parse('${ApiConfig.backendUrl}/api/generate-outfit'),
+      Uri.parse('${ApiConfig.backendUrl}/api/outfits/generate'),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': ApiConfig.apiKey,
