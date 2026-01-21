@@ -132,7 +132,7 @@ const outfitSchema = Joi.object({
     generationParams: Joi.object({
         occasion: Joi.string().optional(),
         timeOfDay: Joi.string().optional(),
-        lockedCategory: Joi.string().optional().allow(null),
+        lockedCategories: Joi.array().items(Joi.string()).optional(), // Multi-select
         lockedItemId: Joi.string().optional().allow(null),
         userBmi: Joi.number().optional(),
         userHeight: Joi.number().optional(),
@@ -156,17 +156,18 @@ const generateOutfitSchema = Joi.object({
     wardrobe: Joi.array().items(Joi.object({
         id: Joi.string().required(),
         type: Joi.string().required(),
-        color: Joi.string().optional(),
-        material: Joi.string().optional(),
-        style: Joi.string().optional(),
-        fit: Joi.string().optional(),
-        notes: Joi.string().optional(),
+        color: Joi.string().optional().allow(''),
+        material: Joi.string().optional().allow(''),
+        style: Joi.string().optional().allow(''),
+        fit: Joi.string().optional().allow(''),
+        notes: Joi.string().optional().allow(''),
+        brand: Joi.string().optional().allow(''),
     })).min(3).required(),
     bmi: Joi.number().optional(),
     height: Joi.number().optional(),
     weight: Joi.number().optional(),
     gender: Joi.string().optional(),
-    lockedCategory: Joi.string().optional().allow(null),
+    lockedCategories: Joi.array().items(Joi.string()).optional(), // Multi-select categories
     lockedItemId: Joi.string().optional().allow(null),
 });
 
