@@ -282,10 +282,10 @@ Suggest 3 outfits. Use only the item IDs provided in the wardrobe list.
         print('LLM: Mapping item IDs: $itemIds');
         for (final itemId in itemIds) {
           try {
-            final index = int.parse(itemId.replaceAll('item_', ''));
+          final index = int.parse(itemId.replaceAll('item_', ''));
             print('LLM: Item ID $itemId -> index $index (wardrobe size: ${wardrobe.length})');
-            if (index < wardrobe.length) {
-              items.add(wardrobe[index]);
+          if (index < wardrobe.length) {
+            items.add(wardrobe[index]);
               print('LLM: Added item: ${wardrobe[index].category.label}');
             } else {
               print('LLM: Index $index out of bounds!');

@@ -112,7 +112,7 @@ app.post('/api/generate-outfit', aiLimiter, async (req, res) => {
 
         // Call new outfit generation logic
         const outfitRouteHandler = require('./routes/outfit');
-        
+
         // For now, maintain the old response format
         const systemPrompt = `You are a professional, inclusive fashion stylist designing outfits for a global and diverse audience. Create outfit recommendations using ONLY the provided wardrobe items and ONLY the provided item IDs.
 
@@ -252,7 +252,7 @@ const startServer = async () => {
         await connectDB();
 
         // Start Express server
-        app.listen(PORT, () => {
+app.listen(PORT, () => {
             console.log('');
             console.log('==========================================');
             console.log(`  OOTD Backend v2.0.0`);

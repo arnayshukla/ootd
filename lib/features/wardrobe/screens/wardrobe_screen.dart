@@ -205,6 +205,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: TourService.instance.addItemFabKey,
+        heroTag: 'wardrobe_add_item_fab',
         onPressed: _addNewItem,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Item'),
