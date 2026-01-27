@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
 import '../../../services/tour_service.dart';
+import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
 import 'wardrobe_screen.dart';
@@ -32,16 +33,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _checkAndShowTour();
   }
   
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Store context for tour service to use
+    TourService.instance.setHomeContext(context);
+  }
+  
   void _setupTourCallbacks() {
+    // Navigation callbacks
     TourService.instance.onNavigateToOutfits = () {
-      setState(() => _currentIndex = 1);
+      if (mounted) {
+        setState(() => _currentIndex = 1);
+      }
     };
-    TourService.instance.onNavigateToLaundry = () {
-      setState(() => _currentIndex = 2);
+    
+    // Add item callback - triggers add items screen
+    TourService.instance.onAddItemTapped = () {
+      _navigateToAddItems();
     };
-    TourService.instance.onNavigateToWardrobe = () {
-      setState(() => _currentIndex = 0);
+    
+    // Generate outfit callback - triggers generate sheet on outfit screen
+    TourService.instance.onGenerateOutfitTapped = () {
+      // The OutfitScreen handles this via its own callback
     };
+  }
+  
+  void _navigateToAddItems() {
+    // Navigate to add items screen
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const WardrobeSetupScreen(),
+      ),
+    ).then((_) {
+      if (!mounted) return;
+      // Refresh the wardrobe screen
+      setState(() {});
+      // When returning, check if items were added and advance tour
+      final itemCount = DatabaseService.getClothingItemsCount();
+      if (itemCount > 0 && TourService.instance.currentPhase == TourPhase.addItems) {
+        // Pass the current mounted context
+        TourService.instance.onItemsAdded(context);
+      }
+    });
   }
   
   void _checkAndShowTour() {
@@ -52,6 +86,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         // Small delay to ensure the screen is fully rendered
         Future.delayed(const Duration(milliseconds: 500), () {
           if (mounted) {
+            TourService.instance.setHomeContext(context);
             TourService.instance.startTour(context);
           }
         });
@@ -132,29 +167,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
-          items: [
+          items: const [
             BottomNavigationBarItem(
-              icon: Icon(
-                Icons.checkroom_outlined,
-                key: TourService.instance.wardrobeTabKey,
-              ),
-              activeIcon: const Icon(Icons.checkroom),
+              icon: Icon(Icons.checkroom_outlined),
+              activeIcon: Icon(Icons.checkroom),
               label: 'Wardrobe',
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                Icons.auto_awesome_outlined,
-                key: TourService.instance.outfitTabKey,
-              ),
-              activeIcon: const Icon(Icons.auto_awesome),
+              icon: Icon(Icons.auto_awesome_outlined),
+              activeIcon: Icon(Icons.auto_awesome),
               label: 'Outfits',
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                Icons.local_laundry_service_outlined,
-                key: TourService.instance.laundryTabKey,
-              ),
-              activeIcon: const Icon(Icons.local_laundry_service),
+              icon: Icon(Icons.local_laundry_service_outlined),
+              activeIcon: Icon(Icons.local_laundry_service),
               label: 'Laundry',
             ),
           ],

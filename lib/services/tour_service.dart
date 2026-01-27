@@ -3,6 +3,16 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../core/theme/app_theme.dart';
 
+/// Tour phases representing the guided experience
+enum TourPhase {
+  notStarted,
+  addItems,           // Phase 1: Guide user to add items
+  showOutfitsTab,     // Phase 2a: Highlight Outfits tab
+  generateOutfit,     // Phase 2b: Guide user to generate outfit
+  featureOverview,    // Phase 3: Quick overview of remaining features
+  complete,
+}
+
 /// Service for managing the interactive app tour
 class TourService {
   static final TourService instance = TourService._();
@@ -10,55 +20,449 @@ class TourService {
 
   // Hive box for persisting tour state
   static const String _boxName = 'tour_settings';
-  static const String _completedKey = 'tour_completed';
+  static const String _phaseKey = 'tour_phase';
   
   Box? _box;
   TutorialCoachMark? _tutorialCoachMark;
   
-  // GlobalKeys for target widgets - these will be assigned by the widgets
+  // Store the home screen context for consistent use
+  BuildContext? _homeContext;
+  
+  // GlobalKeys for target widgets
   final GlobalKey addItemFabKey = GlobalKey();
-  final GlobalKey wardrobeTabKey = GlobalKey();
-  final GlobalKey outfitTabKey = GlobalKey();
-  final GlobalKey laundryTabKey = GlobalKey();
   final GlobalKey newOutfitFabKey = GlobalKey();
-  final GlobalKey recoveryEmailKey = GlobalKey();
   final GlobalKey settingsButtonKey = GlobalKey();
   
-  // Callbacks for navigation during tour
+  // Callbacks for actions during tour
+  VoidCallback? onAddItemTapped;
   VoidCallback? onNavigateToOutfits;
-  VoidCallback? onNavigateToLaundry;
-  VoidCallback? onNavigateToSettings;
-  VoidCallback? onNavigateToWardrobe;
+  VoidCallback? onGenerateOutfitTapped;
 
   /// Initialize the tour service
   Future<void> init() async {
     _box = await Hive.openBox(_boxName);
   }
 
-  /// Check if the tour has been completed
-  bool get hasCompletedTour {
-    return _box?.get(_completedKey, defaultValue: false) ?? false;
+  /// Get current tour phase
+  TourPhase get currentPhase {
+    final index = _box?.get(_phaseKey, defaultValue: TourPhase.notStarted.index) ?? TourPhase.notStarted.index;
+    if (index >= TourPhase.values.length) return TourPhase.notStarted;
+    return TourPhase.values[index];
   }
 
-  /// Check if the tour should be shown
-  bool get shouldShowTour => !hasCompletedTour;
+  /// Set tour phase
+  Future<void> setPhase(TourPhase phase) async {
+    await _box?.put(_phaseKey, phase.index);
+    debugPrint('Tour: Phase set to ${phase.name}');
+  }
 
-  /// Mark the tour as completed
+  /// Check if tour is complete
+  bool get hasCompletedTour => currentPhase == TourPhase.complete;
+
+  /// Check if tour should be shown
+  bool get shouldShowTour => currentPhase != TourPhase.complete;
+
+  /// Mark tour as complete
   Future<void> markTourComplete() async {
-    await _box?.put(_completedKey, true);
+    await setPhase(TourPhase.complete);
   }
 
-  /// Reset the tour (for replay from settings)
+  /// Reset tour for replay
   Future<void> resetTour() async {
-    await _box?.put(_completedKey, false);
+    await setPhase(TourPhase.notStarted);
   }
 
-  /// Start the interactive tour
+  /// Set the home context for tour use
+  void setHomeContext(BuildContext context) {
+    _homeContext = context;
+  }
+
+  /// Finish any existing tour before starting a new one
+  void _finishCurrentTour() {
+    try {
+      _tutorialCoachMark?.finish();
+    } catch (e) {
+      debugPrint('Tour: Error finishing current tour: $e');
+    }
+    _tutorialCoachMark = null;
+  }
+
+  /// Start or continue the tour based on current phase
   void startTour(BuildContext context, {bool isReplay = false}) {
-    final targets = _buildTargets(context);
+    _homeContext = context;
+    _finishCurrentTour();
+    
+    if (isReplay) {
+      // Reset to beginning for replay
+      setPhase(TourPhase.addItems);
+    }
+    
+    final phase = isReplay ? TourPhase.addItems : currentPhase;
+    
+    switch (phase) {
+      case TourPhase.notStarted:
+      case TourPhase.addItems:
+        _showAddItemsPhase(context);
+        break;
+      case TourPhase.showOutfitsTab:
+        _showOutfitsTabPhase(context);
+        break;
+      case TourPhase.generateOutfit:
+        _showGenerateOutfitPhase(context);
+        break;
+      case TourPhase.featureOverview:
+        _showFeatureOverviewPhase(context);
+        break;
+      case TourPhase.complete:
+        // Tour already complete
+        break;
+    }
+  }
+
+  /// Phase 1: Add Items - Guide user to add their first item
+  void _showAddItemsPhase(BuildContext context) {
+    _finishCurrentTour();
+    setPhase(TourPhase.addItems);
+    
+    final targets = <TargetFocus>[];
+    
+    if (addItemFabKey.currentContext != null) {
+      targets.add(
+        TargetFocus(
+          identify: 'add_item_fab',
+          keyTarget: addItemFabKey,
+          alignSkip: Alignment.topRight,
+          enableOverlayTab: true,
+          contents: [
+            TargetContent(
+              align: ContentAlign.top,
+              builder: (context, controller) => _buildTooltipContent(
+                icon: Icons.add_photo_alternate,
+                title: "Let's Add Your First Item!",
+                body: "Tap here to add clothing items. You can take a full-body photo and our AI will detect each piece automatically!",
+                buttonText: "Let's Go!",
+                onAction: () {
+                  controller.next();
+                  // Trigger the actual add item action
+                  Future.delayed(const Duration(milliseconds: 300), () {
+                    onAddItemTapped?.call();
+                  });
+                },
+                showSkip: true,
+                onSkip: () {
+                  _tutorialCoachMark?.finish();
+                  markTourComplete();
+                },
+              ),
+            ),
+          ],
+          shape: ShapeLightFocus.RRect,
+          radius: 16,
+        ),
+      );
+    }
     
     if (targets.isEmpty) {
-      debugPrint('Tour: No valid targets found');
+      debugPrint('Tour: No targets for addItems phase');
+      return;
+    }
+
+    _tutorialCoachMark = TutorialCoachMark(
+      targets: targets,
+      colorShadow: Colors.black,
+      opacityShadow: 0.85,
+      paddingFocus: 10,
+      hideSkip: true, // We have custom skip
+      onFinish: () {
+        debugPrint('Tour: Phase 1 finished');
+      },
+      onClickTarget: (target) {
+        debugPrint('Tour: Clicked target ${target.identify}');
+        // When user taps the highlighted FAB directly, trigger the same action
+        if (target.identify == 'add_item_fab') {
+          Future.delayed(const Duration(milliseconds: 300), () {
+            onAddItemTapped?.call();
+          });
+        }
+      },
+      onClickOverlay: (target) {
+        debugPrint('Tour: Clicked overlay for ${target.identify}');
+        // Same behavior when tapping overlay
+        if (target.identify == 'add_item_fab') {
+          Future.delayed(const Duration(milliseconds: 300), () {
+            onAddItemTapped?.call();
+          });
+        }
+      },
+    );
+
+    _tutorialCoachMark!.show(context: context);
+  }
+
+  /// Phase 2a: Show Outfits Tab - Highlight the outfits tab after items added
+  void _showOutfitsTabPhase(BuildContext context) {
+    _finishCurrentTour();
+    setPhase(TourPhase.showOutfitsTab);
+    
+    final screenSize = MediaQuery.of(context).size;
+    
+    // Calculate position for the Outfits tab (middle tab in bottom nav)
+    // Bottom nav is typically 80px high, tabs are evenly distributed
+    final tabWidth = screenSize.width / 3;
+    final tabX = tabWidth; // Second tab starts at 1/3 of screen width
+    final tabY = screenSize.height - 80; // 80px from bottom
+    
+    final targets = <TargetFocus>[
+      TargetFocus(
+        identify: 'outfits_tab',
+        targetPosition: TargetPosition(
+          Size(tabWidth, 80),
+          Offset(tabX, tabY),
+        ),
+        alignSkip: Alignment.topRight,
+        enableOverlayTab: true,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (ctx, controller) => _buildTooltipContent(
+              icon: Icons.auto_awesome,
+              title: "Great! Now Let's Create an Outfit",
+              body: "Tap the Outfits tab to see AI-powered outfit suggestions based on your wardrobe!",
+              buttonText: "Go to Outfits",
+              onAction: () {
+                controller.next();
+                // Navigate to outfits tab
+                onNavigateToOutfits?.call();
+                // Set phase and show next step after navigation
+                Future.delayed(const Duration(milliseconds: 500), () {
+                  if (_homeContext != null) {
+                    _showGenerateOutfitPhase(_homeContext!);
+                  }
+                });
+              },
+              showSkip: true,
+              onSkip: () {
+                _tutorialCoachMark?.finish();
+                markTourComplete();
+              },
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.RRect,
+        radius: 8,
+      ),
+    ];
+
+    _tutorialCoachMark = TutorialCoachMark(
+      targets: targets,
+      colorShadow: Colors.black,
+      opacityShadow: 0.85,
+      paddingFocus: 10,
+      hideSkip: true,
+      onFinish: () {
+        debugPrint('Tour: Phase 2a finished');
+      },
+      onClickTarget: (target) {
+        debugPrint('Tour: Clicked target ${target.identify}');
+        if (target.identify == 'outfits_tab') {
+          // Navigate to outfits tab
+          onNavigateToOutfits?.call();
+          // Show next step after navigation
+          Future.delayed(const Duration(milliseconds: 500), () {
+            if (_homeContext != null) {
+              _showGenerateOutfitPhase(_homeContext!);
+            }
+          });
+        }
+      },
+      onClickOverlay: (target) {
+        debugPrint('Tour: Clicked overlay for ${target.identify}');
+        if (target.identify == 'outfits_tab') {
+          onNavigateToOutfits?.call();
+          Future.delayed(const Duration(milliseconds: 500), () {
+            if (_homeContext != null) {
+              _showGenerateOutfitPhase(_homeContext!);
+            }
+          });
+        }
+      },
+    );
+
+    _tutorialCoachMark!.show(context: context);
+  }
+
+  /// Phase 2b: Generate Outfit - Guide to tap New Outfit button
+  void _showGenerateOutfitPhase(BuildContext context) {
+    _finishCurrentTour();
+    setPhase(TourPhase.generateOutfit);
+    
+    // Wait for the outfit screen to be fully rendered
+    Future.delayed(const Duration(milliseconds: 300), () {
+      final targets = <TargetFocus>[];
+      
+      if (newOutfitFabKey.currentContext != null) {
+        targets.add(
+          TargetFocus(
+            identify: 'new_outfit_fab',
+            keyTarget: newOutfitFabKey,
+            alignSkip: Alignment.topRight,
+            enableOverlayTab: true,
+            contents: [
+              TargetContent(
+                align: ContentAlign.top,
+                builder: (ctx, controller) => _buildTooltipContent(
+                  icon: Icons.style,
+                  title: "Generate Your First Outfit!",
+                  body: "Tap here to generate AI outfit suggestions. You can also lock specific categories like 'Must include a Kurta'!",
+                  buttonText: "Create Outfit",
+                  onAction: () {
+                    controller.next();
+                    Future.delayed(const Duration(milliseconds: 300), () {
+                      onGenerateOutfitTapped?.call();
+                    });
+                  },
+                  showSkip: true,
+                  onSkip: () {
+                    _tutorialCoachMark?.finish();
+                    markTourComplete();
+                  },
+                ),
+              ),
+            ],
+            shape: ShapeLightFocus.RRect,
+            radius: 16,
+          ),
+        );
+      }
+      
+      if (targets.isEmpty) {
+        debugPrint('Tour: No targets for generateOutfit phase');
+        // Skip to feature overview if FAB not found
+        if (_homeContext != null) {
+          _showFeatureOverviewPhase(_homeContext!);
+        }
+        return;
+      }
+
+      _tutorialCoachMark = TutorialCoachMark(
+        targets: targets,
+        colorShadow: Colors.black,
+        opacityShadow: 0.85,
+        paddingFocus: 10,
+        hideSkip: true,
+        onFinish: () {
+          debugPrint('Tour: Phase 2b finished');
+        },
+        onClickTarget: (target) {
+          debugPrint('Tour: Clicked target ${target.identify}');
+          if (target.identify == 'new_outfit_fab') {
+            Future.delayed(const Duration(milliseconds: 300), () {
+              onGenerateOutfitTapped?.call();
+            });
+          }
+        },
+        onClickOverlay: (target) {
+          debugPrint('Tour: Clicked overlay for ${target.identify}');
+          if (target.identify == 'new_outfit_fab') {
+            Future.delayed(const Duration(milliseconds: 300), () {
+              onGenerateOutfitTapped?.call();
+            });
+          }
+        },
+      );
+
+      _tutorialCoachMark!.show(context: context);
+    });
+  }
+
+  /// Phase 3: Feature Overview - Quick static overview
+  void _showFeatureOverviewPhase(BuildContext context) {
+    _finishCurrentTour();
+    setPhase(TourPhase.featureOverview);
+    
+    // Ensure we have a valid context
+    final ctx = _homeContext ?? context;
+    
+    // Check if context is still valid
+    if (ctx is! Element || !ctx.mounted) {
+      debugPrint('Tour: Invalid context for feature overview, completing tour');
+      markTourComplete();
+      return;
+    }
+    
+    Size screenSize;
+    try {
+      screenSize = MediaQuery.of(ctx).size;
+    } catch (e) {
+      debugPrint('Tour: Could not get screen size, completing tour');
+      markTourComplete();
+      return;
+    }
+    
+    final targets = <TargetFocus>[];
+    
+    // Highlight bottom navigation area - Laundry tab (third tab)
+    final tabWidth = screenSize.width / 3;
+    final tabX = tabWidth * 2; // Third tab starts at 2/3 of screen width
+    final tabY = screenSize.height - 80;
+    
+    targets.add(
+      TargetFocus(
+        identify: 'laundry_tab_overview',
+        targetPosition: TargetPosition(
+          Size(tabWidth, 80),
+          Offset(tabX, tabY),
+        ),
+        alignSkip: Alignment.topRight,
+        enableOverlayTab: true,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (c, controller) => _buildTooltipContent(
+              icon: Icons.local_laundry_service,
+              title: "Track Your Laundry",
+              body: "Items automatically move to the Laundry tab after wearing. Mark them as washed to return them to your wardrobe!",
+              buttonText: "Next",
+              onAction: () => controller.next(),
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.RRect,
+        radius: 8,
+      ),
+    );
+    
+    // Settings button
+    if (settingsButtonKey.currentContext != null) {
+      targets.add(
+        TargetFocus(
+          identify: 'settings_overview',
+          keyTarget: settingsButtonKey,
+          alignSkip: Alignment.topLeft,
+          enableOverlayTab: true,
+          contents: [
+            TargetContent(
+              align: ContentAlign.bottom,
+              builder: (c, controller) => _buildTooltipContent(
+                icon: Icons.backup,
+                title: "Backup & Sync",
+                body: "Set up a recovery email in Settings to backup your wardrobe to the cloud and restore it on any device!",
+                buttonText: "Got It!",
+                onAction: () {
+                  controller.next();
+                },
+                isLast: true,
+              ),
+            ),
+          ],
+          shape: ShapeLightFocus.Circle,
+        ),
+      );
+    }
+    
+    if (targets.isEmpty) {
+      debugPrint('Tour: No targets for featureOverview phase');
+      markTourComplete();
       return;
     }
 
@@ -70,46 +474,51 @@ class TourService {
       hideSkip: false,
       skipWidget: _buildSkipButton(),
       onFinish: () {
-        debugPrint('Tour: Finished');
-        if (!isReplay) {
-          markTourComplete();
-        }
+        debugPrint('Tour: Phase 3 finished - Tour complete!');
+        markTourComplete();
       },
       onSkip: () {
         debugPrint('Tour: Skipped');
-        if (!isReplay) {
-          markTourComplete();
-        }
+        markTourComplete();
         return true;
-      },
-      onClickTarget: (target) {
-        debugPrint('Tour: Clicked target ${target.identify}');
-        _handleTargetClick(target.identify);
       },
     );
 
-    _tutorialCoachMark!.show(context: context);
+    _tutorialCoachMark!.show(context: ctx);
   }
 
-  /// Handle navigation when a target is clicked
-  void _handleTargetClick(dynamic identify) {
-    switch (identify) {
-      case 'outfit_tab':
-        onNavigateToOutfits?.call();
-        break;
-      case 'laundry_tab':
-        onNavigateToLaundry?.call();
-        break;
-      case 'settings_button':
-        onNavigateToSettings?.call();
-        break;
-      case 'wardrobe_tab':
-        onNavigateToWardrobe?.call();
-        break;
+  /// Called when user completes adding items - returns to HomeScreen
+  void onItemsAdded(BuildContext context) {
+    if (currentPhase == TourPhase.addItems) {
+      debugPrint('Tour: Items added, showing outfits tab highlight');
+      // Store the context and show the outfits tab phase
+      _homeContext = context;
+      // Small delay to let the screen settle
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (_homeContext != null) {
+          _showOutfitsTabPhase(_homeContext!);
+        }
+      });
     }
   }
 
-  /// Build the skip button widget
+  /// Called when user generates an outfit
+  void onOutfitGenerated(BuildContext context) {
+    if (currentPhase == TourPhase.generateOutfit) {
+      debugPrint('Tour: Outfit generated, advancing to featureOverview phase');
+      // Use the stored home context, not the bottom sheet context
+      Future.delayed(const Duration(milliseconds: 800), () {
+        if (_homeContext != null) {
+          _showFeatureOverviewPhase(_homeContext!);
+        } else {
+          debugPrint('Tour: No home context available, completing tour');
+          markTourComplete();
+        }
+      });
+    }
+  }
+
+  /// Build skip button
   Widget _buildSkipButton() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -127,184 +536,16 @@ class TourService {
     );
   }
 
-  /// Build all tour targets
-  List<TargetFocus> _buildTargets(BuildContext context) {
-    final targets = <TargetFocus>[];
-
-    // Target 1: Add Item FAB (Wardrobe screen)
-    if (addItemFabKey.currentContext != null) {
-      targets.add(
-        TargetFocus(
-          identify: 'add_item_fab',
-          keyTarget: addItemFabKey,
-          alignSkip: Alignment.topRight,
-          enableOverlayTab: true,
-          contents: [
-            TargetContent(
-              align: ContentAlign.top,
-              builder: (context, controller) => _buildTooltipContent(
-                icon: Icons.add_photo_alternate,
-                title: 'Add Your Wardrobe',
-                body: 'Tap here to add clothing items. Take a full-body photo and our AI will detect each piece automatically!',
-                stepNumber: 1,
-                totalSteps: 6,
-                onNext: () => controller.next(),
-              ),
-            ),
-          ],
-          shape: ShapeLightFocus.RRect,
-          radius: 16,
-        ),
-      );
-    }
-
-    // Target 2: Outfits Tab
-    if (outfitTabKey.currentContext != null) {
-      targets.add(
-        TargetFocus(
-          identify: 'outfit_tab',
-          keyTarget: outfitTabKey,
-          alignSkip: Alignment.topRight,
-          enableOverlayTab: true,
-          contents: [
-            TargetContent(
-              align: ContentAlign.top,
-              builder: (context, controller) => _buildTooltipContent(
-                icon: Icons.auto_awesome,
-                title: 'AI Outfit Generation',
-                body: 'Once you have items in your wardrobe, tap here to get AI-powered outfit suggestions based on occasion and time of day.',
-                stepNumber: 2,
-                totalSteps: 6,
-                onNext: () => controller.next(),
-              ),
-            ),
-          ],
-          shape: ShapeLightFocus.RRect,
-          radius: 8,
-        ),
-      );
-    }
-
-    // Target 3: New Outfit FAB
-    if (newOutfitFabKey.currentContext != null) {
-      targets.add(
-        TargetFocus(
-          identify: 'new_outfit_fab',
-          keyTarget: newOutfitFabKey,
-          alignSkip: Alignment.topRight,
-          enableOverlayTab: true,
-          contents: [
-            TargetContent(
-              align: ContentAlign.top,
-              builder: (context, controller) => _buildTooltipContent(
-                icon: Icons.style,
-                title: 'Generate Outfits',
-                body: 'Tap "New Outfit" to generate AI suggestions. You can lock specific categories like "Must include a Kurta" for personalized results!',
-                stepNumber: 3,
-                totalSteps: 6,
-                onNext: () => controller.next(),
-              ),
-            ),
-          ],
-          shape: ShapeLightFocus.RRect,
-          radius: 16,
-        ),
-      );
-    }
-
-    // Target 4: Laundry Tab
-    if (laundryTabKey.currentContext != null) {
-      targets.add(
-        TargetFocus(
-          identify: 'laundry_tab',
-          keyTarget: laundryTabKey,
-          alignSkip: Alignment.topRight,
-          enableOverlayTab: true,
-          contents: [
-            TargetContent(
-              align: ContentAlign.top,
-              builder: (context, controller) => _buildTooltipContent(
-                icon: Icons.local_laundry_service,
-                title: 'Track Laundry',
-                body: 'Items automatically move here after being worn. Mark them as washed to return them to your available wardrobe.',
-                stepNumber: 4,
-                totalSteps: 6,
-                onNext: () => controller.next(),
-              ),
-            ),
-          ],
-          shape: ShapeLightFocus.RRect,
-          radius: 8,
-        ),
-      );
-    }
-
-    // Target 5: Settings Button
-    if (settingsButtonKey.currentContext != null) {
-      targets.add(
-        TargetFocus(
-          identify: 'settings_button',
-          keyTarget: settingsButtonKey,
-          alignSkip: Alignment.topLeft,
-          enableOverlayTab: true,
-          contents: [
-            TargetContent(
-              align: ContentAlign.bottom,
-              builder: (context, controller) => _buildTooltipContent(
-                icon: Icons.settings,
-                title: 'Settings & Recovery',
-                body: 'Access your profile, sync settings, and set up a recovery email to backup your wardrobe across devices.',
-                stepNumber: 5,
-                totalSteps: 6,
-                onNext: () => controller.next(),
-              ),
-            ),
-          ],
-          shape: ShapeLightFocus.Circle,
-        ),
-      );
-    }
-
-    // Target 6: Recovery Email (if visible)
-    if (recoveryEmailKey.currentContext != null) {
-      targets.add(
-        TargetFocus(
-          identify: 'recovery_email',
-          keyTarget: recoveryEmailKey,
-          alignSkip: Alignment.topRight,
-          enableOverlayTab: true,
-          contents: [
-            TargetContent(
-              align: ContentAlign.bottom,
-              builder: (context, controller) => _buildTooltipContent(
-                icon: Icons.backup,
-                title: 'Backup Your Wardrobe',
-                body: 'Add a recovery email to sync your wardrobe to the cloud. You can restore your data on any device!',
-                stepNumber: 6,
-                totalSteps: 6,
-                onNext: () => controller.next(),
-                isLast: true,
-              ),
-            ),
-          ],
-          shape: ShapeLightFocus.RRect,
-          radius: 12,
-        ),
-      );
-    }
-
-    return targets;
-  }
-
-  /// Build the styled tooltip content
+  /// Build tooltip content
   Widget _buildTooltipContent({
     required IconData icon,
     required String title,
     required String body,
-    required int stepNumber,
-    required int totalSteps,
-    required VoidCallback onNext,
+    required String buttonText,
+    required VoidCallback onAction,
     bool isLast = false,
+    bool showSkip = false,
+    VoidCallback? onSkip,
   }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -325,7 +566,7 @@ class TourService {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with icon and step indicator
+          // Header with icon
           Row(
             children: [
               Container(
@@ -346,20 +587,6 @@ class TourService {
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.accent.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '$stepNumber/$totalSteps',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -374,41 +601,36 @@ class TourService {
           ),
           const SizedBox(height: 20),
           
-          // Progress dots and next button
+          // Action buttons
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Progress dots
-              Row(
-                children: List.generate(totalSteps, (index) {
-                  final isActive = index < stepNumber;
-                  final isCurrent = index == stepNumber - 1;
-                  return Container(
-                    width: isCurrent ? 20 : 8,
-                    height: 8,
-                    margin: const EdgeInsets.only(right: 6),
-                    decoration: BoxDecoration(
-                      color: isActive ? AppColors.accent : AppColors.surfaceBorder,
-                      borderRadius: BorderRadius.circular(4),
+              if (showSkip && onSkip != null)
+                GestureDetector(
+                  onTap: onSkip,
+                  child: Text(
+                    'Skip Tour',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: AppColors.textSecondary,
                     ),
-                  );
-                }),
-              ),
-              const Spacer(),
+                  ),
+                )
+              else
+                const SizedBox(),
               
-              // Next/Done button
               GestureDetector(
-                onTap: onNext,
+                onTap: onAction,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   decoration: BoxDecoration(
                     color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(24),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        isLast ? 'Done' : 'Next',
+                        buttonText,
                         style: AppTypography.labelLarge.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
@@ -434,5 +656,6 @@ class TourService {
   /// Dispose resources
   void dispose() {
     _tutorialCoachMark?.finish();
+    _homeContext = null;
   }
 }

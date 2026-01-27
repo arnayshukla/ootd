@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_theme.dart';
-import 'app_tour_screen.dart';
 import 'profile_setup_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -121,40 +120,23 @@ class WelcomeScreen extends StatelessWidget {
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: () async {
-                        // Show app tour first
-                        final shouldContinue = await Navigator.of(context)
-                            .push<bool>(
-                              MaterialPageRoute(
-                                builder: (context) => const AppTourScreen(),
-                              ),
-                            );
-
-                        // After tour completes, go to profile setup
-                        if (shouldContinue == true && context.mounted) {
+                      onPressed: () {
+                        // Go directly to profile setup - interactive tour starts on HomeScreen
                           Navigator.of(context).pushReplacement(
                             PageRouteBuilder(
                               pageBuilder:
                                   (context, animation, secondaryAnimation) =>
                                       const ProfileSetupScreen(),
                               transitionsBuilder:
-                                  (
-                                    context,
-                                    animation,
-                                    secondaryAnimation,
-                                    child,
-                                  ) {
+                                (context, animation, secondaryAnimation, child) {
                                     return FadeTransition(
                                       opacity: animation,
                                       child: child,
                                     );
                                   },
-                              transitionDuration: const Duration(
-                                milliseconds: 400,
-                              ),
+                            transitionDuration: const Duration(milliseconds: 400),
                             ),
                           );
-                        }
                       },
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
