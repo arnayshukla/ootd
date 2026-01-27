@@ -98,7 +98,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Notifications',
             subtitle: 'Reminders and alerts',
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
+              context.showSnackBarNow(
                 const SnackBar(content: Text('Notifications coming soon!')),
               );
             },
@@ -110,7 +110,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: 'Dark mode (default)',
             trailing: const Text('Dark'),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
+              context.showSnackBarNow(
                 const SnackBar(
                   content: Text('Theme customization coming soon!'),
                 ),
@@ -137,7 +137,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               });
             },
           ),
-          
+
           _buildSettingTile(
             icon: Icons.slideshow_outlined,
             title: 'View Intro Slides',
@@ -168,7 +168,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Export Data',
             subtitle: 'Backup your wardrobe',
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
+              context.showSnackBarNow(
                 const SnackBar(content: Text('Export feature coming soon!')),
               );
             },
@@ -183,7 +183,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildSettingTile(
             icon: Icons.security,
             title: 'Privacy Policy',
-            subtitle: _cloudSyncEnabled 
+            subtitle: _cloudSyncEnabled
                 ? 'Data synced to secure cloud'
                 : 'All data stays on your device',
             onTap: () => _showPrivacyInfo(),
@@ -234,7 +234,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         color: AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: _cloudSyncEnabled 
+          color: _cloudSyncEnabled
               ? AppColors.accent.withValues(alpha: 0.3)
               : AppColors.surfaceBorder,
         ),
@@ -247,24 +247,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             contentPadding: EdgeInsets.zero,
             title: Text('Enable Cloud Sync', style: AppTypography.titleMedium),
             subtitle: Text(
-              isConfigured 
+              isConfigured
                   ? 'Sync wardrobe and outfits to cloud'
                   : 'Cloud sync not configured',
               style: AppTypography.bodySmall,
             ),
             value: _cloudSyncEnabled,
-            onChanged: isConfigured ? (value) async {
-              setState(() => _cloudSyncEnabled = value);
-              await SyncService.setCloudSyncEnabled(value);
-              if (value && mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Cloud sync enabled! Syncing data...'),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
-              }
-            } : null,
+            onChanged: isConfigured
+                ? (value) async {
+                    setState(() => _cloudSyncEnabled = value);
+                    await SyncService.setCloudSyncEnabled(value);
+                    if (value && mounted) {
+                      context.showSnackBarNow(
+                        const SnackBar(
+                          content: Text('Cloud sync enabled! Syncing data...'),
+                          backgroundColor: AppColors.success,
+                        ),
+                      );
+                    }
+                  }
+                : null,
             activeColor: AppColors.accent,
           ),
 
@@ -313,10 +315,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       email.isEmpty ? null : email,
                     );
                     if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      context.showSnackBarNow(
                         SnackBar(
                           content: Text(
-                            email.isEmpty 
+                            email.isEmpty
                                 ? 'Recovery email removed'
                                 : 'Recovery email saved',
                           ),
@@ -339,11 +341,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Icon(
-                    Icons.check_circle,
-                    size: 16,
-                    color: AppColors.success,
-                  ),
+                  Icon(Icons.check_circle, size: 16, color: AppColors.success),
                   const SizedBox(width: 8),
                   Text(
                     'Last synced: ${_formatDate(lastSync)}',
@@ -363,7 +361,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: OutlinedButton.icon(
                 onPressed: () {
                   SyncService.syncAll();
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  context.showSnackBarNow(
                     const SnackBar(
                       content: Text('Syncing data in background...'),
                     ),
@@ -467,7 +465,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Text('Saved Outfits: $outfitCount', style: AppTypography.bodyLarge),
             const SizedBox(height: 16),
             Text(
-              _cloudSyncEnabled 
+              _cloudSyncEnabled
                   ? 'Data is stored locally and synced to cloud.'
                   : 'All data is stored locally on your device.',
               style: AppTypography.bodySmall,
@@ -493,15 +491,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         content: Text(
           _cloudSyncEnabled
               ? '✅ Data synced to secure servers\n'
-                '✅ End-to-end encrypted\n'
-                '✅ You control what gets synced\n'
-                '✅ Delete anytime from cloud\n\n'
-                'Cloud sync is optional. Disable it in settings to keep all data local.'
+                    '✅ End-to-end encrypted\n'
+                    '✅ You control what gets synced\n'
+                    '✅ Delete anytime from cloud\n\n'
+                    'Cloud sync is optional. Disable it in settings to keep all data local.'
               : '✅ All data stays on your device\n'
-                '✅ Image processing is done locally\n'
-                '✅ No data collection or tracking\n'
-                '✅ Optional AI features (requires internet)\n\n'
-                'Your wardrobe is 100% private.',
+                    '✅ Image processing is done locally\n'
+                    '✅ No data collection or tracking\n'
+                    '✅ Optional AI features (requires internet)\n\n'
+                    'Your wardrobe is 100% private.',
         ),
         actions: [
           TextButton(
@@ -555,36 +553,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: _isRecovering ? null : () async {
-                final email = recoveryEmailController.text.trim();
-                if (email.isEmpty) return;
+              onPressed: _isRecovering
+                  ? null
+                  : () async {
+                      final email = recoveryEmailController.text.trim();
+                      if (email.isEmpty) return;
 
-                setDialogState(() => _isRecovering = true);
-                setState(() => _isRecovering = true);
+                      setDialogState(() => _isRecovering = true);
+                      setState(() => _isRecovering = true);
 
-                final deviceId = await SyncService.recoverByEmail(email);
+                      final deviceId = await SyncService.recoverByEmail(email);
 
-                setDialogState(() => _isRecovering = false);
-                setState(() => _isRecovering = false);
+                      setDialogState(() => _isRecovering = false);
+                      setState(() => _isRecovering = false);
 
-                if (deviceId != null) {
-                  // Found account
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    _showRecoveryConfirmation(deviceId);
-                  }
-                } else {
-                  // Not found
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('No account found with this email'),
-                        backgroundColor: AppColors.error,
-                      ),
-                    );
-                  }
-                }
-              },
+                      if (deviceId != null) {
+                        // Found account
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          _showRecoveryConfirmation(deviceId);
+                        }
+                      } else {
+                        // Not found
+                        if (context.mounted) {
+                          context.showSnackBarNow(
+                            const SnackBar(
+                              content: Text('No account found with this email'),
+                              backgroundColor: AppColors.error,
+                            ),
+                          );
+                        }
+                      }
+                    },
               child: const Text('Recover'),
             ),
           ],
@@ -603,7 +603,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('We found your account. Would you like to restore your data?'),
+            const Text(
+              'We found your account. Would you like to restore your data?',
+            ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
@@ -646,7 +648,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _performRestore(String deviceId) async {
     // Show progress dialog
     if (!mounted) return;
-    
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -666,16 +668,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
     );
-    
+
     // Perform restore
     final appDir = await getApplicationDocumentsDirectory();
     final imageDir = '${appDir.path}/wardrobe_images';
-    
+
     final result = await SyncService.restoreWithDeviceId(
       deviceId,
       imageDirectory: imageDir,
     );
-    
+
     // Close progress dialog and show result
     if (mounted) {
       Navigator.pop(context); // Close progress dialog
@@ -688,7 +690,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final itemsRestored = result['itemsRestored'] as int? ?? 0;
     final outfitsRestored = result['outfitsRestored'] as int? ?? 0;
     final imagesDownloaded = result['imagesDownloaded'] as int? ?? 0;
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -703,7 +705,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 8),
               _buildResultRow(Icons.style, '$outfitsRestored outfits restored'),
               const SizedBox(height: 8),
-              _buildResultRow(Icons.image, '$imagesDownloaded images downloaded'),
+              _buildResultRow(
+                Icons.image,
+                '$imagesDownloaded images downloaded',
+              ),
             ] else ...[
               const Text('Failed to restore your data. Please try again.'),
             ],
@@ -747,9 +752,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         content: Text(
           _cloudSyncEnabled
               ? 'This will permanently delete all your local data. '
-                'Your cloud backup will remain intact.'
+                    'Your cloud backup will remain intact.'
               : 'This will permanently delete all your clothing items and outfits. '
-                'This action cannot be undone.',
+                    'This action cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -764,7 +769,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Navigator.of(
                   context,
                 ).popUntil((route) => route.isFirst); // Return to root
-                ScaffoldMessenger.of(context).showSnackBar(
+                context.showSnackBarNow(
                   const SnackBar(
                     content: Text('All data cleared successfully'),
                     backgroundColor: AppColors.success,

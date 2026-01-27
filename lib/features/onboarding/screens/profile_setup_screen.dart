@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
-import 'wardrobe_setup_screen.dart';
+import '../../wardrobe/screens/home_screen.dart';
 
 class ProfileSetupScreen extends ConsumerStatefulWidget {
   const ProfileSetupScreen({super.key});
@@ -83,7 +83,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         age: int.parse(_ageController.text),
         height: heightInCm,
         weight: double.parse(_weightController.text),
-        onboardingComplete: false,
+        onboardingComplete:
+            true, // Mark complete - interactive tour on HomeScreen
         genderIndex: _selectedGender?.index,
         heightUnitIndex: _selectedHeightUnit.index,
       );
@@ -91,21 +92,23 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       await DatabaseService.saveUserProfile(profile);
 
       if (mounted) {
-        Navigator.of(context).pushReplacement(
+        // Go directly to HomeScreen - interactive tour will start there
+        Navigator.of(context).pushAndRemoveUntil(
           PageRouteBuilder(
             pageBuilder: (context, animation, secondaryAnimation) =>
-                const WardrobeSetupScreen(),
+                const HomeScreen(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   return FadeTransition(opacity: animation, child: child);
                 },
             transitionDuration: const Duration(milliseconds: 400),
           ),
+          (route) => false, // Remove all previous routes
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error saving profile: $e'),
             backgroundColor: AppColors.error,

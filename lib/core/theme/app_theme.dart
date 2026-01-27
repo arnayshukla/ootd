@@ -271,3 +271,13 @@ class AppTheme {
     );
   }
 }
+
+/// Extension to show SnackBars with deduplication
+/// Clears any existing SnackBars before showing the new one
+extension SnackBarHelper on BuildContext {
+  void showSnackBarNow(SnackBar snackBar) {
+    ScaffoldMessenger.of(this)
+      ..clearSnackBars()
+      ..showSnackBar(snackBar);
+  }
+}

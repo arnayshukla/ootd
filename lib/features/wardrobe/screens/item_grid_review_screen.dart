@@ -100,10 +100,13 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
   @override
   void initState() {
     super.initState();
-    _items = widget.detectedItems.map((i) => ReviewItem.fromSegmented(i)).toList();
+    _items = widget.detectedItems
+        .map((i) => ReviewItem.fromSegmented(i))
+        .toList();
   }
 
-  int get _selectedCount => _items.where((i) => i.isSelected && !i.isSaved).length;
+  int get _selectedCount =>
+      _items.where((i) => i.isSelected && !i.isSaved).length;
   int get _savedCount => _items.where((i) => i.isSaved).length;
   int get _totalUnsaved => _items.where((i) => !i.isSaved).length;
 
@@ -213,7 +216,8 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
       for (final reviewItem in selectedItems) {
         try {
           // Copy image to permanent storage
-          final fileName = '${DateTime.now().millisecondsSinceEpoch}_$savedCount.jpg';
+          final fileName =
+              '${DateTime.now().millisecondsSinceEpoch}_$savedCount.jpg';
           final savedPath = '${clothingDir.path}/$fileName';
           await File(reviewItem.imagePath).copy(savedPath);
 
@@ -231,8 +235,8 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
             customStyleName: reviewItem.customStyleName,
             patternIndex: reviewItem.pattern?.index,
             customPatternName: reviewItem.customPatternName,
-            seasonIndices: reviewItem.seasons.isNotEmpty 
-                ? reviewItem.seasons.map((s) => s.index).toList() 
+            seasonIndices: reviewItem.seasons.isNotEmpty
+                ? reviewItem.seasons.map((s) => s.index).toList()
                 : null,
             sizeIndex: reviewItem.size?.index,
             numericSizeIndex: reviewItem.numericSize?.index,
@@ -266,7 +270,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Added $savedCount item(s) to wardrobe'),
             backgroundColor: AppColors.success,
@@ -280,7 +284,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error saving items: $e'),
             backgroundColor: AppColors.error,
@@ -323,10 +327,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
               Navigator.pop(context);
               _completeReview();
             },
-            child: Text(
-              'Skip',
-              style: TextStyle(color: AppColors.warning),
-            ),
+            child: Text('Skip', style: TextStyle(color: AppColors.warning)),
           ),
         ],
       ),
@@ -353,17 +354,16 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
         actions: [
           if (!allSaved) ...[
             TextButton(
-              onPressed: _selectedCount == _totalUnsaved ? _deselectAll : _selectAll,
+              onPressed: _selectedCount == _totalUnsaved
+                  ? _deselectAll
+                  : _selectAll,
               child: Text(
                 _selectedCount == _totalUnsaved ? 'Deselect All' : 'Select All',
               ),
             ),
           ],
           if (allSaved)
-            TextButton(
-              onPressed: _completeReview,
-              child: const Text('Done'),
-            ),
+            TextButton(onPressed: _completeReview, child: const Text('Done')),
         ],
       ),
       body: Column(
@@ -375,11 +375,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
               color: AppColors.surface,
               child: Row(
                 children: [
-                  Icon(
-                    Icons.check_circle,
-                    color: AppColors.success,
-                    size: 20,
-                  ),
+                  Icon(Icons.check_circle, color: AppColors.success, size: 20),
                   const SizedBox(width: 8),
                   Text(
                     '$_savedCount of ${_items.length} items added',
@@ -423,9 +419,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
               ),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                border: Border(
-                  top: BorderSide(color: AppColors.surfaceBorder),
-                ),
+                border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
               ),
               child: SafeArea(
                 top: false,
@@ -464,9 +458,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                               ),
                             )
                           : const Icon(Icons.add),
-                      label: Text(
-                        _isSaving ? 'Adding...' : 'Add to Wardrobe',
-                      ),
+                      label: Text(_isSaving ? 'Adding...' : 'Add to Wardrobe'),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
@@ -497,8 +489,8 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
             color: isSaved
                 ? AppColors.success
                 : isSelected
-                    ? AppColors.accent
-                    : AppColors.surfaceBorder,
+                ? AppColors.accent
+                : AppColors.surfaceBorder,
             width: isSaved || isSelected ? 2 : 1,
           ),
         ),
@@ -508,10 +500,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
             fit: StackFit.expand,
             children: [
               // Image
-              Image.file(
-                File(item.imagePath),
-                fit: BoxFit.cover,
-              ),
+              Image.file(File(item.imagePath), fit: BoxFit.cover),
 
               // Gradient overlay at bottom
               Positioned(
@@ -658,10 +647,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                     decoration: BoxDecoration(
                       color: _hexToColor(item.dominantColor!),
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 2,
-                      ),
+                      border: Border.all(color: Colors.white, width: 2),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.3),
@@ -675,10 +661,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
           ),
         ),
       ),
-    ).animate().fadeIn(
-          duration: 300.ms,
-          delay: (index * 50).ms,
-        );
+    ).animate().fadeIn(duration: 300.ms, delay: (index * 50).ms);
   }
 
   Color _hexToColor(String hex) {

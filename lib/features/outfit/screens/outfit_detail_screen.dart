@@ -70,9 +70,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    _outfit.isFavorite
-                        ? Icons.favorite
-                        : Icons.favorite_border,
+                    _outfit.isFavorite ? Icons.favorite : Icons.favorite_border,
                     color: _outfit.isFavorite ? AppColors.error : Colors.white,
                     size: 20,
                   ),
@@ -110,9 +108,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                 onPressed: _deleteOutfit,
               ),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: _buildOutfitPreview(),
-            ),
+            flexibleSpace: FlexibleSpaceBar(background: _buildOutfitPreview()),
           ),
 
           // Content
@@ -127,7 +123,10 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                     children: [
                       _buildTag(_outfit.occasion.label, AppColors.accent),
                       const SizedBox(width: 8),
-                      _buildTag(_outfit.timeOfDay.label, AppColors.surfaceLight),
+                      _buildTag(
+                        _outfit.timeOfDay.label,
+                        AppColors.surfaceLight,
+                      ),
                       if (_outfit.aiGenerated == true) ...[
                         const SizedBox(width: 8),
                         _buildTag(
@@ -143,10 +142,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                   const SizedBox(height: 24),
 
                   // Items in this outfit
-                  Text(
-                    'Items in this outfit',
-                    style: AppTypography.labelLarge,
-                  ),
+                  Text('Items in this outfit', style: AppTypography.labelLarge),
                   const SizedBox(height: 12),
                   SizedBox(
                     height: 100,
@@ -157,51 +153,54 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                         final item = _items[index];
                         return GestureDetector(
                           onTap: () => _openItemDetail(item),
-                          child: Container(
-                            width: 80,
-                            margin: const EdgeInsets.only(right: 12),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.surfaceBorder),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(11),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Image.file(
-                                    File(item.imagePath),
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      color: AppColors.surface,
-                                      child:
-                                          const Icon(Icons.broken_image),
-                                    ),
+                          child:
+                              Container(
+                                width: 80,
+                                margin: const EdgeInsets.only(right: 12),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.surfaceBorder,
                                   ),
-                                  Positioned(
-                                    bottom: 0,
-                                    left: 0,
-                                    right: 0,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 4,
-                                      ),
-                                      color: Colors.black.withOpacity(0.7),
-                                      child: Text(
-                                        item.category.label,
-                                        style: AppTypography.bodySmall.copyWith(
-                                          color: Colors.white,
-                                          fontSize: 10,
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(11),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.file(
+                                        File(item.imagePath),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          color: AppColors.surface,
+                                          child: const Icon(Icons.broken_image),
                                         ),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    ),
+                                      Positioned(
+                                        bottom: 0,
+                                        left: 0,
+                                        right: 0,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 4,
+                                          ),
+                                          color: Colors.black.withOpacity(0.7),
+                                          child: Text(
+                                            item.category.label,
+                                            style: AppTypography.bodySmall
+                                                .copyWith(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                ),
+                                            textAlign: TextAlign.center,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          ).animate().fadeIn(
+                                ),
+                              ).animate().fadeIn(
                                 duration: 200.ms,
                                 delay: (index * 50).ms,
                               ),
@@ -276,7 +275,10 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                           'Worn',
                           '${_outfit.wearCount} time${_outfit.wearCount == 1 ? '' : 's'}',
                         ),
-                        const Divider(color: AppColors.surfaceBorder, height: 24),
+                        const Divider(
+                          color: AppColors.surfaceBorder,
+                          height: 24,
+                        ),
                         _buildDetailRow(
                           Icons.calendar_today_outlined,
                           'Created',
@@ -284,7 +286,9 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                         ),
                         if (_outfit.lastWornAt != null) ...[
                           const Divider(
-                              color: AppColors.surfaceBorder, height: 24),
+                            color: AppColors.surfaceBorder,
+                            height: 24,
+                          ),
                           _buildDetailRow(
                             Icons.history,
                             'Last worn',
@@ -353,28 +357,29 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
       child: GridView.count(
         crossAxisCount: 2,
         physics: const NeverScrollableScrollPhysics(),
-        children: List.generate(
-          4,
-          (i) {
-            if (i < _items.length) {
-              return Image.file(
-                File(_items[i].imagePath),
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: AppColors.surface,
-                  child: const Icon(Icons.broken_image),
-                ),
-              );
-            }
-            return Container(color: AppColors.surface);
-          },
-        ),
+        children: List.generate(4, (i) {
+          if (i < _items.length) {
+            return Image.file(
+              File(_items[i].imagePath),
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                color: AppColors.surface,
+                child: const Icon(Icons.broken_image),
+              ),
+            );
+          }
+          return Container(color: AppColors.surface);
+        }),
       ),
     );
   }
 
-  Widget _buildTag(String text, Color backgroundColor,
-      {IconData? icon, Color? iconColor}) {
+  Widget _buildTag(
+    String text,
+    Color backgroundColor, {
+    IconData? icon,
+    Color? iconColor,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -432,9 +437,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
 
   void _openItemDetail(ClothingItem item) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => ItemDetailScreen(item: item),
-      ),
+      MaterialPageRoute(builder: (context) => ItemDetailScreen(item: item)),
     );
   }
 
@@ -460,7 +463,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     });
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      context.showSnackBarNow(
         const SnackBar(
           content: Text('Outfit marked as worn!'),
           backgroundColor: AppColors.success,
@@ -515,7 +518,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
       });
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           const SnackBar(
             content: Text('Wear count decreased'),
             backgroundColor: AppColors.info,
@@ -527,7 +530,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
 
   Future<void> _shareOutfit() async {
     try {
-      ScaffoldMessenger.of(context).showSnackBar(
+      context.showSnackBarNow(
         const SnackBar(
           content: Text('Generating outfit image...'),
           duration: Duration(seconds: 2),
@@ -540,11 +543,12 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
         final box = context.findRenderObject() as RenderBox?;
         await Share.shareXFiles(
           [XFile(imageFile.path)],
-          sharePositionOrigin:
-              box != null ? box.localToGlobal(Offset.zero) & box.size : null,
+          sharePositionOrigin: box != null
+              ? box.localToGlobal(Offset.zero) & box.size
+              : null,
         );
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           const SnackBar(
             content: Text('Failed to generate outfit image'),
             backgroundColor: AppColors.error,
@@ -553,7 +557,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error sharing outfit: $e'),
             backgroundColor: AppColors.error,
@@ -591,10 +595,8 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
 
       if (mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Outfit deleted'),
-          ),
+        context.showSnackBarNow(
+          const SnackBar(content: Text('Outfit deleted')),
         );
       }
     }

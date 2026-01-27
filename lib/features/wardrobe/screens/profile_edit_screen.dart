@@ -115,7 +115,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       await DatabaseService.saveUserProfile(updatedProfile);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           const SnackBar(
             content: Text('Profile updated successfully!'),
             backgroundColor: AppColors.success,
@@ -126,7 +126,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error updating profile: $e'),
             backgroundColor: AppColors.error,

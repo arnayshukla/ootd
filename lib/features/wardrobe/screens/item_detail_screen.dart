@@ -301,7 +301,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          
+
           // Action buttons row
           Row(
             children: [
@@ -322,7 +322,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 OutlinedButton(
                   onPressed: _undoLastWear,
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 16,
+                    ),
                     side: const BorderSide(color: AppColors.surfaceBorder),
                   ),
                   child: const Icon(Icons.undo, size: 18),
@@ -330,9 +333,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ],
             ],
           ),
-          
+
           const SizedBox(height: 12),
-          
+
           // View history button
           SizedBox(
             width: double.infinity,
@@ -356,30 +359,28 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       ),
     );
   }
-  
+
   void _wearItem() {
     _item.incrementWearCount();
     setState(() {});
-    
-    ScaffoldMessenger.of(context).showSnackBar(
+
+    context.showSnackBarNow(
       const SnackBar(
         content: Text('Item marked as worn!'),
         backgroundColor: AppColors.success,
       ),
     );
   }
-  
+
   Future<void> _undoLastWear() async {
     if (_item.wearCount == 0) return;
-    
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: const Text('Undo Last Wear?'),
-        content: const Text(
-          'This will decrease the wear count by 1.',
-        ),
+        content: const Text('This will decrease the wear count by 1.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -392,7 +393,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ],
       ),
     );
-    
+
     if (confirmed == true) {
       setState(() {
         _item.wearCount = (_item.wearCount - 1).clamp(0, 999);
@@ -402,9 +403,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         }
         _item.save();
       });
-      
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           const SnackBar(
             content: Text('Wear count decreased'),
             backgroundColor: AppColors.info,
@@ -556,7 +557,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     await DatabaseService.deleteClothingItem(_item.id);
     if (mounted) {
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
+      context.showSnackBarNow(
         const SnackBar(
           content: Text('Item deleted'),
           backgroundColor: AppColors.success,

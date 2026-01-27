@@ -72,8 +72,9 @@ class ItemReviewScreen extends ConsumerStatefulWidget {
   final ClothingItem? existingItem; // For editing existing items
   final ClothingCategory? suggestedCategory; // AI-suggested category
   final String? suggestedColor; // AI-suggested dominant color
-  final void Function(EditedItemData)? onApply; // Return edits without saving (for grid review)
-  
+  final void Function(EditedItemData)?
+  onApply; // Return edits without saving (for grid review)
+
   // Pre-filled values when editing from grid
   final ClothingMaterial? initialMaterial;
   final FitType? initialFit;
@@ -152,7 +153,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     'Casual',
     'Festival',
     'Wedding',
-    'Formal'
+    'Formal',
   ];
 
   // Draping style options for sarees
@@ -161,7 +162,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     'Bengali',
     'Gujarati',
     'Maharashtrian',
-    'Other'
+    'Other',
   ];
 
   @override
@@ -192,7 +193,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     } else {
       // New item - use AI suggestions and/or initial values from grid
       _selectedCategory = widget.suggestedCategory ?? ClothingCategory.tshirt;
-      
+
       // Apply initial values (from grid review edits)
       _selectedMaterial = widget.initialMaterial;
       _selectedFit = widget.initialFit;
@@ -208,7 +209,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       _drapingStyle = widget.initialDrapingStyle;
       _brandText = widget.initialBrand ?? '';
       _notesText = widget.initialNotes ?? '';
-      
+
       if (widget.suggestedColor != null) {
         _dominantColor = widget.suggestedColor;
         _detectedColors = [widget.suggestedColor!];
@@ -300,7 +301,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error cropping image: $e'),
             backgroundColor: AppColors.error,
@@ -312,7 +313,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
   /// Check if we're in edit mode (from grid review)
   bool get _isEditMode => widget.onApply != null;
-  
+
   /// Apply edits and return to grid without saving to database
   void _applyEdits() {
     final editedData = EditedItemData(
@@ -321,20 +322,18 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       dominantColor: _dominantColor,
       colors: _detectedColors.isNotEmpty ? _detectedColors : null,
       material: _selectedMaterial,
-      customMaterialName: _selectedMaterial == ClothingMaterial.other 
-          ? _customMaterialName 
+      customMaterialName: _selectedMaterial == ClothingMaterial.other
+          ? _customMaterialName
           : null,
       fit: _selectedFit,
-      customFitName: _selectedFit == FitType.other 
-          ? _customFitName 
-          : null,
+      customFitName: _selectedFit == FitType.other ? _customFitName : null,
       style: _selectedStyle,
-      customStyleName: _selectedStyle == StyleType.other 
-          ? _customStyleName 
+      customStyleName: _selectedStyle == StyleType.other
+          ? _customStyleName
           : null,
       pattern: _selectedPattern,
-      customPatternName: _selectedPattern == Pattern.other 
-          ? _customPatternName 
+      customPatternName: _selectedPattern == Pattern.other
+          ? _customPatternName
           : null,
       seasons: _selectedSeasons,
       size: _selectedSize,
@@ -343,13 +342,13 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       footwearStyle: _selectedFootwearStyle,
       accessoryType: _selectedAccessoryType,
       occasion: _selectedCategory.isEthnic ? _occasion : null,
-      drapingStyle: _selectedCategory == ClothingCategory.saree 
-          ? _drapingStyle 
+      drapingStyle: _selectedCategory == ClothingCategory.saree
+          ? _drapingStyle
           : null,
       brand: _brandText.isNotEmpty ? _brandText.trim() : null,
       notes: _notesText.isNotEmpty ? _notesText.trim() : null,
     );
-    
+
     Navigator.of(context).pop();
     widget.onApply?.call(editedData);
   }
@@ -377,10 +376,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             ),
           // Apply button (in edit mode from grid)
           if (_isEditMode)
-            TextButton(
-              onPressed: _applyEdits,
-              child: const Text('Apply'),
-            ),
+            TextButton(onPressed: _applyEdits, child: const Text('Apply')),
           // Save button (only show if not in edit mode, or show alongside Apply)
           if (!_isEditMode)
             TextButton(
@@ -458,8 +454,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               initiallyExpanded: false,
               otherOption: StyleType.other,
               customValue: _customStyleName,
-              onCustomValueChanged: (v) =>
-                  setState(() => _customStyleName = v),
+              onCustomValueChanged: (v) => setState(() => _customStyleName = v),
             ),
 
             const SizedBox(height: 12),
@@ -473,8 +468,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               initiallyExpanded: false,
               otherOption: FitType.other,
               customValue: _customFitName,
-              onCustomValueChanged: (v) =>
-                  setState(() => _customFitName = v),
+              onCustomValueChanged: (v) => setState(() => _customFitName = v),
             ),
 
             const SizedBox(height: 12),
@@ -637,10 +631,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             top: 16,
             left: 16,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -660,11 +651,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.check_circle,
-                    color: Colors.white,
-                    size: 18,
-                  ),
+                  const Icon(Icons.check_circle, color: Colors.white, size: 18),
                   const SizedBox(width: 6),
                   Text(
                     'Detected: ${_selectedCategory.label}',
@@ -697,11 +684,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.crop,
-                        color: AppColors.accent,
-                        size: 18,
-                      ),
+                      Icon(Icons.crop, color: AppColors.accent, size: 18),
                       const SizedBox(width: 6),
                       Text(
                         'Crop',
@@ -777,8 +760,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                 icon: const Icon(Icons.add, size: 18),
                 label: const Text('Custom'),
                 style: TextButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                 ),
               ),
             ],
@@ -799,8 +784,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                     color: color,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color:
-                          isSelected ? AppColors.accent : AppColors.surfaceBorder,
+                      color: isSelected
+                          ? AppColors.accent
+                          : AppColors.surfaceBorder,
                       width: isSelected ? 3 : 1,
                     ),
                     boxShadow: isSelected
@@ -897,7 +883,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         title: Text(
           title,
           style: AppTypography.labelLarge.copyWith(
-            color: hasSelection ? AppColors.textPrimary : AppColors.textSecondary,
+            color: hasSelection
+                ? AppColors.textPrimary
+                : AppColors.textSecondary,
           ),
         ),
         trailing: Row(
@@ -905,8 +893,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
           children: [
             if (selectedValue != null)
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.accent.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(16),
@@ -945,8 +935,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                 return ChoiceChip(
                   label: Text(option),
                   selected: isSelected,
-                  onSelected: (_) =>
-                      onSelected(isSelected ? null : option),
+                  onSelected: (_) => onSelected(isSelected ? null : option),
                   selectedColor: AppColors.accent,
                   backgroundColor: AppColors.surfaceLight,
                   labelStyle: AppTypography.labelMedium.copyWith(
@@ -956,8 +945,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   side: BorderSide(
-                    color:
-                        isSelected ? AppColors.accent : AppColors.surfaceBorder,
+                    color: isSelected
+                        ? AppColors.accent
+                        : AppColors.surfaceBorder,
                     width: 1,
                   ),
                 );
@@ -1054,7 +1044,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error saving item: $e'),
             backgroundColor: AppColors.error,

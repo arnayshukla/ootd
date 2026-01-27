@@ -262,7 +262,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
     item.resetFromLaundry();
     _loadLaundryItems(); // Refresh the list
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    context.showSnackBarNow(
       SnackBar(
         content: Text('${item.category.label} marked as clean'),
         backgroundColor: AppColors.success,
@@ -302,7 +302,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
     await DatabaseService.resetLaundry();
     _loadLaundryItems(); // Refresh the list
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    context.showSnackBarNow(
       const SnackBar(
         content: Text('All laundry items reset!'),
         backgroundColor: AppColors.success,

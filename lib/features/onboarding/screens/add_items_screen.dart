@@ -172,6 +172,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       ),
       floatingActionButton: !widget.useFullBodyPhoto
           ? FloatingActionButton.extended(
+                  heroTag: 'add_items_fab',
                   onPressed: _isProcessing ? null : _addItem,
                   icon: const Icon(Icons.add_a_photo_rounded),
                   label: const Text('Add Item'),
@@ -455,7 +456,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error picking image: $e'),
             backgroundColor: AppColors.error,
@@ -522,7 +523,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
           });
 
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
+            context.showSnackBarNow(
               const SnackBar(
                 content: Text(
                   'Could not detect clothing. Added for manual review.',
@@ -540,7 +541,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        context.showSnackBarNow(
           SnackBar(
             content: Text('Error: $e'),
             backgroundColor: AppColors.error,

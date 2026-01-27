@@ -23,6 +23,18 @@ class OutfitScreen extends ConsumerStatefulWidget {
 
 class _OutfitScreenState extends ConsumerState<OutfitScreen> {
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Set up callback for tour to trigger generate sheet
+    // Using didChangeDependencies because context is needed
+    TourService.instance.onGenerateOutfitTapped = () {
+      if (mounted) {
+        _showGenerateSheet(context);
+      }
+    };
+  }
+
+  @override
   Widget build(BuildContext context) {
     final savedOutfits = DatabaseService.getAllOutfits();
 
@@ -30,16 +42,18 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       body: savedOutfits.isEmpty
           ? _buildEmptyState()
           : _buildOutfitGrid(savedOutfits),
-      floatingActionButton: FloatingActionButton.extended(
-        key: TourService.instance.newOutfitFabKey,
-        onPressed: () => _showGenerateSheet(context),
-        icon: const Icon(Icons.auto_awesome),
-        label: const Text('New Outfit'),
-        backgroundColor: AppColors.accent,
-      ).animate().fadeIn(delay: 300.ms).scale(
-            begin: const Offset(0.8, 0.8),
-            end: const Offset(1, 1),
-          ),
+      floatingActionButton:
+          FloatingActionButton.extended(
+                key: TourService.instance.newOutfitFabKey,
+                heroTag: 'outfit_new_outfit_fab',
+                onPressed: () => _showGenerateSheet(context),
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('New Outfit'),
+                backgroundColor: AppColors.accent,
+              )
+              .animate()
+              .fadeIn(delay: 300.ms)
+              .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1)),
     );
   }
 
@@ -64,10 +78,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              'No Outfits Yet',
-              style: AppTypography.headlineMedium,
-            ),
+            Text('No Outfits Yet', style: AppTypography.headlineMedium),
             const SizedBox(height: 12),
             Text(
               'Generate your first AI-powered outfit by tapping the button below',
@@ -102,13 +113,12 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'My Outfits',
-                  style: AppTypography.headlineMedium,
-                ),
+                Text('My Outfits', style: AppTypography.headlineMedium),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(16),
@@ -142,9 +152,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
         ),
 
         // Bottom spacing for FAB
-        const SliverToBoxAdapter(
-          child: SizedBox(height: 80),
-        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 80)),
       ],
     );
   }
@@ -226,11 +234,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                       // Wear count and AI badge
                       Row(
                         children: [
-                          Icon(
-                            Icons.repeat,
-                            size: 14,
-                            color: Colors.white60,
-                          ),
+                          Icon(Icons.repeat, size: 14, color: Colors.white60),
                           const SizedBox(width: 4),
                           Text(
                             'Worn ${outfit.wearCount}x',
@@ -275,10 +279,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           ),
         ),
       ),
-    ).animate().fadeIn(
-          duration: 300.ms,
-          delay: (index * 50).ms,
-        );
+    ).animate().fadeIn(duration: 300.ms, delay: (index * 50).ms);
   }
 
   Widget _buildOutfitPreview(List<ClothingItem> items) {
@@ -321,19 +322,24 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
   Widget _buildPlaceholder() {
     return Container(
       color: AppColors.surfaceLight,
-      child: const Icon(Icons.image_not_supported, color: AppColors.textTertiary),
+      child: const Icon(
+        Icons.image_not_supported,
+        color: AppColors.textTertiary,
+      ),
     );
   }
 
   void _openOutfitDetail(Outfit outfit) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => OutfitDetailScreen(outfit: outfit),
-      ),
-    ).then((_) {
-      // Refresh the list when returning
-      if (mounted) setState(() {});
-    });
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (context) => OutfitDetailScreen(outfit: outfit),
+          ),
+        )
+        .then((_) {
+          // Refresh the list when returning
+          if (mounted) setState(() {});
+        });
   }
 
   void _showGenerateSheet(BuildContext context) {
@@ -344,7 +350,15 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       builder: (context) => const _GenerateOutfitSheet(),
     ).then((_) {
       // Refresh the list when returning
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {});
+
+        // Advance tour to feature overview when sheet is dismissed (save or cancel)
+        // This ensures tour continues even if user doesn't save the outfit
+        if (TourService.instance.currentPhase == TourPhase.generateOutfit) {
+          TourService.instance.onOutfitGenerated(context);
+        }
+      }
     });
   }
 }
@@ -361,15 +375,17 @@ class _GenerateOutfitSheet extends ConsumerStatefulWidget {
 class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   OccasionType _selectedOccasion = OccasionType.casual;
   TimeOfDayType _selectedTime = TimeOfDayType.morning;
-  Set<ClothingCategory> _lockedCategories = {}; // Categories that must be included (multi-select)
+  Set<ClothingCategory> _lockedCategories =
+      {}; // Categories that must be included (multi-select)
   List<ClothingItem> _suggestedItems = [];
   bool _isGenerating = false;
   String? _aiReasoning;
-  
+
   // Controller to scroll to generated content
-  final DraggableScrollableController _sheetController = DraggableScrollableController();
+  final DraggableScrollableController _sheetController =
+      DraggableScrollableController();
   ScrollController? _listScrollController;
-  
+
   // Categories available in user's wardrobe (with item counts)
   Map<ClothingCategory, int> get _availableCategories {
     final items = DatabaseService.getAvailableItems();
@@ -394,7 +410,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
     );
-    
+
     // Then scroll the list to bottom
     Future.delayed(const Duration(milliseconds: 350), () {
       if (_listScrollController != null && _listScrollController!.hasClients) {
@@ -417,218 +433,231 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
       builder: (context, scrollController) {
         _listScrollController = scrollController;
         return Container(
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          children: [
-            // Drag handle
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceBorder,
-                borderRadius: BorderRadius.circular(2),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            children: [
+              // Drag handle
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
 
-            // Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Icon(Icons.auto_awesome, color: AppColors.accent),
-                  const SizedBox(width: 8),
-                  Text('Generate Outfit', style: AppTypography.headlineMedium),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Icon(Icons.auto_awesome, color: AppColors.accent),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Generate Outfit',
+                      style: AppTypography.headlineMedium,
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
               ),
-            ),
 
-            const Divider(color: AppColors.surfaceBorder),
+              const Divider(color: AppColors.surfaceBorder),
 
-            // Content
-            Expanded(
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // Occasion Selection
-                  ExpandableChipSection<OccasionType>(
-                    title: 'Occasion',
-                    icon: Icons.event_outlined,
-                    options: OccasionType.values,
-                    selectedValue: _selectedOccasion,
-                    labelBuilder: (o) => o.label,
-                    onSelected: (o) =>
-                        setState(() => _selectedOccasion = o ?? OccasionType.casual),
-                    isRequired: true,
-                    initiallyExpanded: true,
-                  ),
+              // Content
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Occasion Selection
+                    ExpandableChipSection<OccasionType>(
+                      title: 'Occasion',
+                      icon: Icons.event_outlined,
+                      options: OccasionType.values,
+                      selectedValue: _selectedOccasion,
+                      labelBuilder: (o) => o.label,
+                      onSelected: (o) => setState(
+                        () => _selectedOccasion = o ?? OccasionType.casual,
+                      ),
+                      isRequired: true,
+                      initiallyExpanded: true,
+                    ),
 
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                  // Time of Day Selection
-                  ExpandableChipSection<TimeOfDayType>(
-                    title: 'Time of Day',
-                    icon: Icons.schedule_outlined,
-                    options: TimeOfDayType.values,
-                    selectedValue: _selectedTime,
-                    labelBuilder: (t) => t.label,
-                    onSelected: (t) =>
-                        setState(() => _selectedTime = t ?? TimeOfDayType.morning),
-                    isRequired: true,
-                    initiallyExpanded: false,
-                  ),
+                    // Time of Day Selection
+                    ExpandableChipSection<TimeOfDayType>(
+                      title: 'Time of Day',
+                      icon: Icons.schedule_outlined,
+                      options: TimeOfDayType.values,
+                      selectedValue: _selectedTime,
+                      labelBuilder: (t) => t.label,
+                      onSelected: (t) => setState(
+                        () => _selectedTime = t ?? TimeOfDayType.morning,
+                      ),
+                      isRequired: true,
+                      initiallyExpanded: false,
+                    ),
 
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                  // Must Include Category (Lock Item)
-                  _buildMustIncludeSection(),
+                    // Must Include Category (Lock Item)
+                    _buildMustIncludeSection(),
 
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
-                  // Generate Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _isGenerating ? null : _generateOutfit,
-                      icon: _isGenerating
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.auto_awesome),
-                      label: Text(
-                          _isGenerating ? 'Generating...' : 'Generate Outfit'),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                    // Generate Button
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _isGenerating ? null : _generateOutfit,
+                        icon: _isGenerating
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.auto_awesome),
+                        label: Text(
+                          _isGenerating ? 'Generating...' : 'Generate Outfit',
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
                       ),
                     ),
-                  ),
 
-                  // Generated outfit preview
-                  if (_suggestedItems.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    const Divider(color: AppColors.surfaceBorder),
-                    const SizedBox(height: 16),
+                    // Generated outfit preview
+                    if (_suggestedItems.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      const Divider(color: AppColors.surfaceBorder),
+                      const SizedBox(height: 16),
 
-                    // Items preview
-                    Text('Suggested Items', style: AppTypography.labelLarge),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 100,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _suggestedItems.length,
-                        itemBuilder: (context, index) {
-                          final item = _suggestedItems[index];
-                          return Container(
-                            width: 80,
-                            margin: const EdgeInsets.only(right: 12),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.surfaceBorder),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(11),
-                              child: Image.file(
-                                File(item.imagePath),
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                  color: AppColors.surface,
-                                  child: const Icon(Icons.broken_image),
+                      // Items preview
+                      Text('Suggested Items', style: AppTypography.labelLarge),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 100,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _suggestedItems.length,
+                          itemBuilder: (context, index) {
+                            final item = _suggestedItems[index];
+                            return Container(
+                              width: 80,
+                              margin: const EdgeInsets.only(right: 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppColors.surfaceBorder,
                                 ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-
-                    // AI Reasoning
-                    if (_aiReasoning != null) ...[
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.accent.withOpacity(0.1),
-                              AppColors.accentDark.withOpacity(0.05),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.accent.withOpacity(0.3),
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.auto_awesome,
-                                color: AppColors.accent, size: 24),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'AI Stylist Says',
-                                    style: AppTypography.labelLarge.copyWith(
-                                      color: AppColors.accent,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(11),
+                                child: Image.file(
+                                  File(item.imagePath),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    color: AppColors.surface,
+                                    child: const Icon(Icons.broken_image),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(_aiReasoning!,
-                                      style: AppTypography.bodyMedium),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                            );
+                          },
                         ),
                       ),
-                    ],
 
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => setState(() {
-                              _suggestedItems = [];
-                              _aiReasoning = null;
-                            }),
-                            child: const Text('Regenerate'),
+                      // AI Reasoning
+                      if (_aiReasoning != null) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.accent.withOpacity(0.1),
+                                AppColors.accentDark.withOpacity(0.05),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.accent.withOpacity(0.3),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: _saveOutfit,
-                            child: const Text('Save Outfit'),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.auto_awesome,
+                                color: AppColors.accent,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'AI Stylist Says',
+                                      style: AppTypography.labelLarge.copyWith(
+                                        color: AppColors.accent,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _aiReasoning!,
+                                      style: AppTypography.bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
+
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => setState(() {
+                                _suggestedItems = [];
+                                _aiReasoning = null;
+                              }),
+                              child: const Text('Regenerate'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: _saveOutfit,
+                              child: const Text('Save Outfit'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
-        ),
-      );
+            ],
+          ),
+        );
       },
     );
   }
@@ -636,15 +665,15 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
   /// Build the "Must Include" category selector (multi-select)
   Widget _buildMustIncludeSection() {
     final categories = _availableCategories;
-    
+
     if (categories.isEmpty) {
       return const SizedBox.shrink();
     }
-    
+
     // Sort categories by count (most items first)
     final sortedCategories = categories.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    
+
     // Build display text for selected categories
     String selectedDisplay;
     if (_lockedCategories.isEmpty) {
@@ -654,7 +683,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
     } else {
       selectedDisplay = '${_lockedCategories.length} selected';
     }
-    
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -668,7 +697,9 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
           tilePadding: const EdgeInsets.symmetric(horizontal: 16),
           leading: Icon(
             Icons.lock_outline,
-            color: _lockedCategories.isNotEmpty ? AppColors.accent : AppColors.textSecondary,
+            color: _lockedCategories.isNotEmpty
+                ? AppColors.accent
+                : AppColors.textSecondary,
             size: 22,
           ),
           title: Row(
@@ -683,7 +714,10 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
               ),
               if (_lockedCategories.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accent,
                     borderRadius: BorderRadius.circular(16),
@@ -735,7 +769,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
                         final category = entry.key;
                         final count = entry.value;
                         final isSelected = _lockedCategories.contains(category);
-                        
+
                         return FilterChip(
                           label: Text('${category.label} ($count)'),
                           selected: isSelected,
@@ -752,7 +786,9 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
                           backgroundColor: AppColors.surfaceLight,
                           checkmarkColor: Colors.white,
                           labelStyle: AppTypography.labelMedium.copyWith(
-                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                            color: isSelected
+                                ? Colors.white
+                                : AppColors.textSecondary,
                           ),
                         );
                       }),
@@ -778,7 +814,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
 
       if (availableItems.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          context.showSnackBarNow(
             const SnackBar(
               content: Text(
                 'No available items! Add clothes to your wardrobe first.',
@@ -792,7 +828,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
 
       if (availableItems.length < 3) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          context.showSnackBarNow(
             SnackBar(
               content: Text(
                 'You need at least 3 clothing items. Current: ${availableItems.length}.',
@@ -830,19 +866,19 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
             weight: profile?.weight,
             gender: profile?.gender?.label,
             timeOfDay: _selectedTime.label,
-            lockedCategories: _lockedCategories.isNotEmpty 
-                ? _lockedCategories.map((c) => c.label).toList() 
+            lockedCategories: _lockedCategories.isNotEmpty
+                ? _lockedCategories.map((c) => c.label).toList()
                 : null,
           );
 
           if (llmOutfits.isNotEmpty) {
             final suggestion = llmOutfits[0];
             debugPrint('AI Outfit suggestion keys: ${suggestion.keys}');
-            
+
             // Safe cast - items might come as List<dynamic>
             final rawItems = suggestion['items'];
             debugPrint('AI Outfit rawItems type: ${rawItems.runtimeType}');
-            
+
             List<ClothingItem> items;
             if (rawItems is List<ClothingItem>) {
               items = rawItems;
@@ -852,7 +888,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
               debugPrint('AI Outfit ERROR: items is not a List!');
               throw Exception('Invalid items type: ${rawItems.runtimeType}');
             }
-            
+
             final reasoning = suggestion['reasoning'] as String? ?? '';
             debugPrint('AI Outfit items count: ${items.length}');
             debugPrint('AI Outfit reasoning: $reasoning');
@@ -866,8 +902,10 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
               _suggestedItems = items;
               _aiReasoning = reasoning;
             });
-            debugPrint('State updated: _suggestedItems now has ${_suggestedItems.length} items');
-            
+            debugPrint(
+              'State updated: _suggestedItems now has ${_suggestedItems.length} items',
+            );
+
             // Scroll to show the generated results
             _scrollToResults();
             return;
@@ -875,7 +913,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
         } catch (e) {
           debugPrint('LLM generation failed: $e');
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
+            context.showSnackBarNow(
               const SnackBar(
                 content: Text('Using basic outfit generation.'),
                 backgroundColor: AppColors.warning,
@@ -927,7 +965,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
         _suggestedItems = outfit;
         _aiReasoning = null;
       });
-      
+
       // Scroll to show the generated results
       if (outfit.isNotEmpty) {
         _scrollToResults();
@@ -953,8 +991,12 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
     await DatabaseService.saveOutfit(outfit);
 
     if (mounted) {
+      // Pop the bottom sheet first
+      // The tour will be advanced in _showGenerateSheet's .then() callback
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
+
+      // Show success message
+      context.showSnackBarNow(
         const SnackBar(
           content: Text('Outfit saved!'),
           backgroundColor: AppColors.success,
