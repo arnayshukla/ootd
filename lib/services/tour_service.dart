@@ -6,10 +6,10 @@ import '../core/theme/app_theme.dart';
 /// Tour phases representing the guided experience
 enum TourPhase {
   notStarted,
-  addItems,           // Phase 1: Guide user to add items
-  showOutfitsTab,     // Phase 2a: Highlight Outfits tab
-  generateOutfit,     // Phase 2b: Guide user to generate outfit
-  featureOverview,    // Phase 3: Quick overview of remaining features
+  addItems, // Phase 1: Guide user to add items
+  showOutfitsTab, // Phase 2a: Highlight Outfits tab
+  generateOutfit, // Phase 2b: Guide user to generate outfit
+  featureOverview, // Phase 3: Quick overview of remaining features
   complete,
 }
 
@@ -21,18 +21,27 @@ class TourService {
   // Hive box for persisting tour state
   static const String _boxName = 'tour_settings';
   static const String _phaseKey = 'tour_phase';
-  
+
   Box? _box;
   TutorialCoachMark? _tutorialCoachMark;
-  
+
   // Store the home screen context for consistent use
   BuildContext? _homeContext;
-  
-  // GlobalKeys for target widgets
-  final GlobalKey addItemFabKey = GlobalKey();
-  final GlobalKey newOutfitFabKey = GlobalKey();
-  final GlobalKey settingsButtonKey = GlobalKey();
-  
+
+  // GlobalKeys for target widgets — regenerated per HomeScreen instance
+  // to avoid collisions during route transition overlaps
+  GlobalKey addItemFabKey = GlobalKey();
+  GlobalKey newOutfitFabKey = GlobalKey();
+  GlobalKey settingsButtonKey = GlobalKey();
+
+  /// Create fresh GlobalKeys. Call this in HomeScreen.initState() so that
+  /// old and new HomeScreen instances don't share keys during transitions.
+  void refreshKeys() {
+    addItemFabKey = GlobalKey();
+    newOutfitFabKey = GlobalKey();
+    settingsButtonKey = GlobalKey();
+  }
+
   // Callbacks for actions during tour
   VoidCallback? onAddItemTapped;
   VoidCallback? onNavigateToOutfits;
@@ -45,7 +54,9 @@ class TourService {
 
   /// Get current tour phase
   TourPhase get currentPhase {
-    final index = _box?.get(_phaseKey, defaultValue: TourPhase.notStarted.index) ?? TourPhase.notStarted.index;
+    final index =
+        _box?.get(_phaseKey, defaultValue: TourPhase.notStarted.index) ??
+        TourPhase.notStarted.index;
     if (index >= TourPhase.values.length) return TourPhase.notStarted;
     return TourPhase.values[index];
   }
@@ -91,14 +102,14 @@ class TourService {
   void startTour(BuildContext context, {bool isReplay = false}) {
     _homeContext = context;
     _finishCurrentTour();
-    
+
     if (isReplay) {
       // Reset to beginning for replay
       setPhase(TourPhase.addItems);
     }
-    
+
     final phase = isReplay ? TourPhase.addItems : currentPhase;
-    
+
     switch (phase) {
       case TourPhase.notStarted:
       case TourPhase.addItems:
@@ -123,9 +134,9 @@ class TourService {
   void _showAddItemsPhase(BuildContext context) {
     _finishCurrentTour();
     setPhase(TourPhase.addItems);
-    
+
     final targets = <TargetFocus>[];
-    
+
     if (addItemFabKey.currentContext != null) {
       targets.add(
         TargetFocus(
@@ -139,7 +150,8 @@ class TourService {
               builder: (context, controller) => _buildTooltipContent(
                 icon: Icons.add_photo_alternate,
                 title: "Let's Add Your First Item!",
-                body: "Tap here to add clothing items. You can take a full-body photo and our AI will detect each piece automatically!",
+                body:
+                    "Tap here to add clothing items. You can take a full-body photo and our AI will detect each piece automatically!",
                 buttonText: "Let's Go!",
                 onAction: () {
                   controller.next();
@@ -161,7 +173,7 @@ class TourService {
         ),
       );
     }
-    
+
     if (targets.isEmpty) {
       debugPrint('Tour: No targets for addItems phase');
       return;
@@ -203,22 +215,19 @@ class TourService {
   void _showOutfitsTabPhase(BuildContext context) {
     _finishCurrentTour();
     setPhase(TourPhase.showOutfitsTab);
-    
+
     final screenSize = MediaQuery.of(context).size;
-    
+
     // Calculate position for the Outfits tab (middle tab in bottom nav)
     // Bottom nav is typically 80px high, tabs are evenly distributed
     final tabWidth = screenSize.width / 3;
     final tabX = tabWidth; // Second tab starts at 1/3 of screen width
     final tabY = screenSize.height - 80; // 80px from bottom
-    
+
     final targets = <TargetFocus>[
       TargetFocus(
         identify: 'outfits_tab',
-        targetPosition: TargetPosition(
-          Size(tabWidth, 80),
-          Offset(tabX, tabY),
-        ),
+        targetPosition: TargetPosition(Size(tabWidth, 80), Offset(tabX, tabY)),
         alignSkip: Alignment.topRight,
         enableOverlayTab: true,
         contents: [
@@ -227,7 +236,8 @@ class TourService {
             builder: (ctx, controller) => _buildTooltipContent(
               icon: Icons.auto_awesome,
               title: "Great! Now Let's Create an Outfit",
-              body: "Tap the Outfits tab to see AI-powered outfit suggestions based on your wardrobe!",
+              body:
+                  "Tap the Outfits tab to see AI-powered outfit suggestions based on your wardrobe!",
               buttonText: "Go to Outfits",
               onAction: () {
                 controller.next();
@@ -295,11 +305,11 @@ class TourService {
   void _showGenerateOutfitPhase(BuildContext context) {
     _finishCurrentTour();
     setPhase(TourPhase.generateOutfit);
-    
+
     // Wait for the outfit screen to be fully rendered
     Future.delayed(const Duration(milliseconds: 300), () {
       final targets = <TargetFocus>[];
-      
+
       if (newOutfitFabKey.currentContext != null) {
         targets.add(
           TargetFocus(
@@ -313,7 +323,8 @@ class TourService {
                 builder: (ctx, controller) => _buildTooltipContent(
                   icon: Icons.style,
                   title: "Generate Your First Outfit!",
-                  body: "Tap here to generate AI outfit suggestions. You can also lock specific categories like 'Must include a Kurta'!",
+                  body:
+                      "Tap here to generate AI outfit suggestions. You can also lock specific categories like 'Must include a Kurta'!",
                   buttonText: "Create Outfit",
                   onAction: () {
                     controller.next();
@@ -334,7 +345,7 @@ class TourService {
           ),
         );
       }
-      
+
       if (targets.isEmpty) {
         debugPrint('Tour: No targets for generateOutfit phase');
         // Skip to feature overview if FAB not found
@@ -379,17 +390,17 @@ class TourService {
   void _showFeatureOverviewPhase(BuildContext context) {
     _finishCurrentTour();
     setPhase(TourPhase.featureOverview);
-    
+
     // Ensure we have a valid context
     final ctx = _homeContext ?? context;
-    
+
     // Check if context is still valid
     if (ctx is! Element || !ctx.mounted) {
       debugPrint('Tour: Invalid context for feature overview, completing tour');
       markTourComplete();
       return;
     }
-    
+
     Size screenSize;
     try {
       screenSize = MediaQuery.of(ctx).size;
@@ -398,21 +409,18 @@ class TourService {
       markTourComplete();
       return;
     }
-    
+
     final targets = <TargetFocus>[];
-    
+
     // Highlight bottom navigation area - Laundry tab (third tab)
     final tabWidth = screenSize.width / 3;
     final tabX = tabWidth * 2; // Third tab starts at 2/3 of screen width
     final tabY = screenSize.height - 80;
-    
+
     targets.add(
       TargetFocus(
         identify: 'laundry_tab_overview',
-        targetPosition: TargetPosition(
-          Size(tabWidth, 80),
-          Offset(tabX, tabY),
-        ),
+        targetPosition: TargetPosition(Size(tabWidth, 80), Offset(tabX, tabY)),
         alignSkip: Alignment.topRight,
         enableOverlayTab: true,
         contents: [
@@ -421,7 +429,8 @@ class TourService {
             builder: (c, controller) => _buildTooltipContent(
               icon: Icons.local_laundry_service,
               title: "Track Your Laundry",
-              body: "Items automatically move to the Laundry tab after wearing. Mark them as washed to return them to your wardrobe!",
+              body:
+                  "Items automatically move to the Laundry tab after wearing. Mark them as washed to return them to your wardrobe!",
               buttonText: "Next",
               onAction: () => controller.next(),
             ),
@@ -431,7 +440,7 @@ class TourService {
         radius: 8,
       ),
     );
-    
+
     // Settings button
     if (settingsButtonKey.currentContext != null) {
       targets.add(
@@ -446,7 +455,8 @@ class TourService {
               builder: (c, controller) => _buildTooltipContent(
                 icon: Icons.backup,
                 title: "Backup & Sync",
-                body: "Set up a recovery email in Settings to backup your wardrobe to the cloud and restore it on any device!",
+                body:
+                    "Set up a recovery email in Settings to backup your wardrobe to the cloud and restore it on any device!",
                 buttonText: "Got It!",
                 onAction: () {
                   controller.next();
@@ -459,7 +469,7 @@ class TourService {
         ),
       );
     }
-    
+
     if (targets.isEmpty) {
       debugPrint('Tour: No targets for featureOverview phase');
       markTourComplete();
@@ -590,7 +600,7 @@ class TourService {
             ],
           ),
           const SizedBox(height: 16),
-          
+
           // Body text
           Text(
             body,
@@ -600,7 +610,7 @@ class TourService {
             ),
           ),
           const SizedBox(height: 20),
-          
+
           // Action buttons
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -617,11 +627,14 @@ class TourService {
                 )
               else
                 const SizedBox(),
-              
+
               GestureDetector(
                 onTap: onAction,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accent,
                     borderRadius: BorderRadius.circular(24),

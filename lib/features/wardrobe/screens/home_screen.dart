@@ -23,23 +23,26 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late int _currentIndex;
   UserProfile? _userProfile;
+  late final GlobalKey _settingsKey;
 
   @override
   void initState() {
     super.initState();
+    TourService.instance.refreshKeys();
+    _settingsKey = TourService.instance.settingsButtonKey;
     _currentIndex = widget.initialTab;
     _loadUserProfile();
     _setupTourCallbacks();
     _checkAndShowTour();
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Store context for tour service to use
     TourService.instance.setHomeContext(context);
   }
-  
+
   void _setupTourCallbacks() {
     // Navigation callbacks
     TourService.instance.onNavigateToOutfits = () {
@@ -47,37 +50,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         setState(() => _currentIndex = 1);
       }
     };
-    
+
     // Add item callback - triggers add items screen
     TourService.instance.onAddItemTapped = () {
       _navigateToAddItems();
     };
-    
+
     // Generate outfit callback - triggers generate sheet on outfit screen
     TourService.instance.onGenerateOutfitTapped = () {
       // The OutfitScreen handles this via its own callback
     };
   }
-  
+
   void _navigateToAddItems() {
     // Navigate to add items screen
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const WardrobeSetupScreen(),
-      ),
-    ).then((_) {
-      if (!mounted) return;
-      // Refresh the wardrobe screen
-      setState(() {});
-      // When returning, check if items were added and advance tour
-      final itemCount = DatabaseService.getClothingItemsCount();
-      if (itemCount > 0 && TourService.instance.currentPhase == TourPhase.addItems) {
-        // Pass the current mounted context
-        TourService.instance.onItemsAdded(context);
-      }
-    });
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
+        )
+        .then((_) {
+          if (!mounted) return;
+          // Refresh the wardrobe screen
+          setState(() {});
+          // When returning, check if items were added and advance tour
+          final itemCount = DatabaseService.getClothingItemsCount();
+          if (itemCount > 0 &&
+              TourService.instance.currentPhase == TourPhase.addItems) {
+            // Pass the current mounted context
+            TourService.instance.onItemsAdded(context);
+          }
+        });
   }
-  
+
   void _checkAndShowTour() {
     // Show tour if user hasn't completed it yet
     if (TourService.instance.shouldShowTour) {
@@ -150,7 +154,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: _buildTitle(),
         actions: [
           IconButton(
-            key: TourService.instance.settingsButtonKey,
+            key: _settingsKey,
             icon: const Icon(Icons.person_outline_rounded),
             onPressed: _showProfile,
             tooltip: 'Profile',
