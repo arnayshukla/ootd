@@ -32,6 +32,7 @@ router.post('/register', validate(schemas.register), async (req, res) => {
 
             user.lastActiveAt = new Date();
             await user.save();
+            console.log(`[USER] Registered (existing): ${deviceId.substring(0, 8)}...${req.geo ? ` | Geo: ${req.geo.country}, ${req.geo.city || 'N/A'}` : ''}`);
         } else {
             isNew = true;
             const newMetadata = { lastSyncedAt: new Date() };
@@ -49,7 +50,7 @@ router.post('/register', validate(schemas.register), async (req, res) => {
             });
 
             await user.save();
-            console.log(`[USER] New user registered: ${deviceId.substring(0, 8)}...`);
+            console.log(`[USER] New user registered: ${deviceId.substring(0, 8)}...${req.geo ? ` | Geo saved: ${JSON.stringify(req.geo)}` : ' | No geo data'}`);
         }
 
         const token = signToken(deviceId);
@@ -224,8 +225,8 @@ router.put('/:deviceId', validate(schemas.updateUser), async (req, res) => {
         if (profile) user.profile = { ...user.profile, ...profile };
         if (preferences) user.preferences = { ...user.preferences, ...preferences };
         if (metadata) {
-            user.metadata = { 
-                ...user.metadata, 
+            user.metadata = {
+                ...user.metadata,
                 ...metadata,
                 lastSyncedAt: new Date(),
             };
@@ -235,6 +236,8 @@ router.put('/:deviceId', validate(schemas.updateUser), async (req, res) => {
         }
 
         await user.save();
+
+        console.log(`[USER] Updated: ${deviceId.substring(0, 8)}...${req.geo ? ` | Geo updated: ${req.geo.country}, ${req.geo.city || 'N/A'}` : ''}`);
 
         res.json({
             success: true,

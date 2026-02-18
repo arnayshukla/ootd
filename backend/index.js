@@ -14,6 +14,7 @@ const wardrobeRoutes = require('./routes/wardrobe');
 const outfitRoutes = require('./routes/outfit');
 const storageRoutes = require('./routes/storage');
 const otpRoutes = require('./routes/otp');
+const adminRoutes = require('./routes/admin');
 const { isR2Configured } = require('./config/r2');
 
 const app = express();
@@ -112,12 +113,15 @@ app.use('/api/outfits/generate', aiLimiter);
 // Storage routes (R2 image backup)
 app.use('/api/storage', storageRoutes);
 
+// Admin routes (no JWT -- protected by ADMIN_SECRET)
+app.use('/api/admin', adminRoutes);
+
 // ==================== Error Handlers ====================
 
 // 404 handler
 app.use((req, res) => {
-    res.status(404).json({ 
-        success: false, 
+    res.status(404).json({
+        success: false,
         error: 'Not found',
         code: 'NOT_FOUND',
     });
@@ -141,7 +145,7 @@ const startServer = async () => {
         await connectDB();
 
         // Start Express server
-app.listen(PORT, () => {
+        app.listen(PORT, () => {
             console.log('');
             console.log('==========================================');
             console.log(`  OOTD Backend v2.0.0`);
@@ -165,7 +169,8 @@ app.listen(PORT, () => {
             console.log('  ├─ GET  /api/storage/status');
             console.log('  ├─ POST /api/storage/upload-url');
             console.log('  ├─ POST /api/storage/download-url');
-            console.log('  └─ POST /api/storage/download-urls');
+            console.log('  ├─ POST /api/storage/download-urls');
+            console.log('  └─ POST /api/admin/update-geoip (admin)');
             console.log('');
             if (isR2Configured()) {
                 console.log('  📦 R2 Storage: Configured');
@@ -173,11 +178,65 @@ app.listen(PORT, () => {
                 console.log('  ⚠️  R2 Storage: Not configured');
             }
             console.log('==========================================');
+
+            // Background GeoIP DB update (non-blocking)
+            updateGeoIPDatabase();
         });
     } catch (error) {
         console.error('Failed to start server:', error);
         process.exit(1);
     }
 };
+
+/**
+ * Update GeoIP database in the background after server start.
+ * Non-blocking — server is already accepting requests with the bundled DB.
+ * The updated DB is reloaded into memory once download completes.
+ */
+async function updateGeoIPDatabase() {
+    try {
+        const { exec } = require('child_process');
+
+        console.log('[GeoIP] 🔄 Starting background database update...');
+
+        exec(
+            'node node_modules/geoip-lite/scripts/updatedb.js',
+            {
+                cwd: process.cwd(),
+                timeout: 180000, // 3 min timeout
+                env: {
+                    ...process.env,
+                    ...(process.env.MAXMIND_LICENSE_KEY && {
+                        LICENSE_KEY: process.env.MAXMIND_LICENSE_KEY,
+                    }),
+                },
+            },
+            (error, stdout, stderr) => {
+                if (error) {
+                    console.error('[GeoIP] ❌ Database update failed:', error.message);
+                    console.error('[GeoIP] Server continues with bundled DB');
+                    return;
+                }
+
+                // Reload the in-memory DB
+                try {
+                    const geoip = require('geoip-lite');
+                    geoip.reloadDataSync();
+                    console.log('[GeoIP] ✅ Database updated and reloaded successfully');
+
+                    // Test with a known IP to verify
+                    const testLookup = geoip.lookup('8.8.8.8');
+                    if (testLookup) {
+                        console.log(`[GeoIP] 🧪 Verification: 8.8.8.8 → ${testLookup.country}, ${testLookup.city || 'N/A'}`);
+                    }
+                } catch (reloadErr) {
+                    console.error('[GeoIP] ⚠️ DB updated but reload failed:', reloadErr.message);
+                }
+            }
+        );
+    } catch (err) {
+        console.error('[GeoIP] ❌ Background update error:', err.message);
+    }
+}
 
 startServer();
