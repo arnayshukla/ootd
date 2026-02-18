@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
 const Otp = require('../models/Otp');
+const WardrobeItem = require('../models/WardrobeItem');
+const Outfit = require('../models/Outfit');
 const { validate, schemas } = require('../middleware/validators');
 const { signToken, verifyToken, JWT_REFRESH_WINDOW } = require('../middleware/jwt');
 
@@ -107,9 +109,18 @@ router.post('/refresh-token', async (req, res) => {
             decoded = verifyToken(token);
         } catch (err) {
             if (err.name === 'TokenExpiredError') {
-                const payload = JSON.parse(
-                    Buffer.from(token.split('.')[1], 'base64').toString()
-                );
+                let payload;
+                try {
+                    payload = JSON.parse(
+                        Buffer.from(token.split('.')[1], 'base64').toString()
+                    );
+                } catch (_parseErr) {
+                    return res.status(401).json({
+                        success: false,
+                        error: 'Malformed token',
+                        code: 'INVALID_TOKEN',
+                    });
+                }
                 const expiredAgo = Math.floor(Date.now() / 1000) - payload.exp;
                 if (expiredAgo <= JWT_REFRESH_WINDOW) {
                     decoded = payload;
@@ -293,6 +304,7 @@ router.post('/recover', validate(schemas.recover), async (req, res) => {
             email: email.toLowerCase(),
             purpose: 'recover',
             verified: true,
+            expiresAt: { $gt: new Date() }, // Application-level check — TTL cleanup has ~60s lag
         });
 
         if (!verifiedOtp) {
@@ -369,11 +381,14 @@ router.delete('/:deviceId', async (req, res) => {
             });
         }
 
-        // Note: Wardrobe items and outfits should also be deleted
-        // This will be handled by the wardrobe and outfit routes
-        // or we can add cascade delete here
+        // Cascade delete: remove all user data
+        const [wardrobeResult, outfitResult] = await Promise.all([
+            WardrobeItem.deleteMany({ deviceId }),
+            Outfit.deleteMany({ deviceId }),
+            Otp.deleteMany({ email: user.email }),
+        ]);
 
-        console.log(`[USER] User deleted: ${deviceId.substring(0, 8)}...`);
+        console.log(`[USER] User deleted: ${deviceId.substring(0, 8)}... | Cleaned up: ${wardrobeResult.deletedCount} items, ${outfitResult.deletedCount} outfits`);
 
         res.json({
             success: true,

@@ -30,7 +30,7 @@ app.set('trust proxy', 1);
 app.use(cors({
     origin: '*', // Allow all origins for mobile app
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'x-api-key', 'x-device-id', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'x-api-key', 'x-device-id', 'x-admin-secret', 'Authorization'],
 }));
 
 // Body parser with size limit

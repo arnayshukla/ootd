@@ -1,5 +1,25 @@
 const geoip = require('geoip-lite');
 
+/**
+ * Check if an IP is private/local (RFC 1918 + loopback).
+ * Covers: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8,
+ *         ::1, ::ffff:127.x.x.x, fc00::/7 (IPv6 ULA)
+ */
+function isPrivateIP(ip) {
+    if (!ip) return true;
+    if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return true;
+    if (ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
+    if (ip.startsWith('fc') || ip.startsWith('fd')) return true; // IPv6 ULA
+
+    // 172.16.0.0 - 172.31.255.255 (172.16/12)
+    if (ip.startsWith('172.')) {
+        const second = parseInt(ip.split('.')[1], 10);
+        if (second >= 16 && second <= 31) return true;
+    }
+
+    return false;
+}
+
 const resolveGeoIP = (req, res, next) => {
     const forwarded = req.headers['x-forwarded-for'];
     const ip = forwarded
@@ -8,7 +28,7 @@ const resolveGeoIP = (req, res, next) => {
 
     let geo = null;
 
-    if (ip && ip !== '127.0.0.1' && ip !== '::1' && !ip.startsWith('192.168.') && !ip.startsWith('10.')) {
+    if (!isPrivateIP(ip)) {
         const lookup = geoip.lookup(ip);
         if (lookup) {
             geo = {
@@ -22,7 +42,8 @@ const resolveGeoIP = (req, res, next) => {
             if (req.method !== 'GET') {
                 console.log(`[GeoIP] ${req.method} ${req.path} | IP: ${ip} → ${geo.country}, ${geo.city || 'N/A'} (${geo.timezone || 'N/A'})`);
             }
-        } else {
+        } else if (req.method !== 'GET') {
+            // Only log failed lookups on mutating requests to avoid noise
             console.log(`[GeoIP] ${req.method} ${req.path} | IP: ${ip} → No geo data found`);
         }
     }
