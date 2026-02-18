@@ -308,22 +308,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   borderSide: BorderSide.none,
                 ),
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.save, size: 20),
-                  onPressed: () async {
+                  icon: const Icon(Icons.verified_user, size: 20),
+                  onPressed: () {
                     final email = _emailController.text.trim();
-                    await SyncService.setRecoveryEmail(
-                      email.isEmpty ? null : email,
-                    );
-                    if (mounted) {
-                      context.showSnackBarNow(
-                        SnackBar(
-                          content: Text(
-                            email.isEmpty
-                                ? 'Recovery email removed'
-                                : 'Recovery email saved',
-                          ),
-                          backgroundColor: AppColors.success,
-                        ),
+                    if (email.isEmpty) {
+                      _removeRecoveryEmail();
+                    } else {
+                      _showOtpVerificationDialog(
+                        email: email,
+                        purpose: 'set_email',
+                        onVerified: () async {
+                          await SyncService.setRecoveryEmail(email);
+                          if (mounted) {
+                            context.showSnackBarNow(
+                              const SnackBar(
+                                content: Text(
+                                  'Recovery email verified and saved',
+                                ),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                          }
+                        },
                       );
                     }
                   },
@@ -511,84 +517,283 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  void _removeRecoveryEmail() async {
+    await SyncService.setRecoveryEmail(null);
+    _emailController.clear();
+    if (mounted) {
+      context.showSnackBarNow(
+        const SnackBar(
+          content: Text('Recovery email removed'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
+  }
+
+  /// Multi-step OTP verification dialog.
+  /// Step 1: Send OTP → Step 2: Enter code → Step 3: Verify → onVerified callback
+  void _showOtpVerificationDialog({
+    required String email,
+    required String purpose,
+    required VoidCallback onVerified,
+  }) {
+    final otpController = TextEditingController();
+    bool isSending = false;
+    bool isVerifying = false;
+    bool otpSent = false;
+    String? errorMessage;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          return AlertDialog(
+            backgroundColor: AppColors.surface,
+            title: Text(otpSent ? 'Enter Verification Code' : 'Verify Email'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!otpSent) ...[
+                  Text(
+                    'We will send a 6-digit verification code to:',
+                    style: AppTypography.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    email,
+                    style: AppTypography.labelLarge.copyWith(
+                      color: AppColors.accent,
+                    ),
+                  ),
+                  if (isSending) ...[
+                    const SizedBox(height: 16),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+                ] else ...[
+                  Text(
+                    'Enter the 6-digit code sent to $email',
+                    style: AppTypography.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: otpController,
+                    decoration: InputDecoration(
+                      hintText: '000000',
+                      filled: true,
+                      fillColor: AppColors.surfaceLight,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.titleLarge,
+                    autofocus: true,
+                  ),
+                  if (isVerifying) ...[
+                    const SizedBox(height: 8),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+                ],
+                if (errorMessage != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    errorMessage!,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.error,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              if (!otpSent)
+                TextButton(
+                  onPressed: isSending
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            isSending = true;
+                            errorMessage = null;
+                          });
+
+                          final success = await SyncService.sendOtp(
+                            email,
+                            purpose: purpose,
+                          );
+
+                          setDialogState(() {
+                            isSending = false;
+                            if (success) {
+                              otpSent = true;
+                            } else {
+                              errorMessage =
+                                  'Failed to send code. Please try again.';
+                            }
+                          });
+                        },
+                  child: const Text('Send Code'),
+                )
+              else ...[
+                TextButton(
+                  onPressed: isSending
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            isSending = true;
+                            errorMessage = null;
+                          });
+
+                          final success = await SyncService.sendOtp(
+                            email,
+                            purpose: purpose,
+                          );
+
+                          setDialogState(() {
+                            isSending = false;
+                            if (success) {
+                              errorMessage = null;
+                              otpController.clear();
+                            } else {
+                              errorMessage = 'Failed to resend code.';
+                            }
+                          });
+                        },
+                  child: const Text('Resend'),
+                ),
+                TextButton(
+                  onPressed: isVerifying
+                      ? null
+                      : () async {
+                          final otp = otpController.text.trim();
+                          if (otp.length != 6) {
+                            setDialogState(() {
+                              errorMessage = 'Please enter the 6-digit code.';
+                            });
+                            return;
+                          }
+
+                          setDialogState(() {
+                            isVerifying = true;
+                            errorMessage = null;
+                          });
+
+                          final result = await SyncService.verifyOtp(
+                            email,
+                            otp,
+                            purpose: purpose,
+                          );
+
+                          setDialogState(() => isVerifying = false);
+
+                          if (result != null && result['success'] == true) {
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
+                            onVerified();
+                          } else {
+                            final code = result?['code'] as String?;
+                            if (code == 'OTP_MAX_ATTEMPTS') {
+                              setDialogState(() {
+                                errorMessage =
+                                    'Too many attempts. Please request a new code.';
+                                otpSent = false;
+                              });
+                            } else {
+                              final remaining =
+                                  result?['attemptsRemaining'] as int?;
+                              setDialogState(() {
+                                errorMessage = remaining != null
+                                    ? 'Invalid code. $remaining attempts remaining.'
+                                    : 'Invalid code. Please try again.';
+                              });
+                            }
+                          }
+                        },
+                  child: const Text('Verify'),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   void _showRecoveryDialog() {
     final recoveryEmailController = TextEditingController();
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: const Text('Recover Account'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Enter the email address you used to backup your data:',
-                style: AppTypography.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: recoveryEmailController,
-                decoration: InputDecoration(
-                  hintText: 'your@email.com',
-                  filled: true,
-                  fillColor: AppColors.surfaceLight,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                keyboardType: TextInputType.emailAddress,
-              ),
-              if (_isRecovering) ...[
-                const SizedBox(height: 16),
-                const Center(child: CircularProgressIndicator()),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Recover Account'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter the email address you used to backup your data:',
+              style: AppTypography.bodyMedium,
             ),
-            TextButton(
-              onPressed: _isRecovering
-                  ? null
-                  : () async {
-                      final email = recoveryEmailController.text.trim();
-                      if (email.isEmpty) return;
-
-                      setDialogState(() => _isRecovering = true);
-                      setState(() => _isRecovering = true);
-
-                      final deviceId = await SyncService.recoverByEmail(email);
-
-                      setDialogState(() => _isRecovering = false);
-                      setState(() => _isRecovering = false);
-
-                      if (deviceId != null) {
-                        // Found account
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          _showRecoveryConfirmation(deviceId);
-                        }
-                      } else {
-                        // Not found
-                        if (context.mounted) {
-                          context.showSnackBarNow(
-                            const SnackBar(
-                              content: Text('No account found with this email'),
-                              backgroundColor: AppColors.error,
-                            ),
-                          );
-                        }
-                      }
-                    },
-              child: const Text('Recover'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: recoveryEmailController,
+              decoration: InputDecoration(
+                hintText: 'your@email.com',
+                filled: true,
+                fillColor: AppColors.surfaceLight,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              keyboardType: TextInputType.emailAddress,
             ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final email = recoveryEmailController.text.trim();
+              if (email.isEmpty) return;
+              Navigator.pop(context);
+              _showOtpVerificationDialog(
+                email: email,
+                purpose: 'recover',
+                onVerified: () async {
+                  setState(() => _isRecovering = true);
+                  final deviceId = await SyncService.recoverByEmail(email);
+                  setState(() => _isRecovering = false);
+
+                  if (deviceId != null) {
+                    _showRecoveryConfirmation(deviceId);
+                  } else {
+                    if (mounted) {
+                      context.showSnackBarNow(
+                        const SnackBar(
+                          content: Text('No account found with this email'),
+                          backgroundColor: AppColors.error,
+                        ),
+                      );
+                    }
+                  }
+                },
+              );
+            },
+            child: const Text('Next'),
+          ),
+        ],
       ),
     );
   }
