@@ -97,6 +97,9 @@ app.use('/api/user/refresh-token', generalLimiter, userRoutes);
 app.use('/api/user/recover', validateApiKey, generalLimiter, userRoutes);
 app.use('/api/otp', validateApiKey, generalLimiter, otpRoutes);
 
+// Admin routes (no JWT -- protected by ADMIN_SECRET)
+app.use('/api/admin', adminRoutes);
+
 // ==================== Protected Routes (JWT required) ====================
 
 app.use('/api', authenticateJWT, generalLimiter);
@@ -107,15 +110,14 @@ app.use('/api/user', userRoutes);
 // Wardrobe routes
 app.use('/api/wardrobe', wardrobeRoutes);
 
-// Outfit routes (with stricter rate limiting for generation)
-app.use('/api/outfits', outfitRoutes);
+// Outfit routes — apply stricter AI rate limit on /generate BEFORE mounting router
+// (aiLimiter must come first; the router handles and responds, so middleware
+//  mounted after the router is unreachable)
 app.use('/api/outfits/generate', aiLimiter);
+app.use('/api/outfits', outfitRoutes);
 
 // Storage routes (R2 image backup)
 app.use('/api/storage', storageRoutes);
-
-// Admin routes (no JWT -- protected by ADMIN_SECRET)
-app.use('/api/admin', adminRoutes);
 
 // ==================== Error Handlers ====================
 
