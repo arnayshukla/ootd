@@ -3,10 +3,7 @@ const router = express.Router();
 const { PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { getR2Client, getBucketName, isR2Configured } = require('../config/r2');
-
-function getDeviceId(req) {
-    return req.deviceId || req.headers['x-device-id'];
-}
+const { getDeviceId } = require('../utils/getDeviceId');
 
 // Signed URL expiration times
 const UPLOAD_URL_EXPIRY = 60 * 10; // 10 minutes for upload
@@ -35,7 +32,7 @@ router.get('/status', (req, res) => {
 router.post('/upload-url', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -106,7 +103,7 @@ router.post('/upload-url', async (req, res) => {
 router.post('/download-url', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -174,7 +171,7 @@ router.post('/download-url', async (req, res) => {
 router.post('/download-urls', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -211,7 +208,7 @@ router.post('/download-urls', async (req, res) => {
                     Bucket: bucket,
                     Key: key,
                 });
-                
+
                 try {
                     const downloadUrl = await getSignedUrl(r2Client, command, {
                         expiresIn: DOWNLOAD_URL_EXPIRY,
@@ -249,7 +246,7 @@ router.delete('/:itemId', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
         const { itemId } = req.params;
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -301,7 +298,7 @@ router.delete('/:itemId', async (req, res) => {
 router.get('/list', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -327,7 +324,7 @@ router.get('/list', async (req, res) => {
         });
 
         const response = await r2Client.send(command);
-        
+
         const images = (response.Contents || []).map(obj => ({
             key: obj.Key,
             itemId: obj.Key.replace(`${deviceId}/`, '').replace('.jpg', ''),
@@ -360,7 +357,7 @@ router.get('/list', async (req, res) => {
 router.delete('/all', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,

@@ -3,10 +3,7 @@ const router = express.Router();
 const Outfit = require('../models/Outfit');
 const User = require('../models/User');
 const { validate, schemas } = require('../middleware/validators');
-
-function getDeviceId(req) {
-    return req.deviceId || req.headers['x-device-id'];
-}
+const { getDeviceId } = require('../utils/getDeviceId');
 
 /**
  * POST /api/outfits/sync
@@ -15,7 +12,7 @@ function getDeviceId(req) {
 router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -25,7 +22,7 @@ router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
         }
 
         const { outfits } = req.body;
-        
+
         if (!outfits || outfits.length === 0) {
             return res.json({
                 success: true,
@@ -39,9 +36,9 @@ router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
         let deleted = 0;
 
         for (const outfit of outfits) {
-            const existingOutfit = await Outfit.findOne({ 
-                deviceId, 
-                localId: outfit.localId 
+            const existingOutfit = await Outfit.findOne({
+                deviceId,
+                localId: outfit.localId
             });
 
             if (outfit.isDeleted) {
@@ -107,7 +104,7 @@ router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
 router.get('/', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -116,9 +113,9 @@ router.get('/', async (req, res) => {
             });
         }
 
-        const outfits = await Outfit.find({ 
-            deviceId, 
-            isDeleted: { $ne: true } 
+        const outfits = await Outfit.find({
+            deviceId,
+            isDeleted: { $ne: true }
         }).sort({ createdAt: -1 });
 
         res.json({
@@ -145,13 +142,13 @@ router.get('/', async (req, res) => {
  */
 router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
     try {
-        const { 
-            occasion, 
+        const {
+            occasion,
             timeOfDay,
-            wardrobe, 
-            bmi, 
-            height, 
-            weight, 
+            wardrobe,
+            bmi,
+            height,
+            weight,
             gender,
             age,
             customInstructions,
@@ -206,7 +203,7 @@ OUTPUT FORMAT (STRICT JSON -- no markdown, no extra text):
 Rank the 3 outfits from best to good. Return exactly 3 outfits.`;
 
         let userPrompt = `Occasion: ${occasion}\n`;
-        
+
         if (timeOfDay) userPrompt += `Time of Day: ${timeOfDay}\n`;
         if (age) userPrompt += `User Age: ${age}\n`;
         if (gender) userPrompt += `User Gender: ${gender}\n`;
@@ -316,7 +313,7 @@ router.delete('/:localId', async (req, res) => {
     try {
         const deviceId = getDeviceId(req);
         const { localId } = req.params;
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
