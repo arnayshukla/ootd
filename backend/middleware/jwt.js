@@ -40,7 +40,13 @@ const authenticateJWT = async (req, res, next) => {
         const decoded = verifyToken(token);
         req.deviceId = decoded.deviceId;
 
-        const user = await User.findOne({ deviceId: decoded.deviceId });
+        // Single atomic query: verify user exists + update lastActiveAt
+        // Uses findOneAndUpdate to bypass pre-save hook (which overwrites updatedAt)
+        const user = await User.findOneAndUpdate(
+            { deviceId: decoded.deviceId },
+            { $set: { lastActiveAt: new Date() } },
+            { projection: { _id: 1 } } // minimal — no route uses req.user
+        );
         if (!user) {
             return res.status(401).json({
                 success: false,
@@ -49,10 +55,6 @@ const authenticateJWT = async (req, res, next) => {
             });
         }
 
-        user.lastActiveAt = new Date();
-        await user.save();
-
-        req.user = user;
         next();
     } catch (err) {
         if (err.name === 'TokenExpiredError') {
