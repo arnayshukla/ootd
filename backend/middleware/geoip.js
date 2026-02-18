@@ -7,13 +7,20 @@ const geoip = require('geoip-lite');
  */
 function isPrivateIP(ip) {
     if (!ip) return true;
-    if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return true;
-    if (ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
-    if (ip.startsWith('fc') || ip.startsWith('fd')) return true; // IPv6 ULA
+
+    // Strip IPv6-mapped IPv4 prefix (e.g. ::ffff:10.0.0.1 → 10.0.0.1)
+    let normalized = ip;
+    if (normalized.startsWith('::ffff:')) {
+        normalized = normalized.slice(7);
+    }
+
+    if (normalized === '127.0.0.1' || normalized === '::1') return true;
+    if (normalized.startsWith('10.') || normalized.startsWith('192.168.')) return true;
+    if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true; // IPv6 ULA
 
     // 172.16.0.0 - 172.31.255.255 (172.16/12)
-    if (ip.startsWith('172.')) {
-        const second = parseInt(ip.split('.')[1], 10);
+    if (normalized.startsWith('172.')) {
+        const second = parseInt(normalized.split('.')[1], 10);
         if (second >= 16 && second <= 31) return true;
     }
 

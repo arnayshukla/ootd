@@ -48,7 +48,7 @@ const otpSchema = new mongoose.Schema({
 otpSchema.index({ email: 1, purpose: 1 });
 
 otpSchema.statics.generateOtp = function () {
-    return crypto.randomInt(100000, 999999).toString();
+    return crypto.randomInt(100000, 1000000).toString();
 };
 
 otpSchema.statics.hashOtp = function (otp) {
