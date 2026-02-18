@@ -132,8 +132,13 @@ const outfitSchema = Joi.object({
     generationParams: Joi.object({
         occasion: Joi.string().optional(),
         timeOfDay: Joi.string().optional(),
-        lockedCategories: Joi.array().items(Joi.string()).optional(), // Multi-select
-        lockedItemId: Joi.string().optional().allow(null),
+        customInstructions: Joi.string().optional().allow(''),
+        location: Joi.object({
+            country: Joi.string().optional(),
+            city: Joi.string().optional(),
+            timezone: Joi.string().optional(),
+        }).optional(),
+        userAge: Joi.number().optional(),
         userBmi: Joi.number().optional(),
         userHeight: Joi.number().optional(),
         userWeight: Joi.number().optional(),
@@ -162,13 +167,20 @@ const generateOutfitSchema = Joi.object({
         fit: Joi.string().optional().allow(''),
         notes: Joi.string().optional().allow(''),
         brand: Joi.string().optional().allow(''),
-    })).min(3).required(),
+        outfitCount: Joi.number().integer().min(0).optional(),
+        isFavorite: Joi.boolean().optional(),
+    })).min(2).required(),
     bmi: Joi.number().optional(),
     height: Joi.number().optional(),
     weight: Joi.number().optional(),
     gender: Joi.string().optional(),
-    lockedCategories: Joi.array().items(Joi.string()).optional(), // Multi-select categories
-    lockedItemId: Joi.string().optional().allow(null),
+    age: Joi.number().integer().min(13).max(120).optional(),
+    customInstructions: Joi.string().max(500).optional().allow(''),
+    location: Joi.object({
+        country: Joi.string().optional(),
+        city: Joi.string().optional(),
+        timezone: Joi.string().optional(),
+    }).optional(),
 });
 
 module.exports = {

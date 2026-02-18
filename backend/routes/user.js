@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
+const Otp = require('../models/Otp');
 const { validate, schemas } = require('../middleware/validators');
+const { signToken, verifyToken, JWT_REFRESH_WINDOW } = require('../middleware/jwt');
 
 /**
  * POST /api/user/register
@@ -11,84 +13,55 @@ router.post('/register', validate(schemas.register), async (req, res) => {
     try {
         const { deviceId, email, profile, preferences, metadata } = req.body;
 
-        // Check if user already exists
         let user = await User.findOne({ deviceId });
+        let isNew = false;
 
         if (user) {
-            // User exists - update their info and return
             if (email) user.email = email;
             if (profile) user.profile = { ...user.profile, ...profile };
             if (preferences) user.preferences = { ...user.preferences, ...preferences };
             if (metadata) {
-                // Only update specific metadata fields, not cfHeaders
                 if (metadata.appVersion) user.metadata.appVersion = metadata.appVersion;
                 if (metadata.platform) user.metadata.platform = metadata.platform;
                 user.metadata.lastSyncedAt = new Date();
             }
 
-            // Capture Cloudflare headers if available (Railway doesn't pass these by default)
-            const cfCountry = req.headers['cf-ipcountry'];
-            const cfCity = req.headers['cf-ipcity'];
-            const cfTimezone = req.headers['cf-timezone'];
-            if (cfCountry && cfCity) {
-                user.metadata.cfHeaders = {
-                    country: cfCountry,
-                    city: cfCity,
-                    timezone: cfTimezone || undefined,
-                };
+            if (req.geo) {
+                user.lastGeo = req.geo;
             }
 
+            user.lastActiveAt = new Date();
             await user.save();
+        } else {
+            isNew = true;
+            const newMetadata = { lastSyncedAt: new Date() };
+            if (metadata?.appVersion) newMetadata.appVersion = metadata.appVersion;
+            if (metadata?.platform) newMetadata.platform = metadata.platform;
 
-            return res.json({
-                success: true,
-                message: 'User updated',
-                data: {
-                    deviceId: user.deviceId,
-                    email: user.email,
-                    isNew: false,
-                },
+            user = new User({
+                deviceId,
+                email: email || undefined,
+                profile: profile || {},
+                preferences: preferences || {},
+                metadata: newMetadata,
+                lastGeo: req.geo || undefined,
+                lastActiveAt: new Date(),
             });
+
+            await user.save();
+            console.log(`[USER] New user registered: ${deviceId.substring(0, 8)}...`);
         }
 
-        // Create new user
-        const newMetadata = {
-            lastSyncedAt: new Date(),
-        };
-        if (metadata?.appVersion) newMetadata.appVersion = metadata.appVersion;
-        if (metadata?.platform) newMetadata.platform = metadata.platform;
-        
-        // Capture Cloudflare headers if available
-        const cfCountry = req.headers['cf-ipcountry'];
-        const cfCity = req.headers['cf-ipcity'];
-        const cfTimezone = req.headers['cf-timezone'];
-        if (cfCountry && cfCity) {
-            newMetadata.cfHeaders = {
-                country: cfCountry,
-                city: cfCity,
-                timezone: cfTimezone || undefined,
-            };
-        }
+        const token = signToken(deviceId);
 
-        user = new User({
-            deviceId,
-            email: email || undefined,
-            profile: profile || {},
-            preferences: preferences || {},
-            metadata: newMetadata,
-        });
-
-        await user.save();
-
-        console.log(`[USER] New user registered: ${deviceId.substring(0, 8)}...`);
-
-        res.status(201).json({
+        res.status(isNew ? 201 : 200).json({
             success: true,
-            message: 'User registered',
+            message: isNew ? 'User registered' : 'User updated',
             data: {
                 deviceId: user.deviceId,
                 email: user.email,
-                isNew: true,
+                token,
+                isNew,
             },
         });
 
@@ -107,6 +80,76 @@ router.post('/register', validate(schemas.register), async (req, res) => {
         res.status(500).json({
             success: false,
             error: 'Failed to register user',
+            code: 'INTERNAL_ERROR',
+        });
+    }
+});
+
+/**
+ * POST /api/user/refresh-token
+ * Refresh JWT (requires a valid, non-expired token)
+ */
+router.post('/refresh-token', async (req, res) => {
+    try {
+        const authHeader = req.headers['authorization'];
+        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            return res.status(401).json({
+                success: false,
+                error: 'Token required',
+                code: 'MISSING_TOKEN',
+            });
+        }
+
+        const token = authHeader.slice(7);
+        let decoded;
+        try {
+            decoded = verifyToken(token);
+        } catch (err) {
+            if (err.name === 'TokenExpiredError') {
+                const payload = JSON.parse(
+                    Buffer.from(token.split('.')[1], 'base64').toString()
+                );
+                const expiredAgo = Math.floor(Date.now() / 1000) - payload.exp;
+                if (expiredAgo <= JWT_REFRESH_WINDOW) {
+                    decoded = payload;
+                } else {
+                    return res.status(401).json({
+                        success: false,
+                        error: 'Token expired beyond refresh window',
+                        code: 'TOKEN_EXPIRED',
+                    });
+                }
+            } else {
+                return res.status(401).json({
+                    success: false,
+                    error: 'Invalid token',
+                    code: 'INVALID_TOKEN',
+                });
+            }
+        }
+
+        const user = await User.findOne({ deviceId: decoded.deviceId });
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: 'User not found',
+                code: 'INVALID_TOKEN',
+            });
+        }
+
+        const newToken = signToken(decoded.deviceId);
+        user.lastActiveAt = new Date();
+        await user.save();
+
+        res.json({
+            success: true,
+            data: { token: newToken },
+        });
+    } catch (error) {
+        console.error('Error refreshing token:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to refresh token',
             code: 'INTERNAL_ERROR',
         });
     }
@@ -137,6 +180,7 @@ router.get('/:deviceId', async (req, res) => {
                 email: user.email,
                 profile: user.profile,
                 preferences: user.preferences,
+                stats: user.stats,
                 metadata: {
                     appVersion: user.metadata.appVersion,
                     platform: user.metadata.platform,
@@ -176,7 +220,6 @@ router.put('/:deviceId', validate(schemas.updateUser), async (req, res) => {
             });
         }
 
-        // Update fields
         if (email !== undefined) user.email = email || undefined;
         if (profile) user.profile = { ...user.profile, ...profile };
         if (preferences) user.preferences = { ...user.preferences, ...preferences };
@@ -186,6 +229,9 @@ router.put('/:deviceId', validate(schemas.updateUser), async (req, res) => {
                 ...metadata,
                 lastSyncedAt: new Date(),
             };
+        }
+        if (req.geo) {
+            user.lastGeo = req.geo;
         }
 
         await user.save();
@@ -211,11 +257,29 @@ router.put('/:deviceId', validate(schemas.updateUser), async (req, res) => {
 
 /**
  * POST /api/user/recover
- * Recover deviceId by email
+ * Recover account by email -- requires prior OTP verification
+ * Body: { email }
+ * 
+ * Flow: client calls /api/otp/send (purpose: recover) -> user gets code ->
+ *       client calls /api/otp/verify -> on success, client calls this endpoint
  */
 router.post('/recover', validate(schemas.recover), async (req, res) => {
     try {
         const { email } = req.body;
+
+        const verifiedOtp = await Otp.findOne({
+            email: email.toLowerCase(),
+            purpose: 'recover',
+            verified: true,
+        });
+
+        if (!verifiedOtp) {
+            return res.status(403).json({
+                success: false,
+                error: 'Email not verified. Please verify with OTP first.',
+                code: 'OTP_NOT_VERIFIED',
+            });
+        }
 
         const user = await User.findOne({ email: email.toLowerCase() });
 
@@ -227,14 +291,19 @@ router.post('/recover', validate(schemas.recover), async (req, res) => {
             });
         }
 
-        console.log(`[USER] Recovery request for: ${email}`);
+        await verifiedOtp.deleteOne();
+
+        const token = signToken(user.deviceId);
+
+        console.log(`[USER] Recovery completed for: ${email}`);
 
         res.json({
             success: true,
-            message: 'Account found',
+            message: 'Account recovered',
             data: {
                 deviceId: user.deviceId,
                 email: user.email,
+                token,
                 profile: {
                     name: user.profile.name,
                 },

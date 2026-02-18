@@ -866,9 +866,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
             weight: profile?.weight,
             gender: profile?.gender?.label,
             timeOfDay: _selectedTime.label,
-            lockedCategories: _lockedCategories.isNotEmpty
-                ? _lockedCategories.map((c) => c.label).toList()
-                : null,
+            age: profile?.age,
           );
 
           if (llmOutfits.isNotEmpty) {

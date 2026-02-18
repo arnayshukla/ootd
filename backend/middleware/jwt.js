@@ -1,0 +1,78 @@
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_EXPIRY = '30d';
+const JWT_REFRESH_WINDOW = 7 * 24 * 60 * 60; // 7 days in seconds
+
+function signToken(deviceId) {
+    if (!JWT_SECRET) {
+        throw new Error('JWT_SECRET not configured');
+    }
+    return jwt.sign({ deviceId }, JWT_SECRET, { expiresIn: JWT_EXPIRY });
+}
+
+function verifyToken(token) {
+    if (!JWT_SECRET) {
+        throw new Error('JWT_SECRET not configured');
+    }
+    return jwt.verify(token, JWT_SECRET);
+}
+
+const authenticateJWT = async (req, res, next) => {
+    if (!JWT_SECRET) {
+        console.warn('JWT_SECRET not set -- running in development mode without JWT validation');
+        return next();
+    }
+
+    const authHeader = req.headers['authorization'];
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({
+            success: false,
+            error: 'Authentication required',
+            code: 'MISSING_TOKEN',
+        });
+    }
+
+    const token = authHeader.slice(7);
+
+    try {
+        const decoded = verifyToken(token);
+        req.deviceId = decoded.deviceId;
+
+        const user = await User.findOne({ deviceId: decoded.deviceId });
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                error: 'User not found',
+                code: 'INVALID_TOKEN',
+            });
+        }
+
+        user.lastActiveAt = new Date();
+        await user.save();
+
+        req.user = user;
+        next();
+    } catch (err) {
+        if (err.name === 'TokenExpiredError') {
+            return res.status(401).json({
+                success: false,
+                error: 'Token expired',
+                code: 'TOKEN_EXPIRED',
+            });
+        }
+        return res.status(401).json({
+            success: false,
+            error: 'Invalid token',
+            code: 'INVALID_TOKEN',
+        });
+    }
+};
+
+module.exports = {
+    signToken,
+    verifyToken,
+    authenticateJWT,
+    JWT_REFRESH_WINDOW,
+};

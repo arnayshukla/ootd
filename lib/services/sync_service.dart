@@ -3,13 +3,12 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../core/config/api_config.dart';
 import '../core/constants/app_constants.dart';
 import '../models/clothing_item.dart';
 import '../models/outfit.dart';
-import '../models/user_profile.dart';
+import 'auth_service.dart';
 import 'database_service.dart';
 
 /// Sync preferences stored in Hive
@@ -181,7 +180,7 @@ class SyncService {
   
   // ==================== API Methods ====================
   
-  /// Register or update user on backend
+  /// Register or update user on backend. Returns JWT on success.
   static Future<bool> _registerUser() async {
     if (!ApiConfig.isConfigured) {
       print('SyncService: API not configured, skipping registration');
@@ -217,11 +216,17 @@ class SyncService {
       
       final response = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.userRegisterEndpoint}'),
-        headers: _headers(),
+        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
         body: jsonEncode(body),
       ).timeout(const Duration(seconds: 10));
       
       if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final token = data['data']?['token'] as String?;
+        if (token != null) {
+          await AuthService.saveToken(token);
+        }
+
         _prefs = _prefs!.copyWith(lastSyncedAt: DateTime.now());
         await _savePreferences();
         print('SyncService: User registered/updated successfully');
@@ -252,7 +257,7 @@ class SyncService {
       
       final response = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
         body: jsonEncode({'items': itemsJson}),
       ).timeout(const Duration(seconds: 30));
       
@@ -280,7 +285,7 @@ class SyncService {
       // Sync metadata
       final response = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
         body: jsonEncode({'items': [_clothingItemToJson(item)]}),
       ).timeout(const Duration(seconds: 10));
       
@@ -311,7 +316,7 @@ class SyncService {
       // 1. Get signed upload URL from backend
       final urlResponse = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.storageUploadUrlEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
         body: jsonEncode({'itemId': itemId, 'contentType': 'image/jpeg'}),
       ).timeout(const Duration(seconds: 10));
       
@@ -360,7 +365,7 @@ class SyncService {
       // 1. Get signed download URL from backend
       final urlResponse = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.storageDownloadUrlEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
         body: jsonEncode({'itemId': itemId}),
       ).timeout(const Duration(seconds: 10));
       
@@ -423,7 +428,7 @@ class SyncService {
     try {
       final response = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
         body: jsonEncode({
           'items': [{'localId': itemId, 'isDeleted': true}]
         }),
@@ -452,7 +457,7 @@ class SyncService {
       
       final response = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitSyncEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
         body: jsonEncode({'outfits': outfitsJson}),
       ).timeout(const Duration(seconds: 30));
       
@@ -479,7 +484,7 @@ class SyncService {
     try {
       final response = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitSyncEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
         body: jsonEncode({'outfits': [_outfitToJson(outfit)]}),
       ).timeout(const Duration(seconds: 10));
       
@@ -500,22 +505,75 @@ class SyncService {
     syncOutfits();
   }
   
-  /// Recover account by email
+  /// Send OTP for email verification or recovery
+  static Future<bool> sendOtp(String email, {required String purpose}) async {
+    if (!ApiConfig.isConfigured) return false;
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.otpSendEndpoint}'),
+        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
+        body: jsonEncode({
+          'email': email,
+          'purpose': purpose,
+        }),
+      ).timeout(const Duration(seconds: 15));
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('SyncService: Send OTP error: $e');
+      return false;
+    }
+  }
+
+  /// Verify OTP code
+  static Future<Map<String, dynamic>?> verifyOtp(
+    String email,
+    String otp, {
+    required String purpose,
+  }) async {
+    if (!ApiConfig.isConfigured) return null;
+
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.otpVerifyEndpoint}'),
+        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
+        body: jsonEncode({
+          'email': email,
+          'otp': otp,
+          'purpose': purpose,
+        }),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+
+      final errorData = jsonDecode(response.body);
+      return {'success': false, ...errorData};
+    } catch (e) {
+      print('SyncService: Verify OTP error: $e');
+      return null;
+    }
+  }
+
+  /// Recover account by email (requires prior OTP verification)
   static Future<String?> recoverByEmail(String email) async {
     if (!ApiConfig.isConfigured) return null;
     
     try {
       final response = await http.post(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.userRecoverEndpoint}'),
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': ApiConfig.apiKey,
-        },
+        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
         body: jsonEncode({'email': email}),
       ).timeout(const Duration(seconds: 10));
       
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        final token = data['data']?['token'] as String?;
+        if (token != null) {
+          await AuthService.saveToken(token);
+        }
         return data['data']['deviceId'] as String?;
       }
       return null;
@@ -554,7 +612,7 @@ class SyncService {
       
       final wardrobeResponse = await http.get(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
       ).timeout(const Duration(seconds: 30));
       
       List<dynamic> items = [];
@@ -570,7 +628,7 @@ class SyncService {
       
       final outfitsResponse = await http.get(
         Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitsEndpoint}'),
-        headers: _headers(),
+        headers: await _headers(),
       ).timeout(const Duration(seconds: 30));
       
       List<dynamic> outfits = [];
@@ -772,11 +830,9 @@ class SyncService {
   
   // ==================== Helpers ====================
   
-  static Map<String, String> _headers() => {
-    'Content-Type': 'application/json',
-    'x-api-key': ApiConfig.apiKey,
-    'x-device-id': _prefs!.deviceId,
-  };
+  static Future<Map<String, String>> _headers() async {
+    return await AuthService.authHeaders(deviceId: _prefs!.deviceId);
+  }
   
   static Map<String, dynamic> _clothingItemToJson(ClothingItem item) {
     return {

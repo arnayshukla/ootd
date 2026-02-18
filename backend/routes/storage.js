@@ -4,6 +4,10 @@ const { PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Co
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { getR2Client, getBucketName, isR2Configured } = require('../config/r2');
 
+function getDeviceId(req) {
+    return req.deviceId || req.headers['x-device-id'];
+}
+
 // Signed URL expiration times
 const UPLOAD_URL_EXPIRY = 60 * 10; // 10 minutes for upload
 const DOWNLOAD_URL_EXPIRY = 60 * 60 * 24; // 24 hours for download
@@ -30,7 +34,7 @@ router.get('/status', (req, res) => {
  */
 router.post('/upload-url', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         
         if (!deviceId) {
             return res.status(400).json({
@@ -101,7 +105,7 @@ router.post('/upload-url', async (req, res) => {
  */
 router.post('/download-url', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         
         if (!deviceId) {
             return res.status(400).json({
@@ -169,7 +173,7 @@ router.post('/download-url', async (req, res) => {
  */
 router.post('/download-urls', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         
         if (!deviceId) {
             return res.status(400).json({
@@ -243,7 +247,7 @@ router.post('/download-urls', async (req, res) => {
  */
 router.delete('/:itemId', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         const { itemId } = req.params;
         
         if (!deviceId) {
@@ -296,7 +300,7 @@ router.delete('/:itemId', async (req, res) => {
  */
 router.get('/list', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         
         if (!deviceId) {
             return res.status(400).json({
@@ -355,7 +359,7 @@ router.get('/list', async (req, res) => {
  */
 router.delete('/all', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         
         if (!deviceId) {
             return res.status(400).json({
