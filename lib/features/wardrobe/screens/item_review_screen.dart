@@ -90,6 +90,10 @@ class ItemReviewScreen extends ConsumerStatefulWidget {
   final String? initialDrapingStyle;
   final String? initialBrand;
   final String? initialNotes;
+  final String? initialCustomFitName;
+  final String? initialCustomStyleName;
+  final String? initialCustomPatternName;
+  final String? initialCustomMaterialName;
 
   const ItemReviewScreen({
     super.key,
@@ -114,6 +118,10 @@ class ItemReviewScreen extends ConsumerStatefulWidget {
     this.initialDrapingStyle,
     this.initialBrand,
     this.initialNotes,
+    this.initialCustomFitName,
+    this.initialCustomStyleName,
+    this.initialCustomPatternName,
+    this.initialCustomMaterialName,
   });
 
   @override
@@ -185,6 +193,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       _dominantColor = widget.existingItem!.dominantColor;
       _detectedColors = widget.existingItem!.colors ?? [];
       _customMaterialName = widget.existingItem!.customMaterialName;
+      _customFitName = widget.existingItem!.customFitName;
+      _customStyleName = widget.existingItem!.customStyleName;
+      _customPatternName = widget.existingItem!.customPatternName;
       _occasion = widget.existingItem!.occasion;
       _drapingStyle = widget.existingItem!.drapingStyle;
       _selectedPattern = widget.existingItem!.pattern;
@@ -207,6 +218,10 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
       _selectedAccessoryType = widget.initialAccessoryType;
       _occasion = widget.initialOccasion;
       _drapingStyle = widget.initialDrapingStyle;
+      _customFitName = widget.initialCustomFitName;
+      _customStyleName = widget.initialCustomStyleName;
+      _customPatternName = widget.initialCustomPatternName;
+      _customMaterialName = widget.initialCustomMaterialName;
       _brandText = widget.initialBrand ?? '';
       _notesText = widget.initialNotes ?? '';
 

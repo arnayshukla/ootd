@@ -201,6 +201,12 @@ class ClothingItem extends HiveObject {
     int? footwearStyleIndex,
     int? patternIndex,
     List<int>? seasonIndices,
+    String? customMaterialName,
+    String? occasion,
+    String? drapingStyle,
+    String? customFitName,
+    String? customStyleName,
+    String? customPatternName,
   }) {
     return ClothingItem(
       id: id,
@@ -223,11 +229,14 @@ class ClothingItem extends HiveObject {
       numericSizeIndex: numericSizeIndex ?? this.numericSizeIndex,
       footwearSizeIndex: footwearSizeIndex ?? this.footwearSizeIndex,
       footwearStyleIndex: footwearStyleIndex ?? this.footwearStyleIndex,
-      customMaterialName: customMaterialName,
-      occasion: occasion,
-      drapingStyle: drapingStyle,
+      customMaterialName: customMaterialName ?? this.customMaterialName,
+      occasion: occasion ?? this.occasion,
+      drapingStyle: drapingStyle ?? this.drapingStyle,
       patternIndex: patternIndex ?? this.patternIndex,
       seasonIndices: seasonIndices ?? this.seasonIndices,
+      customFitName: customFitName ?? this.customFitName,
+      customStyleName: customStyleName ?? this.customStyleName,
+      customPatternName: customPatternName ?? this.customPatternName,
     );
   }
 }
