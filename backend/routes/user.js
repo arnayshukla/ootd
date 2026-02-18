@@ -382,11 +382,15 @@ router.delete('/:deviceId', async (req, res) => {
         }
 
         // Cascade delete: remove all user data
-        const [wardrobeResult, outfitResult] = await Promise.all([
+        const deleteOps = [
             WardrobeItem.deleteMany({ deviceId }),
             Outfit.deleteMany({ deviceId }),
-            Otp.deleteMany({ email: user.email }),
-        ]);
+        ];
+        // Only delete OTPs if user had an email (email is optional)
+        if (user.email) {
+            deleteOps.push(Otp.deleteMany({ email: user.email }));
+        }
+        const [wardrobeResult, outfitResult] = await Promise.all(deleteOps);
 
         console.log(`[USER] User deleted: ${deviceId.substring(0, 8)}... | Cleaned up: ${wardrobeResult.deletedCount} items, ${outfitResult.deletedCount} outfits`);
 

@@ -7,6 +7,7 @@ const connectDB = require('./config/database');
 const validateApiKey = require('./middleware/apiKey');
 const { authenticateJWT } = require('./middleware/jwt');
 const resolveGeoIP = require('./middleware/geoip');
+const { updateGeoIPDatabase } = require('./utils/geoipUpdate');
 
 // Route imports
 const userRoutes = require('./routes/user');
@@ -88,7 +89,7 @@ app.use(resolveGeoIP);
 app.use('/api/otp', validateApiKey, generalLimiter, otpRoutes);
 
 // Admin routes: no JWT, protected by ADMIN_SECRET header
-app.use('/api/admin', adminRoutes);
+app.use('/api/admin', generalLimiter, adminRoutes);
 
 // Public user routes: specific POST endpoints that need to work before JWT is obtained.
 // We apply path-specific middleware inline rather than mounting the router at sub-paths
@@ -200,55 +201,6 @@ const startServer = async () => {
     }
 };
 
-/**
- * Update GeoIP database in the background after server start.
- * Non-blocking — server is already accepting requests with the bundled DB.
- * The updated DB is reloaded into memory once download completes.
- */
-async function updateGeoIPDatabase() {
-    try {
-        const { exec } = require('child_process');
-
-        console.log('[GeoIP] 🔄 Starting background database update...');
-
-        exec(
-            'node node_modules/geoip-lite/scripts/updatedb.js',
-            {
-                cwd: process.cwd(),
-                timeout: 180000, // 3 min timeout
-                env: {
-                    ...process.env,
-                    ...(process.env.MAXMIND_LICENSE_KEY && {
-                        LICENSE_KEY: process.env.MAXMIND_LICENSE_KEY,
-                    }),
-                },
-            },
-            (error, stdout, stderr) => {
-                if (error) {
-                    console.error('[GeoIP] ❌ Database update failed:', error.message);
-                    console.error('[GeoIP] Server continues with bundled DB');
-                    return;
-                }
-
-                // Reload the in-memory DB
-                try {
-                    const geoip = require('geoip-lite');
-                    geoip.reloadDataSync();
-                    console.log('[GeoIP] ✅ Database updated and reloaded successfully');
-
-                    // Test with a known IP to verify
-                    const testLookup = geoip.lookup('8.8.8.8');
-                    if (testLookup) {
-                        console.log(`[GeoIP] 🧪 Verification: 8.8.8.8 → ${testLookup.country}, ${testLookup.city || 'N/A'}`);
-                    }
-                } catch (reloadErr) {
-                    console.error('[GeoIP] ⚠️ DB updated but reload failed:', reloadErr.message);
-                }
-            }
-        );
-    } catch (err) {
-        console.error('[GeoIP] ❌ Background update error:', err.message);
-    }
-}
+// GeoIP update logic is in utils/geoipUpdate.js (shared with admin route)
 
 startServer();

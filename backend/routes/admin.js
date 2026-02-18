@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
+const { updateGeoIPDatabase } = require('../utils/geoipUpdate');
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
 
@@ -44,60 +45,16 @@ router.use((req, res, next) => {
 /**
  * POST /api/admin/update-geoip
  * Triggers a GeoIP MaxMind database update (non-blocking).
- *
- * Requires ADMIN_SECRET header and optionally MAXMIND_LICENSE_KEY env var.
  */
 router.post('/update-geoip', async (req, res) => {
-    try {
-        const { exec } = require('child_process');
+    // Respond immediately — update runs in background
+    res.json({
+        success: true,
+        message: 'GeoIP database update started (runs in background)',
+    });
 
-        console.log('[Admin] Starting GeoIP database update...');
-
-        // Non-blocking: exec runs in a child process, does NOT block event loop
-        exec(
-            'node node_modules/geoip-lite/scripts/updatedb.js',
-            {
-                cwd: process.cwd(),
-                timeout: 180000, // 3 min timeout
-                env: {
-                    ...process.env,
-                    ...(process.env.MAXMIND_LICENSE_KEY && {
-                        LICENSE_KEY: process.env.MAXMIND_LICENSE_KEY,
-                    }),
-                },
-            },
-            (error, stdout, stderr) => {
-                if (error) {
-                    console.error('[Admin] GeoIP update failed:', error.message);
-                    // Response already sent — just log
-                    return;
-                }
-
-                // Reload the in-memory DB
-                try {
-                    const geoip = require('geoip-lite');
-                    geoip.reloadDataSync();
-                    console.log('[Admin] GeoIP database updated and reloaded successfully');
-                } catch (reloadErr) {
-                    console.error('[Admin] GeoIP reload failed:', reloadErr.message);
-                }
-            }
-        );
-
-        // Respond immediately — update continues in background
-        res.json({
-            success: true,
-            message: 'GeoIP database update started (runs in background)',
-        });
-    } catch (error) {
-        console.error('[Admin] GeoIP update failed:', error.message);
-        res.status(500).json({
-            success: false,
-            error: 'GeoIP update failed',
-            details: error.message,
-            code: 'GEOIP_UPDATE_FAILED',
-        });
-    }
+    // Fire-and-forget
+    updateGeoIPDatabase();
 });
 
 module.exports = router;
