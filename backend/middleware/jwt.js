@@ -62,10 +62,19 @@ const authenticateJWT = async (req, res, next) => {
                 code: 'TOKEN_EXPIRED',
             });
         }
-        return res.status(401).json({
+        if (err.name === 'JsonWebTokenError' || err.name === 'NotBeforeError') {
+            return res.status(401).json({
+                success: false,
+                error: 'Invalid token',
+                code: 'INVALID_TOKEN',
+            });
+        }
+        // DB or other unexpected errors — don't tell client their token is bad
+        console.error('[JWT] Unexpected error during authentication:', err.message);
+        return res.status(503).json({
             success: false,
-            error: 'Invalid token',
-            code: 'INVALID_TOKEN',
+            error: 'Authentication service temporarily unavailable',
+            code: 'SERVER_ERROR',
         });
     }
 };

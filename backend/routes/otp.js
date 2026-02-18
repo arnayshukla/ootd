@@ -119,6 +119,7 @@ router.post('/verify', async (req, res) => {
             email: email.toLowerCase(),
             purpose,
             verified: false,
+            expiresAt: { $gt: new Date() }, // Application-level check — TTL cleanup has ~60s lag
         }).sort({ createdAt: -1 });
 
         if (!otpRecord) {
