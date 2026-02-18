@@ -81,7 +81,15 @@ router.post('/send', sendOtpLimiter, async (req, res) => {
 
             console.log(`[OTP] Sent ${purpose} OTP to ${email}`);
         } else {
-            console.warn(`[OTP] Resend not configured. OTP for ${email}: ${otpCode}`);
+            if (process.env.NODE_ENV === 'production') {
+                console.error('[OTP] RESEND_API_KEY not configured in production — OTP not sent');
+                return res.status(503).json({
+                    success: false,
+                    error: 'Email service not configured',
+                    code: 'EMAIL_SERVICE_UNAVAILABLE',
+                });
+            }
+            console.warn(`[OTP] Dev mode — OTP for ${email}: ${otpCode}`);
         }
 
         res.json({

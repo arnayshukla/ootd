@@ -71,13 +71,15 @@ class AuthService {
     if (token == null) return false;
 
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}/api/user/refresh-token'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.backendUrl}/api/user/refresh-token'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -95,7 +97,7 @@ class AuthService {
   }
 
   /// Build authorization headers for API requests.
-  /// Uses JWT Bearer token if available, falls back to API key.
+  /// Uses JWT Bearer token. Throws if no valid token is available.
   static Future<Map<String, String>> authHeaders({
     String? deviceId,
     bool includeContentType = true,
@@ -109,7 +111,9 @@ class AuthService {
     if (token != null) {
       headers['Authorization'] = 'Bearer $token';
     } else {
-      headers['x-api-key'] = ApiConfig.apiKey;
+      // Token expired and refresh failed — clear stale token and signal re-auth
+      await clearToken();
+      throw AuthException('Authentication expired. Please re-register.');
     }
 
     if (deviceId != null) {
@@ -140,4 +144,13 @@ class AuthService {
       return null;
     }
   }
+}
+
+/// Thrown when authentication has expired and re-registration is required.
+class AuthException implements Exception {
+  final String message;
+  AuthException(this.message);
+
+  @override
+  String toString() => 'AuthException: $message';
 }
