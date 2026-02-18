@@ -9,6 +9,12 @@ const { exec } = require('child_process');
  */
 function updateGeoIPDatabase() {
     return new Promise((resolve) => {
+        if (!process.env.MAXMIND_LICENSE_KEY) {
+            console.log('[GeoIP] ℹ️ MAXMIND_LICENSE_KEY not set — skipping DB update (using bundled DB)');
+            resolve({ success: false, message: 'No license key configured' });
+            return;
+        }
+
         console.log('[GeoIP] 🔄 Starting database update...');
 
         exec(
@@ -26,6 +32,7 @@ function updateGeoIPDatabase() {
             (error, stdout, stderr) => {
                 if (error) {
                     console.error('[GeoIP] ❌ Database update failed:', error.message);
+                    if (stderr) console.error('[GeoIP] stderr:', stderr.trim());
                     resolve({ success: false, message: error.message });
                     return;
                 }
