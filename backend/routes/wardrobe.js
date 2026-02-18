@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const WardrobeItem = require('../models/WardrobeItem');
+const User = require('../models/User');
 const { validate, schemas } = require('../middleware/validators');
+const { getDeviceId } = require('../utils/getDeviceId');
 
 /**
  * POST /api/wardrobe/sync
@@ -9,8 +11,8 @@ const { validate, schemas } = require('../middleware/validators');
  */
 router.post('/sync', validate(schemas.wardrobeSync), async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
-        
+        const deviceId = getDeviceId(req);
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -20,7 +22,7 @@ router.post('/sync', validate(schemas.wardrobeSync), async (req, res) => {
         }
 
         const { items } = req.body;
-        
+
         if (!items || items.length === 0) {
             return res.json({
                 success: true,
@@ -35,9 +37,9 @@ router.post('/sync', validate(schemas.wardrobeSync), async (req, res) => {
 
         // Process each item
         for (const item of items) {
-            const existingItem = await WardrobeItem.findOne({ 
-                deviceId, 
-                localId: item.localId 
+            const existingItem = await WardrobeItem.findOne({
+                deviceId,
+                localId: item.localId
             });
 
             if (item.isDeleted) {
@@ -71,6 +73,19 @@ router.post('/sync', validate(schemas.wardrobeSync), async (req, res) => {
 
         console.log(`[WARDROBE] Sync for ${deviceId.substring(0, 8)}...: ${created} created, ${updated} updated, ${deleted} deleted`);
 
+        // Update user stats asynchronously
+        User.findOne({ deviceId }).then(async (user) => {
+            if (!user) return;
+            const allItems = await WardrobeItem.find({ deviceId, isDeleted: { $ne: true } });
+            const breakdown = {};
+            for (const item of allItems) {
+                breakdown[item.category] = (breakdown[item.category] || 0) + 1;
+            }
+            user.stats.itemCount = allItems.length;
+            user.stats.categoryBreakdown = breakdown;
+            await user.save();
+        }).catch(err => console.error('Stats update error:', err));
+
         res.json({
             success: true,
             message: 'Sync complete',
@@ -98,8 +113,8 @@ router.post('/sync', validate(schemas.wardrobeSync), async (req, res) => {
  */
 router.get('/', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
-        
+        const deviceId = getDeviceId(req);
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -108,9 +123,9 @@ router.get('/', async (req, res) => {
             });
         }
 
-        const items = await WardrobeItem.find({ 
-            deviceId, 
-            isDeleted: { $ne: true } 
+        const items = await WardrobeItem.find({
+            deviceId,
+            isDeleted: { $ne: true }
         }).sort({ createdAt: -1 });
 
         res.json({
@@ -137,8 +152,8 @@ router.get('/', async (req, res) => {
  */
 router.post('/item', validate(schemas.wardrobeItem), async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
-        
+        const deviceId = getDeviceId(req);
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -162,7 +177,7 @@ router.post('/item', validate(schemas.wardrobeItem), async (req, res) => {
 
     } catch (error) {
         console.error('Error creating item:', error);
-        
+
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
@@ -185,9 +200,9 @@ router.post('/item', validate(schemas.wardrobeItem), async (req, res) => {
  */
 router.put('/item/:localId', validate(schemas.wardrobeItem), async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         const { localId } = req.params;
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -235,9 +250,9 @@ router.put('/item/:localId', validate(schemas.wardrobeItem), async (req, res) =>
  */
 router.delete('/item/:localId', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         const { localId } = req.params;
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -282,8 +297,8 @@ router.delete('/item/:localId', async (req, res) => {
  */
 router.get('/categories', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
-        
+        const deviceId = getDeviceId(req);
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,

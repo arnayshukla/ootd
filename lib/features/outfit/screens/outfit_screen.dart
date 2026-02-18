@@ -826,12 +826,12 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
         return;
       }
 
-      if (availableItems.length < 3) {
+      if (availableItems.length < 2) {
         if (mounted) {
           context.showSnackBarNow(
             SnackBar(
               content: Text(
-                'You need at least 3 clothing items. Current: ${availableItems.length}.',
+                'You need at least 2 clothing items. Current: ${availableItems.length}.',
               ),
               backgroundColor: AppColors.error,
               action: SnackBarAction(
@@ -866,9 +866,7 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
             weight: profile?.weight,
             gender: profile?.gender?.label,
             timeOfDay: _selectedTime.label,
-            lockedCategories: _lockedCategories.isNotEmpty
-                ? _lockedCategories.map((c) => c.label).toList()
-                : null,
+            age: profile?.age,
           );
 
           if (llmOutfits.isNotEmpty) {

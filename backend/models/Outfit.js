@@ -40,8 +40,13 @@ const outfitSchema = new mongoose.Schema({
     generationParams: {
         occasion: { type: String },
         timeOfDay: { type: String },
-        lockedCategories: [{ type: String }], // Categories user wanted to include (multi-select)
-        lockedItemId: { type: String }, // Specific item ID if locked
+        customInstructions: { type: String },
+        location: {
+            country: String,
+            city: String,
+            timezone: String,
+        },
+        userAge: { type: Number },
         userBmi: { type: Number },
         userHeight: { type: Number },
         userWeight: { type: Number },

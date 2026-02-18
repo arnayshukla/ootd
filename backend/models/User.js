@@ -40,14 +40,25 @@ const userSchema = new mongoose.Schema({
         appVersion: { type: String },
         platform: { type: String, enum: ['ios', 'android', 'unknown'], default: 'unknown' },
         lastSyncedAt: { type: Date },
-        // Cloudflare headers (for analytics/debugging)
-        cfHeaders: {
-            country: String,
-            city: String,
-            timezone: String,
-            ip: String, // Consider privacy implications
-        },
     },
+
+    // GeoIP-resolved location (from geoip-lite middleware)
+    lastGeo: {
+        country: String,
+        city: String,
+        timezone: String,
+        region: String,
+    },
+
+    // Aggregate stats (updated on sync)
+    stats: {
+        itemCount: { type: Number, default: 0 },
+        outfitCount: { type: Number, default: 0 },
+        categoryBreakdown: { type: Map, of: Number, default: {} },
+        lastGeneratedAt: { type: Date },
+    },
+
+    lastActiveAt: { type: Date },
 
     // Timestamps
     createdAt: { type: Date, default: Date.now },

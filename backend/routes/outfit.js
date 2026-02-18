@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const Outfit = require('../models/Outfit');
+const User = require('../models/User');
 const { validate, schemas } = require('../middleware/validators');
+const { getDeviceId } = require('../utils/getDeviceId');
 
 /**
  * POST /api/outfits/sync
@@ -9,8 +11,8 @@ const { validate, schemas } = require('../middleware/validators');
  */
 router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
-        
+        const deviceId = getDeviceId(req);
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -20,7 +22,7 @@ router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
         }
 
         const { outfits } = req.body;
-        
+
         if (!outfits || outfits.length === 0) {
             return res.json({
                 success: true,
@@ -34,9 +36,9 @@ router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
         let deleted = 0;
 
         for (const outfit of outfits) {
-            const existingOutfit = await Outfit.findOne({ 
-                deviceId, 
-                localId: outfit.localId 
+            const existingOutfit = await Outfit.findOne({
+                deviceId,
+                localId: outfit.localId
             });
 
             if (outfit.isDeleted) {
@@ -67,6 +69,13 @@ router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
 
         console.log(`[OUTFIT] Sync for ${deviceId.substring(0, 8)}...: ${created} created, ${updated} updated, ${deleted} deleted`);
 
+        User.findOne({ deviceId }).then(async (user) => {
+            if (!user) return;
+            const count = await Outfit.countDocuments({ deviceId, isDeleted: { $ne: true } });
+            user.stats.outfitCount = count;
+            await user.save();
+        }).catch(err => console.error('Outfit stats update error:', err));
+
         res.json({
             success: true,
             message: 'Sync complete',
@@ -94,8 +103,8 @@ router.post('/sync', validate(schemas.outfitSync), async (req, res) => {
  */
 router.get('/', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
-        
+        const deviceId = getDeviceId(req);
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
@@ -104,9 +113,9 @@ router.get('/', async (req, res) => {
             });
         }
 
-        const outfits = await Outfit.find({ 
-            deviceId, 
-            isDeleted: { $ne: true } 
+        const outfits = await Outfit.find({
+            deviceId,
+            isDeleted: { $ne: true }
         }).sort({ createdAt: -1 });
 
         res.json({
@@ -133,75 +142,54 @@ router.get('/', async (req, res) => {
  */
 router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
     try {
-        const { 
-            occasion, 
+        const {
+            occasion,
             timeOfDay,
-            wardrobe, 
-            bmi, 
-            height, 
-            weight, 
+            wardrobe,
+            bmi,
+            height,
+            weight,
             gender,
-            lockedCategories, // Array of category strings (multi-select)
-            lockedItemId,
+            age,
+            customInstructions,
         } = req.body;
 
-        console.log(`[GENERATE] Occasion: ${occasion}, Items: ${wardrobe.length}, Locked: ${lockedCategories?.length ? lockedCategories.join(', ') : 'none'}`);
+        const location = req.body.location || req.geo || null;
 
-        // Build system prompt
-        let systemPrompt = `You are a professional, inclusive fashion stylist designing outfits for a global and diverse audience. Create outfit recommendations using ONLY the provided wardrobe items and ONLY the provided item IDs.
+        console.log(`[GENERATE] Occasion: ${occasion}, Items: ${wardrobe.length}, Age: ${age || 'N/A'}, Location: ${location?.city || location?.country || 'unknown'}`);
+
+        const AI_MODEL = 'gpt-4.1-mini';
+
+        const systemPrompt = `You are a professional, inclusive fashion stylist designing outfits for a global and diverse audience. Create outfit recommendations using ONLY the provided wardrobe items and ONLY the provided item IDs.
 
 CRITICAL OUTFIT RULES (NON-NEGOTIABLE):
 1. Each outfit MUST include EXACTLY ONE of the following base structures:
    - Top + Bottom
-     - Top ∈ {T-Shirt, Shirt, Blouse, Tank, Hoodie, Sweater, Top, Sweatshirt, Kurta}
-     - Bottom ∈ {Jeans, Pants, Trousers, Shorts, Skirt, Leggings, Joggers}
+     - Top: T-Shirt, Shirt, Blouse, Tank, Hoodie, Sweater, Top, Sweatshirt, Kurta
+     - Bottom: Jeans, Pants, Trousers, Shorts, Skirt, Leggings, Joggers
    - OR a Dress/Jumpsuit (standalone; no top or bottom required)
    - OR ethnic wear combinations (Saree, Lehenga, Salwar Kameez, etc.)
 
 2. NEVER suggest an outfit missing a required base item.
 3. Optional but encouraged additions: Footwear, Outerwear, Accessories.
-4. Use ONLY item IDs provided in the wardrobe list.`;
-
-        // Add locked categories constraint (multi-select)
-        if (lockedCategories && lockedCategories.length > 0) {
-            if (lockedCategories.length === 1) {
-                systemPrompt += `
-
-SPECIAL REQUIREMENT:
-The user specifically wants to include a "${lockedCategories[0]}" in the outfit.
-You MUST include at least one ${lockedCategories[0]} item in EVERY outfit suggestion.
-Build the rest of the outfit around this required piece.`;
-            } else {
-                systemPrompt += `
-
-SPECIAL REQUIREMENT:
-The user wants to include items from these categories: ${lockedCategories.join(', ')}.
-You MUST include at least one item from EACH of these categories in EVERY outfit suggestion.
-Build the outfit around these required pieces.`;
-            }
-        }
-
-        if (lockedItemId) {
-            systemPrompt += `
-The specific item to include is: ${lockedItemId}
-This exact item MUST appear in every outfit.`;
-        }
-
-        systemPrompt += `
+4. Use ONLY item IDs provided in the wardrobe list.
+5. Prefer items that appear in fewer saved outfits (lower outfit_count). Give higher novelty weight to less-used items.
+6. Favorite items (is_favorite: true) should receive a slight preference boost.
 
 DIVERSITY & INCLUSIVITY GUIDELINES:
-- Treat all clothing as gender-neutral unless specified otherwise.
+- Treat all clothing as gender-neutral unless the user specifies otherwise.
 - Avoid stereotypes and use inclusive language.
-- Consider climate, geography, and season.
-- Account for body type if BMI is provided.
+- Consider climate, geography, location, and local fashion trends.
+- Account for body type, age, and BMI when provided.
+- Ensure age-appropriate recommendations.
 
 STYLE & FASHION PRINCIPLES:
 - Maintain color harmony.
-- Ensure style consistency.
-- Match outfits to occasion.
+- Ensure style consistency within each outfit.
+- Match outfits to the occasion and time of day.
+- Consider local weather and seasonal trends based on location.
 
-OUTPUT FORMAT (STRICT):
-Return JSON ONLY with this exact structure:
+OUTPUT FORMAT (STRICT JSON -- no markdown, no extra text):
 {
   "outfits": [
     {
@@ -212,32 +200,44 @@ Return JSON ONLY with this exact structure:
   ]
 }
 
-Suggest up to 3 outfits.`;
+Rank the 3 outfits from best to good. Return exactly 3 outfits.`;
 
-        // Build user prompt
         let userPrompt = `Occasion: ${occasion}\n`;
-        
+
         if (timeOfDay) userPrompt += `Time of Day: ${timeOfDay}\n`;
+        if (age) userPrompt += `User Age: ${age}\n`;
+        if (gender) userPrompt += `User Gender: ${gender}\n`;
         if (height && weight) {
             userPrompt += `User Height: ${height.toFixed(0)} cm\n`;
             userPrompt += `User Weight: ${weight.toFixed(1)} kg\n`;
         }
         if (bmi) userPrompt += `User BMI: ${bmi.toFixed(1)}\n`;
-        if (gender) userPrompt += `User Gender: ${gender}\n`;
-        if (lockedCategories && lockedCategories.length > 0) {
-            userPrompt += `\n⚠️ REQUIRED: Include items from these categories in every outfit: ${lockedCategories.join(', ')}.\n`;
+
+        if (location) {
+            const parts = [location.city, location.country].filter(Boolean);
+            if (parts.length > 0) {
+                userPrompt += `Location: ${parts.join(', ')}\n`;
+            }
+            if (location.timezone) {
+                userPrompt += `Timezone: ${location.timezone}\n`;
+            }
+        }
+
+        if (customInstructions && customInstructions.trim()) {
+            userPrompt += `\nUser Instructions: ${customInstructions.trim()}\n`;
         }
 
         userPrompt += '\nAvailable wardrobe items:\n';
         wardrobe.forEach(item => {
-            userPrompt += `- ${item.id}: ${item.type} (${item.color || 'unknown color'}, ${item.material || 'unknown material'}, ${item.style || 'casual'} style, ${item.fit || 'regular'} fit)`;
-            if (item.notes) userPrompt += ` [Note: ${item.notes}]`;
-            userPrompt += '\n';
+            let line = `- ${item.id}: ${item.type} (${item.color || 'unknown color'}, ${item.material || 'unknown material'}, ${item.style || 'casual'} style, ${item.fit || 'regular'} fit)`;
+            if (item.outfitCount !== undefined) line += ` [used in ${item.outfitCount} outfit${item.outfitCount !== 1 ? 's' : ''}]`;
+            if (item.isFavorite) line += ` [FAVORITE]`;
+            if (item.notes) line += ` [Note: ${item.notes}]`;
+            userPrompt += line + '\n';
         });
 
-        userPrompt += '\nSuggest 3 complete outfits using these items.';
+        userPrompt += '\nSuggest 3 complete outfits, ranked from best to good.';
 
-        // Call OpenAI
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -245,13 +245,13 @@ Suggest up to 3 outfits.`;
                 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
             },
             body: JSON.stringify({
-                model: 'gpt-4o-mini',
+                model: AI_MODEL,
                 messages: [
                     { role: 'system', content: systemPrompt },
                     { role: 'user', content: userPrompt },
                 ],
                 temperature: 0.7,
-                max_tokens: 1024,
+                max_tokens: 1500,
                 response_format: { type: 'json_object' },
             }),
         });
@@ -269,15 +269,15 @@ Suggest up to 3 outfits.`;
         const data = await response.json();
         const outfitSuggestions = JSON.parse(data.choices[0].message.content);
 
-        // Add generation metadata to each outfit
         const enrichedOutfits = outfitSuggestions.outfits.map(outfit => ({
             ...outfit,
-            aiModel: 'gpt-4o-mini',
+            aiModel: AI_MODEL,
             generationParams: {
                 occasion,
                 timeOfDay,
-                lockedCategories,
-                lockedItemId,
+                customInstructions: customInstructions || undefined,
+                location: location || undefined,
+                userAge: age,
                 userBmi: bmi,
                 userHeight: height,
                 userWeight: weight,
@@ -311,9 +311,9 @@ Suggest up to 3 outfits.`;
  */
 router.delete('/:localId', async (req, res) => {
     try {
-        const deviceId = req.headers['x-device-id'];
+        const deviceId = getDeviceId(req);
         const { localId } = req.params;
-        
+
         if (!deviceId) {
             return res.status(400).json({
                 success: false,
