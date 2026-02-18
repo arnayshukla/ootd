@@ -18,12 +18,13 @@ const resolveGeoIP = (req, res, next) => {
                 region: lookup.region || undefined,
                 ll: lookup.ll || undefined,
             };
-            console.log(`[GeoIP] ${req.method} ${req.path} | IP: ${ip} → ${geo.country}, ${geo.city || 'N/A'} (${geo.timezone || 'N/A'})`);
+            // Log only on state-changing requests (not GET) to reduce noise
+            if (req.method !== 'GET') {
+                console.log(`[GeoIP] ${req.method} ${req.path} | IP: ${ip} → ${geo.country}, ${geo.city || 'N/A'} (${geo.timezone || 'N/A'})`);
+            }
         } else {
             console.log(`[GeoIP] ${req.method} ${req.path} | IP: ${ip} → No geo data found`);
         }
-    } else {
-        console.log(`[GeoIP] ${req.method} ${req.path} | IP: ${ip || 'unknown'} (local/private — skipped)`);
     }
 
     req.geo = geo;

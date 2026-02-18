@@ -30,10 +30,18 @@ const otpSchema = new mongoose.Schema({
         type: Boolean,
         default: false,
     },
+    // TTL field: controls when MongoDB auto-deletes the document.
+    // Initially set to createdAt (5 min from creation).
+    // When OTP is verified, this is bumped to verifiedAt + 10 min
+    // so the /recover endpoint has time to read the verified doc.
+    expiresAt: {
+        type: Date,
+        required: true,
+        index: { expireAfterSeconds: 0 }, // TTL index: delete when now >= expiresAt
+    },
     createdAt: {
         type: Date,
         default: Date.now,
-        expires: 300, // TTL index: auto-delete after 5 minutes
     },
 });
 
@@ -50,6 +58,15 @@ otpSchema.statics.hashOtp = function (otp) {
 otpSchema.methods.verifyOtp = function (otp) {
     const hash = crypto.createHash('sha256').update(otp).digest('hex');
     return hash === this.otpHash;
+};
+
+/**
+ * Mark OTP as verified and extend its TTL.
+ * Gives the client 10 more minutes to call /recover after verification.
+ */
+otpSchema.methods.markVerified = function () {
+    this.verified = true;
+    this.expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 min from now
 };
 
 const Otp = mongoose.model('Otp', otpSchema);

@@ -1,10 +1,12 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
 
 /**
- * Middleware: verify admin secret for all admin routes
+ * Middleware: verify admin secret for all admin routes.
+ * Uses timing-safe comparison to prevent timing attacks.
  */
 router.use((req, res, next) => {
     if (!ADMIN_SECRET) {
@@ -16,7 +18,19 @@ router.use((req, res, next) => {
     }
 
     const provided = req.headers['x-admin-secret'];
-    if (!provided || provided !== ADMIN_SECRET) {
+    if (!provided) {
+        return res.status(403).json({
+            success: false,
+            error: 'Forbidden',
+            code: 'INVALID_ADMIN_SECRET',
+        });
+    }
+
+    // Timing-safe comparison to prevent timing attacks
+    const expected = Buffer.from(ADMIN_SECRET, 'utf8');
+    const actual = Buffer.from(provided, 'utf8');
+
+    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
         return res.status(403).json({
             success: false,
             error: 'Forbidden',
@@ -29,48 +43,51 @@ router.use((req, res, next) => {
 
 /**
  * POST /api/admin/update-geoip
- * Triggers a GeoIP MaxMind database update.
- * The geoip-lite package ships a bundled DB that gets stale over time.
- * This endpoint triggers a fresh download from MaxMind.
+ * Triggers a GeoIP MaxMind database update (non-blocking).
  *
  * Requires ADMIN_SECRET header and optionally MAXMIND_LICENSE_KEY env var.
  */
 router.post('/update-geoip', async (req, res) => {
     try {
-        // geoip-lite uses a child process to update, so we shell out to the update script
-        const { execSync } = require('child_process');
+        const { exec } = require('child_process');
 
         console.log('[Admin] Starting GeoIP database update...');
 
-        // The geoip-lite package provides an update script
-        // MAXMIND_LICENSE_KEY env var is optional but recommended for direct MaxMind downloads
-        const result = execSync(
+        // Non-blocking: exec runs in a child process, does NOT block event loop
+        exec(
             'node node_modules/geoip-lite/scripts/updatedb.js',
             {
                 cwd: process.cwd(),
-                timeout: 120000, // 2 min timeout
-                encoding: 'utf8',
+                timeout: 180000, // 3 min timeout
                 env: {
                     ...process.env,
-                    // Pass license key if available
                     ...(process.env.MAXMIND_LICENSE_KEY && {
                         LICENSE_KEY: process.env.MAXMIND_LICENSE_KEY,
                     }),
                 },
+            },
+            (error, stdout, stderr) => {
+                if (error) {
+                    console.error('[Admin] GeoIP update failed:', error.message);
+                    // Response already sent — just log
+                    return;
+                }
+
+                // Reload the in-memory DB
+                try {
+                    const geoip = require('geoip-lite');
+                    geoip.reloadDataSync();
+                    console.log('[Admin] GeoIP database updated and reloaded successfully');
+                } catch (reloadErr) {
+                    console.error('[Admin] GeoIP reload failed:', reloadErr.message);
+                }
             }
         );
 
-        // Reload the geoip-lite module to pick up new data
-        // geoip-lite caches data in memory, so we need to tell it to reload
-        const geoip = require('geoip-lite');
-        geoip.reloadDataSync();
-
-        console.log('[Admin] GeoIP database updated successfully');
-
+        // Respond immediately — update continues in background
         res.json({
             success: true,
-            message: 'GeoIP database updated and reloaded',
-            output: result.substring(0, 500), // Truncate long output
+            message: 'GeoIP database update started (runs in background)',
         });
     } catch (error) {
         console.error('[Admin] GeoIP update failed:', error.message);

@@ -63,6 +63,7 @@ router.post('/send', sendOtpLimiter, async (req, res) => {
             otpHash,
             deviceId,
             purpose,
+            expiresAt: new Date(Date.now() + 5 * 60 * 1000), // 5 min TTL
         });
 
         if (resend) {
@@ -148,7 +149,7 @@ router.post('/verify', async (req, res) => {
             });
         }
 
-        otpRecord.verified = true;
+        otpRecord.markVerified();
         await otpRecord.save();
 
         await Otp.deleteMany({

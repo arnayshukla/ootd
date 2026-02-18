@@ -82,23 +82,32 @@ app.get('/health', (req, res) => {
 // ==================== GeoIP (all requests) ====================
 app.use(resolveGeoIP);
 
-// ==================== Public Routes (API key only -- no JWT) ====================
+// ==================== Public Routes (no JWT) ====================
 
-// Registration + token issuance: bootstrap endpoint
-// Recovery: also public since user has no token yet
-// Token refresh: accepts expired tokens within grace window
-// OTP: public since used during registration/recovery before JWT is obtained
-//
-// Note: We use app.use() (not app.post()) because Express Router
-// requires app.use() to strip the mount-path prefix before matching
-// internal routes.
-app.use('/api/user/register', validateApiKey, generalLimiter, userRoutes);
-app.use('/api/user/refresh-token', generalLimiter, userRoutes);
-app.use('/api/user/recover', validateApiKey, generalLimiter, userRoutes);
+// OTP routes: public, API key protected
 app.use('/api/otp', validateApiKey, generalLimiter, otpRoutes);
 
-// Admin routes (no JWT -- protected by ADMIN_SECRET)
+// Admin routes: no JWT, protected by ADMIN_SECRET header
 app.use('/api/admin', adminRoutes);
+
+// Public user routes: specific POST endpoints that need to work before JWT is obtained.
+// We apply path-specific middleware inline rather than mounting the router at sub-paths
+// (which would break path-stripping for Express Router).
+app.post('/api/user/register', validateApiKey, generalLimiter, (req, res, next) => {
+    // Forward to the user router with the correct path
+    req.url = '/register';
+    userRoutes(req, res, next);
+});
+
+app.post('/api/user/refresh-token', generalLimiter, (req, res, next) => {
+    req.url = '/refresh-token';
+    userRoutes(req, res, next);
+});
+
+app.post('/api/user/recover', validateApiKey, generalLimiter, (req, res, next) => {
+    req.url = '/recover';
+    userRoutes(req, res, next);
+});
 
 // ==================== Protected Routes (JWT required) ====================
 
@@ -111,7 +120,7 @@ app.use('/api/user', userRoutes);
 app.use('/api/wardrobe', wardrobeRoutes);
 
 // Outfit routes — apply stricter AI rate limit on /generate BEFORE mounting router
-// (aiLimiter must come first; the router handles and responds, so middleware
+// (aiLimiter must run first; the router handles and responds, so middleware
 //  mounted after the router is unreachable)
 app.use('/api/outfits/generate', aiLimiter);
 app.use('/api/outfits', outfitRoutes);
