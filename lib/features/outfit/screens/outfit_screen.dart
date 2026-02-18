@@ -22,6 +22,14 @@ class OutfitScreen extends ConsumerStatefulWidget {
 }
 
 class _OutfitScreenState extends ConsumerState<OutfitScreen> {
+  late final GlobalKey _fabKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _fabKey = TourService.instance.newOutfitFabKey;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -44,7 +52,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           : _buildOutfitGrid(savedOutfits),
       floatingActionButton:
           FloatingActionButton.extended(
-                key: TourService.instance.newOutfitFabKey,
+                key: _fabKey,
                 heroTag: 'outfit_new_outfit_fab',
                 onPressed: () => _showGenerateSheet(context),
                 icon: const Icon(Icons.auto_awesome),
