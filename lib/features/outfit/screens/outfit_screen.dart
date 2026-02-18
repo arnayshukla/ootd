@@ -896,10 +896,12 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
               throw Exception('No valid items in outfit');
             }
 
-            setState(() {
-              _suggestedItems = items;
-              _aiReasoning = reasoning;
-            });
+            if (mounted) {
+              setState(() {
+                _suggestedItems = items;
+                _aiReasoning = reasoning;
+              });
+            }
             debugPrint(
               'State updated: _suggestedItems now has ${_suggestedItems.length} items',
             );
@@ -959,10 +961,12 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
         outfit.add(accessories.first);
       }
 
-      setState(() {
-        _suggestedItems = outfit;
-        _aiReasoning = null;
-      });
+      if (mounted) {
+        setState(() {
+          _suggestedItems = outfit;
+          _aiReasoning = null;
+        });
+      }
 
       // Scroll to show the generated results
       if (outfit.isNotEmpty) {

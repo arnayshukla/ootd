@@ -162,6 +162,10 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
           initialDrapingStyle: item.drapingStyle,
           initialBrand: item.brand,
           initialNotes: item.notes,
+          initialCustomFitName: item.customFitName,
+          initialCustomStyleName: item.customStyleName,
+          initialCustomPatternName: item.customPatternName,
+          initialCustomMaterialName: item.customMaterialName,
           // Apply edits and return to grid
           onApply: (editedData) {
             setState(() {
