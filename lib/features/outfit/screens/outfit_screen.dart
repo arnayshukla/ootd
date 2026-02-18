@@ -826,12 +826,12 @@ class _GenerateOutfitSheetState extends ConsumerState<_GenerateOutfitSheet> {
         return;
       }
 
-      if (availableItems.length < 3) {
+      if (availableItems.length < 2) {
         if (mounted) {
           context.showSnackBarNow(
             SnackBar(
               content: Text(
-                'You need at least 3 clothing items. Current: ${availableItems.length}.',
+                'You need at least 2 clothing items. Current: ${availableItems.length}.',
               ),
               backgroundColor: AppColors.error,
               action: SnackBarAction(

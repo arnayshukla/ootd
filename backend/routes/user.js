@@ -164,6 +164,15 @@ router.get('/:deviceId', async (req, res) => {
     try {
         const { deviceId } = req.params;
 
+        // Authorization: ensure user can only access their own data
+        if (req.deviceId && req.deviceId !== deviceId) {
+            return res.status(403).json({
+                success: false,
+                error: 'Not authorized to access this user',
+                code: 'FORBIDDEN',
+            });
+        }
+
         const user = await User.findOne({ deviceId });
 
         if (!user) {
@@ -209,6 +218,16 @@ router.get('/:deviceId', async (req, res) => {
 router.put('/:deviceId', validate(schemas.updateUser), async (req, res) => {
     try {
         const { deviceId } = req.params;
+
+        // Authorization: ensure user can only update their own data
+        if (req.deviceId && req.deviceId !== deviceId) {
+            return res.status(403).json({
+                success: false,
+                error: 'Not authorized to update this user',
+                code: 'FORBIDDEN',
+            });
+        }
+
         const { email, profile, preferences, metadata } = req.body;
 
         const user = await User.findOne({ deviceId });
@@ -330,6 +349,15 @@ router.post('/recover', validate(schemas.recover), async (req, res) => {
 router.delete('/:deviceId', async (req, res) => {
     try {
         const { deviceId } = req.params;
+
+        // Authorization: ensure user can only delete their own data
+        if (req.deviceId && req.deviceId !== deviceId) {
+            return res.status(403).json({
+                success: false,
+                error: 'Not authorized to delete this user',
+                code: 'FORBIDDEN',
+            });
+        }
 
         const user = await User.findOneAndDelete({ deviceId });
 

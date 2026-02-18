@@ -85,15 +85,16 @@ app.use(resolveGeoIP);
 // ==================== Public Routes (API key only -- no JWT) ====================
 
 // Registration + token issuance: bootstrap endpoint
-app.post('/api/user/register', validateApiKey, generalLimiter, userRoutes);
-
-// Token refresh: accepts expired tokens within grace window
-app.post('/api/user/refresh-token', generalLimiter, userRoutes);
-
 // Recovery: also public since user has no token yet
-app.post('/api/user/recover', validateApiKey, generalLimiter, userRoutes);
-
+// Token refresh: accepts expired tokens within grace window
 // OTP: public since used during registration/recovery before JWT is obtained
+//
+// Note: We use app.use() (not app.post()) because Express Router
+// requires app.use() to strip the mount-path prefix before matching
+// internal routes.
+app.use('/api/user/register', validateApiKey, generalLimiter, userRoutes);
+app.use('/api/user/refresh-token', generalLimiter, userRoutes);
+app.use('/api/user/recover', validateApiKey, generalLimiter, userRoutes);
 app.use('/api/otp', validateApiKey, generalLimiter, otpRoutes);
 
 // ==================== Protected Routes (JWT required) ====================
