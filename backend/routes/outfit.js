@@ -195,6 +195,7 @@ STYLING & RANKING LOGIC
 ────────────────────────
 • Match outfits to the stated occasion, time of day, and setting
 • Maintain color harmony and style consistency
+• In reasoning text, use descriptive color names (e.g. "warm red", "charcoal grey") — never raw hex codes
 • Balance silhouette proportions
 • Prioritize comfort, wearability, and versatility
 • If an item is marked as a favorite (is_favorite: true), prioritize it when appropriate

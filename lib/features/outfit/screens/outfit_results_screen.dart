@@ -8,6 +8,8 @@ import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 
 /// Displays up to 3 ranked AI-generated outfit suggestions in a page-view carousel.
+/// Each card can be individually saved or rejected. Cards are removed from the
+/// carousel on action. When all cards are resolved, auto-pops to outfit screen.
 class OutfitResultsScreen extends StatefulWidget {
   final List<Map<String, dynamic>> outfits;
   final OccasionType occasion;
@@ -26,12 +28,14 @@ class OutfitResultsScreen extends StatefulWidget {
 
 class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
   late final PageController _pageController;
+  late List<Map<String, dynamic>> _remainingOutfits;
   int _currentPage = 0;
-  final Set<int> _savedIndices = {};
+  bool _isAnimating = false;
 
   @override
   void initState() {
     super.initState();
+    _remainingOutfits = List.from(widget.outfits);
     _pageController = PageController(viewportFraction: 0.9);
   }
 
@@ -42,7 +46,9 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
   }
 
   Future<void> _saveOutfit(int index) async {
-    final outfitData = widget.outfits[index];
+    if (_isAnimating) return;
+
+    final outfitData = _remainingOutfits[index];
     final items = outfitData['items'] as List<ClothingItem>;
 
     final outfit = Outfit(
@@ -63,14 +69,45 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
     await DatabaseService.saveOutfit(outfit);
 
     if (mounted) {
-      setState(() => _savedIndices.add(index));
       context.showSnackBarNow(
         const SnackBar(
           content: Text('Outfit saved!'),
           backgroundColor: AppColors.success,
+          duration: Duration(milliseconds: 800),
         ),
       );
+      _removeCard(index);
     }
+  }
+
+  void _rejectOutfit(int index) {
+    if (_isAnimating) return;
+    _removeCard(index);
+  }
+
+  void _removeCard(int index) {
+    setState(() {
+      _isAnimating = true;
+      _remainingOutfits.removeAt(index);
+
+      if (_remainingOutfits.isEmpty) {
+        // All resolved — pop back to outfit screen
+        Navigator.of(context).pop();
+        return;
+      }
+
+      // Adjust current page if needed
+      if (_currentPage >= _remainingOutfits.length) {
+        _currentPage = _remainingOutfits.length - 1;
+      }
+    });
+
+    // Rebuild PageView with new list after a brief delay for setState
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (mounted) {
+        setState(() => _isAnimating = false);
+      }
+    });
   }
 
   @override
@@ -90,18 +127,25 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
           icon: const Icon(Icons.arrow_back_ios_rounded),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Regenerate',
+            onPressed: () => Navigator.of(context).pop('regenerate'),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
           children: [
             // Page indicator
-            if (widget.outfits.length > 1)
+            if (_remainingOutfits.length > 1)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(
-                    widget.outfits.length,
+                    _remainingOutfits.length,
                     (i) => AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
                       margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -122,63 +166,10 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: widget.outfits.length,
+                itemCount: _remainingOutfits.length,
                 onPageChanged: (page) => setState(() => _currentPage = page),
                 itemBuilder: (context, index) =>
-                    _buildOutfitCard(widget.outfits[index], index),
-              ),
-            ),
-
-            // Bottom actions
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  // Regenerate button
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Regenerate'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(color: AppColors.surfaceBorder),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Save current outfit button
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _savedIndices.contains(_currentPage)
-                          ? null
-                          : () => _saveOutfit(_currentPage),
-                      icon: Icon(
-                        _savedIndices.contains(_currentPage)
-                            ? Icons.check
-                            : Icons.bookmark_add_outlined,
-                      ),
-                      label: Text(
-                        _savedIndices.contains(_currentPage)
-                            ? 'Saved'
-                            : 'Save Outfit',
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: AppColors.accent,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppColors.surface,
-                        disabledForegroundColor: AppColors.success,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                    _buildOutfitCard(_remainingOutfits[index], index),
               ),
             ),
           ],
@@ -190,7 +181,6 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
   Widget _buildOutfitCard(Map<String, dynamic> outfitData, int index) {
     final name = outfitData['name'] as String? ?? 'Outfit ${index + 1}';
     final items = outfitData['items'] as List<ClothingItem>;
-    final formula = outfitData['formula'] as String?;
     final rank = outfitData['rank'] as int?;
     final occasionFit = outfitData['occasionFit'] as String?;
     final silhouetteLogic = outfitData['silhouetteLogic'] as String?;
@@ -210,121 +200,157 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: _savedIndices.contains(index)
-                ? AppColors.success.withValues(alpha: 0.5)
-                : AppColors.surfaceBorder,
-          ),
+          border: Border.all(color: AppColors.surfaceBorder),
         ),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-            // Rank badge + name
-            Row(
-              children: [
-                if (rank != null) ...[
-                  _buildRankBadge(rank),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            // Scrollable card body
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // Rank badge + name
+                  Row(
                     children: [
-                      Text(
-                        name,
-                        style: AppTypography.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (formula != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          formula,
-                          style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
+                      if (rank != null) ...[
+                        _buildRankBadge(rank),
+                        const SizedBox(width: 12),
                       ],
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: AppTypography.titleMedium,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                if (_savedIndices.contains(index))
-                  Icon(Icons.check_circle, color: AppColors.success, size: 24),
-              ],
-            ),
 
-            const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-            // Item preview images
-            SizedBox(
-              height: 110,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: items.length,
-                itemBuilder: (context, i) {
-                  final item = items[i];
-                  return Container(
-                    width: 85,
-                    margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.surfaceBorder),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(11),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.file(
-                            File(item.imagePath),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: AppColors.surfaceLight,
-                              child: const Icon(
-                                Icons.broken_image,
-                                color: AppColors.textTertiary,
-                              ),
-                            ),
+                  // Item preview images
+                  SizedBox(
+                    height: 110,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: items.length,
+                      itemBuilder: (context, i) {
+                        final item = items[i];
+                        return Container(
+                          width: 85,
+                          margin: const EdgeInsets.only(right: 10),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.surfaceBorder),
                           ),
-                          Positioned(
-                            bottom: 0,
-                            left: 0,
-                            right: 0,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 3),
-                              color: Colors.black.withValues(alpha: 0.7),
-                              child: Text(
-                                item.category.label,
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 10,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.file(
+                                  File(item.imagePath),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    color: AppColors.surfaceLight,
+                                    child: const Icon(
+                                      Icons.broken_image,
+                                      color: AppColors.textTertiary,
+                                    ),
+                                  ),
                                 ),
-                                textAlign: TextAlign.center,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                                Positioned(
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 3,
+                                    ),
+                                    color: Colors.black.withValues(alpha: 0.7),
+                                    child: Text(
+                                      item.category.label,
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ).animate().fadeIn(
+                          duration: 200.ms,
+                          delay: (i * 60).ms,
+                        );
+                      },
                     ),
-                  ).animate().fadeIn(duration: 200.ms, delay: (i * 60).ms);
-                },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Reasoning section
+                  if (hasStructuredReasoning)
+                    _buildStructuredReasoning(
+                      occasionFit: occasionFit,
+                      silhouetteLogic: silhouetteLogic,
+                      colorLogic: colorLogic,
+                      comfortPracticality: comfortPracticality,
+                    )
+                  else if (legacyReasoning != null &&
+                      legacyReasoning.isNotEmpty)
+                    _buildLegacyReasoning(legacyReasoning),
+                ],
               ),
             ),
 
-            const SizedBox(height: 16),
-
-            // Reasoning section
-            if (hasStructuredReasoning)
-              _buildStructuredReasoning(
-                occasionFit: occasionFit,
-                silhouetteLogic: silhouetteLogic,
-                colorLogic: colorLogic,
-                comfortPracticality: comfortPracticality,
-              )
-            else if (legacyReasoning != null && legacyReasoning.isNotEmpty)
-              _buildLegacyReasoning(legacyReasoning),
+            // Per-card action buttons (save / reject)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  // Reject
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _isAnimating
+                          ? null
+                          : () => _rejectOutfit(index),
+                      icon: const Icon(Icons.close, size: 18),
+                      label: const Text('Skip'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        foregroundColor: AppColors.textSecondary,
+                        side: BorderSide(color: AppColors.surfaceBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Save
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _isAnimating ? null : () => _saveOutfit(index),
+                      icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                      label: const Text('Save'),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -338,7 +364,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
       3: AppColors.textSecondary,
     };
 
-    final labels = {1: '1st', 2: '2nd', 3: '3rd'};
+    final labels = {1: '1', 2: '2', 3: '3'};
 
     return Container(
       width: 44,
