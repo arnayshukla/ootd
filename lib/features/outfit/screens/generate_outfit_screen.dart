@@ -92,8 +92,8 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
         );
 
         if (llmOutfits.isNotEmpty && mounted) {
-          // Navigate to results screen with all outfits
-          Navigator.pushReplacement(
+          // Navigate to results screen, then auto-pop generate screen on return
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => OutfitResultsScreen(
@@ -103,6 +103,11 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
               ),
             ),
           );
+          // When results screen pops back, pop this screen too so
+          // OutfitScreen's .then() fires and the grid refreshes.
+          if (mounted && result != 'regenerate') {
+            Navigator.of(context).pop();
+          }
           return;
         }
       }
@@ -160,7 +165,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
             },
           ];
 
-          Navigator.pushReplacement(
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => OutfitResultsScreen(
@@ -170,6 +175,9 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
               ),
             ),
           );
+          if (mounted && result != 'regenerate') {
+            Navigator.of(context).pop();
+          }
         }
       }
     } catch (e) {

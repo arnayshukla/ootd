@@ -208,20 +208,23 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                       // Occasion and time
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.accent.withOpacity(0.8),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              outfit.occasion.label,
-                              style: AppTypography.labelMedium.copyWith(
-                                color: Colors.white,
-                                fontSize: 11,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accent.withOpacity(0.8),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                outfit.occasion.label,
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ),
@@ -231,6 +234,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                             style: AppTypography.bodySmall.copyWith(
                               color: Colors.white70,
                             ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
