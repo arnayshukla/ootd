@@ -82,7 +82,10 @@ class DatabaseService {
   }
 
   /// Save clothing item
-  static Future<void> saveClothingItem(ClothingItem item, {bool skipSync = false}) async {
+  static Future<void> saveClothingItem(
+    ClothingItem item, {
+    bool skipSync = false,
+  }) async {
     await _clothingItemsBox.put(item.id, item);
     // Fire-and-forget sync to cloud (skip during restore to avoid loops)
     if (!skipSync) {
@@ -108,6 +111,11 @@ class DatabaseService {
   /// Get clothing items count
   static int getClothingItemsCount() {
     return _clothingItemsBox.length;
+  }
+
+  /// Get favorite clothing items
+  static List<ClothingItem> getFavoriteClothingItems() {
+    return _clothingItemsBox.values.where((item) => item.isFavorite).toList();
   }
 
   // ==================== Outfits ====================

@@ -21,6 +21,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   String _searchQuery = '';
   ClothingCategory? _selectedCategory;
   String _sortBy = 'newest'; // newest, oldest, most_worn
+  bool _showFavoritesOnly = false;
   List<ClothingItem> _allItems = []; // All items fetched from the database
   late final GlobalKey _fabKey;
 
@@ -55,6 +56,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       items = items
           .where((item) => item.category == _selectedCategory)
           .toList();
+    }
+
+    // Filter by favorites
+    if (_showFavoritesOnly) {
+      items = items.where((item) => item.isFavorite).toList();
     }
 
     // Sort
@@ -123,6 +129,41 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
+                // Favorites filter chip
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    avatar: Icon(
+                      _showFavoritesOnly
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                      size: 16,
+                      color: _showFavoritesOnly
+                          ? Colors.white
+                          : AppColors.error,
+                    ),
+                    label: const Text('Favorites'),
+                    selected: _showFavoritesOnly,
+                    onSelected: (_) => setState(
+                      () => _showFavoritesOnly = !_showFavoritesOnly,
+                    ),
+                    selectedColor: AppColors.error,
+                    backgroundColor: AppColors.surface,
+                    labelStyle: AppTypography.labelMedium.copyWith(
+                      color: _showFavoritesOnly
+                          ? Colors.white
+                          : AppColors.textSecondary,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: _showFavoritesOnly
+                            ? AppColors.error
+                            : AppColors.surfaceBorder,
+                      ),
+                    ),
+                  ),
+                ),
                 _buildCategoryChip(null, 'All'),
                 ...ClothingCategory.values.map(
                   (cat) => _buildCategoryChip(cat, cat.label),
@@ -247,6 +288,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   Widget _buildItemCard(ClothingItem item, int index) {
     return GestureDetector(
       onTap: () => _openItemDetail(item),
+      onDoubleTap: () => _toggleFavorite(item),
       child:
           Container(
                 decoration: BoxDecoration(
@@ -327,6 +369,24 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                                     Icons.local_laundry_service,
                                     size: 14,
                                     color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            // Favorite indicator
+                            if (item.isFavorite)
+                              Positioned(
+                                bottom: 8,
+                                right: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.6),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.favorite,
+                                    size: 14,
+                                    color: AppColors.error,
                                   ),
                                 ),
                               ),
@@ -429,6 +489,13 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       hex = 'FF$hex';
     }
     return Color(int.parse(hex, radix: 16));
+  }
+
+  void _toggleFavorite(ClothingItem item) {
+    setState(() {
+      item.isFavorite = !item.isFavorite;
+      item.save();
+    });
   }
 
   void _openItemDetail(ClothingItem item) {
