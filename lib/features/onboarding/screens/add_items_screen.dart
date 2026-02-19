@@ -300,7 +300,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Stand in front of a plain background wearing your favorite outfit. We\'ll detect and segment each clothing item.',
+              'Stand in the middle with full background visible. Our AI works best with complete scene context to detect each clothing item.',
               textAlign: TextAlign.center,
               style: AppTypography.bodyMedium,
             ),

@@ -300,30 +300,60 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       );
     }
 
-    // Create a 2x2 grid of item images
     final displayItems = items.take(4).toList();
 
+    // 1 item → full bleed
     if (displayItems.length == 1) {
-      return Image.file(
-        File(displayItems[0].imagePath),
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _buildPlaceholder(),
+      return _buildItemImage(displayItems[0]);
+    }
+
+    // 2 items → side-by-side columns
+    if (displayItems.length == 2) {
+      return Row(
+        children: [
+          Expanded(child: _buildItemImage(displayItems[0])),
+          Expanded(child: _buildItemImage(displayItems[1])),
+        ],
       );
     }
 
+    // 3 items → 1 large left + 2 stacked right
+    if (displayItems.length == 3) {
+      return Row(
+        children: [
+          Expanded(child: _buildItemImage(displayItems[0])),
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(child: _buildItemImage(displayItems[1])),
+                Expanded(child: _buildItemImage(displayItems[2])),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    // 4+ items → 2×2 grid
     return GridView.count(
       crossAxisCount: 2,
       physics: const NeverScrollableScrollPhysics(),
       children: List.generate(4, (i) {
         if (i < displayItems.length) {
-          return Image.file(
-            File(displayItems[i].imagePath),
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _buildPlaceholder(),
-          );
+          return _buildItemImage(displayItems[i]);
         }
-        return Container(color: AppColors.surfaceLight);
+        return _buildPlaceholder();
       }),
+    );
+  }
+
+  Widget _buildItemImage(ClothingItem item) {
+    return Image.file(
+      File(item.imagePath),
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, __, ___) => _buildPlaceholder(),
     );
   }
 

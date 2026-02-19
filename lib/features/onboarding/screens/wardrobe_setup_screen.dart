@@ -54,8 +54,8 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                     icon: Icons.person_outline_rounded,
                     title: 'Upload Full Body Photo',
                     description:
-                        'We\'ll use AI to detect and segment clothing items from your photo',
-                    isRecommended: false,
+                        'Stand with full background visible — our AI works best with complete scene context',
+                    isRecommended: true,
                   )
                   .animate()
                   .fadeIn(delay: 200.ms, duration: 400.ms) // Adjusted delay
@@ -70,7 +70,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                     title: 'Add Individual Items',
                     description:
                         'Take photos of each clothing item separately for best accuracy',
-                    isRecommended: true,
+                    isRecommended: false,
                   )
                   .animate()
                   .fadeIn(delay: 300.ms, duration: 400.ms) // Adjusted delay
