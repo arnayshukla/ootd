@@ -57,6 +57,21 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     color: Colors.black.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),
+                  child: Icon(
+                    _item.isFavorite ? Icons.favorite : Icons.favorite_border,
+                    color: _item.isFavorite ? AppColors.error : Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _toggleFavorite,
+              ),
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    shape: BoxShape.circle,
+                  ),
                   child: const Icon(
                     Icons.edit_outlined,
                     color: Colors.white,
@@ -358,6 +373,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ],
       ),
     );
+  }
+
+  void _toggleFavorite() {
+    setState(() {
+      _item.isFavorite = !_item.isFavorite;
+      _item.save();
+    });
   }
 
   void _wearItem() {

@@ -69,21 +69,6 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                     color: Colors.black.withOpacity(0.5),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    _outfit.isFavorite ? Icons.favorite : Icons.favorite_border,
-                    color: _outfit.isFavorite ? AppColors.error : Colors.white,
-                    size: 20,
-                  ),
-                ),
-                onPressed: _toggleFavorite,
-              ),
-              IconButton(
-                icon: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
-                    shape: BoxShape.circle,
-                  ),
                   child: const Icon(
                     Icons.share_outlined,
                     color: Colors.white,
@@ -209,22 +194,40 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                     ),
                   ),
 
-                  // AI Styling Notes (if available)
-                  if (_outfit.aiReasoning != null &&
-                      _outfit.aiReasoning!.isNotEmpty) ...[
+                  // AI Styling Notes (structured or legacy)
+                  if (_hasStructuredReasoning() ||
+                      (_outfit.aiReasoning != null &&
+                          _outfit.aiReasoning!.isNotEmpty)) ...[
                     const SizedBox(height: 24),
+
+                    // Outfit name + formula (if available)
+                    if (_outfit.name != null && _outfit.name!.isNotEmpty) ...[
+                      Text(_outfit.name!, style: AppTypography.titleMedium),
+                      if (_outfit.aiFormula != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _outfit.aiFormula!,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                    ],
+
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            AppColors.accent.withOpacity(0.1),
-                            AppColors.accentDark.withOpacity(0.05),
+                            AppColors.accent.withValues(alpha: 0.1),
+                            AppColors.accentDark.withValues(alpha: 0.05),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.accent.withOpacity(0.3),
+                          color: AppColors.accent.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Column(
@@ -247,13 +250,39 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            _outfit.aiReasoning!,
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
-                              height: 1.5,
+                          if (_hasStructuredReasoning()) ...[
+                            if (_outfit.aiOccasionFit != null)
+                              _buildReasoningRow(
+                                Icons.event_outlined,
+                                'Occasion Fit',
+                                _outfit.aiOccasionFit!,
+                              ),
+                            if (_outfit.aiSilhouetteLogic != null)
+                              _buildReasoningRow(
+                                Icons.straighten_outlined,
+                                'Silhouette',
+                                _outfit.aiSilhouetteLogic!,
+                              ),
+                            if (_outfit.aiColorLogic != null)
+                              _buildReasoningRow(
+                                Icons.palette_outlined,
+                                'Color Logic',
+                                _outfit.aiColorLogic!,
+                              ),
+                            if (_outfit.aiComfortPracticality != null)
+                              _buildReasoningRow(
+                                Icons.spa_outlined,
+                                'Comfort',
+                                _outfit.aiComfortPracticality!,
+                              ),
+                          ] else
+                            Text(
+                              _outfit.aiReasoning!,
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                                height: 1.5,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ).animate().fadeIn(delay: 200.ms),
@@ -424,6 +453,48 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     );
   }
 
+  bool _hasStructuredReasoning() {
+    return _outfit.aiOccasionFit != null ||
+        _outfit.aiSilhouetteLogic != null ||
+        _outfit.aiColorLogic != null ||
+        _outfit.aiComfortPracticality != null;
+  }
+
+  Widget _buildReasoningRow(IconData icon, String label, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: AppColors.textSecondary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  text,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
@@ -439,13 +510,6 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => ItemDetailScreen(item: item)),
     );
-  }
-
-  void _toggleFavorite() {
-    setState(() {
-      _outfit.isFavorite = !_outfit.isFavorite;
-      _outfit.save();
-    });
   }
 
   Future<void> _wearOutfit() async {

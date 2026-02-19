@@ -41,21 +41,22 @@ class SyncPreferences {
     'lastOutfitSyncAt': lastOutfitSyncAt?.toIso8601String(),
   };
 
-  factory SyncPreferences.fromJson(Map<String, dynamic> json) => SyncPreferences(
-    deviceId: json['deviceId'] as String,
-    email: json['email'] as String?,
-    cloudSyncEnabled: json['cloudSyncEnabled'] as bool? ?? false,
-    imageBackupEnabled: json['imageBackupEnabled'] as bool? ?? false,
-    lastSyncedAt: json['lastSyncedAt'] != null 
-        ? DateTime.parse(json['lastSyncedAt'] as String)
-        : null,
-    lastWardrobeSyncAt: json['lastWardrobeSyncAt'] != null 
-        ? DateTime.parse(json['lastWardrobeSyncAt'] as String)
-        : null,
-    lastOutfitSyncAt: json['lastOutfitSyncAt'] != null 
-        ? DateTime.parse(json['lastOutfitSyncAt'] as String)
-        : null,
-  );
+  factory SyncPreferences.fromJson(Map<String, dynamic> json) =>
+      SyncPreferences(
+        deviceId: json['deviceId'] as String,
+        email: json['email'] as String?,
+        cloudSyncEnabled: json['cloudSyncEnabled'] as bool? ?? false,
+        imageBackupEnabled: json['imageBackupEnabled'] as bool? ?? false,
+        lastSyncedAt: json['lastSyncedAt'] != null
+            ? DateTime.parse(json['lastSyncedAt'] as String)
+            : null,
+        lastWardrobeSyncAt: json['lastWardrobeSyncAt'] != null
+            ? DateTime.parse(json['lastWardrobeSyncAt'] as String)
+            : null,
+        lastOutfitSyncAt: json['lastOutfitSyncAt'] != null
+            ? DateTime.parse(json['lastOutfitSyncAt'] as String)
+            : null,
+      );
 
   SyncPreferences copyWith({
     String? email,
@@ -76,35 +77,37 @@ class SyncPreferences {
 }
 
 /// Fire-and-forget sync service for cloud backup
-/// 
+///
 /// All sync operations are non-blocking and fail silently.
 /// The app is local-first - sync is optional.
 class SyncService {
   static const String _syncBoxName = 'sync_preferences';
   static const String _syncPrefsKey = 'prefs';
-  
+
   static late Box _syncBox;
   static SyncPreferences? _prefs;
-  
+
   /// Initialize the sync service
   static Future<void> init() async {
     _syncBox = await Hive.openBox(_syncBoxName);
     await _loadOrCreatePreferences();
-    
+
     // Register user on init (fire-and-forget)
     if (_prefs!.cloudSyncEnabled) {
       _registerUser();
     }
   }
-  
+
   /// Load existing preferences or create new with UUID
   static Future<void> _loadOrCreatePreferences() async {
     final stored = _syncBox.get(_syncPrefsKey);
-    
+
     if (stored != null) {
       try {
         _prefs = SyncPreferences.fromJson(Map<String, dynamic>.from(stored));
-        print('SyncService: Loaded deviceId: ${_prefs!.deviceId.substring(0, 8)}...');
+        print(
+          'SyncService: Loaded deviceId: ${_prefs!.deviceId.substring(0, 8)}...',
+        );
       } catch (e) {
         print('SyncService: Error loading prefs, creating new: $e');
         await _createNewPreferences();
@@ -113,83 +116,83 @@ class SyncService {
       await _createNewPreferences();
     }
   }
-  
+
   static Future<void> _createNewPreferences() async {
     final deviceId = const Uuid().v4();
     _prefs = SyncPreferences(deviceId: deviceId);
     await _savePreferences();
     print('SyncService: Created new deviceId: ${deviceId.substring(0, 8)}...');
   }
-  
+
   static Future<void> _savePreferences() async {
     await _syncBox.put(_syncPrefsKey, _prefs!.toJson());
   }
-  
+
   // ==================== Public Getters ====================
-  
+
   /// Get current device ID
   static String get deviceId => _prefs?.deviceId ?? '';
-  
+
   /// Get sync preferences
   static SyncPreferences? get preferences => _prefs;
-  
+
   /// Check if cloud sync is enabled
   static bool get isCloudSyncEnabled => _prefs?.cloudSyncEnabled ?? false;
-  
+
   /// Check if image backup is enabled
   static bool get isImageBackupEnabled => _prefs?.imageBackupEnabled ?? false;
-  
+
   /// Get recovery email
   static String? get recoveryEmail => _prefs?.email;
-  
+
   // ==================== Settings ====================
-  
+
   /// Enable/disable cloud sync
   static Future<void> setCloudSyncEnabled(bool enabled) async {
     _prefs = _prefs!.copyWith(cloudSyncEnabled: enabled);
     await _savePreferences();
-    
+
     if (enabled) {
       // Register and do initial sync
       await _registerUser();
       syncAll();
     }
   }
-  
+
   /// Enable/disable image backup
   static Future<void> setImageBackupEnabled(bool enabled) async {
     final wasEnabled = _prefs!.imageBackupEnabled;
     _prefs = _prefs!.copyWith(imageBackupEnabled: enabled);
     await _savePreferences();
-    
+
     // If just enabled, upload all existing images
     if (enabled && !wasEnabled && _prefs!.cloudSyncEnabled) {
       uploadAllImages();
     }
   }
-  
+
   /// Set recovery email
   static Future<void> setRecoveryEmail(String? email) async {
     _prefs = _prefs!.copyWith(email: email);
     await _savePreferences();
-    
+
     if (_prefs!.cloudSyncEnabled) {
       await _registerUser();
     }
   }
-  
+
   // ==================== API Methods ====================
-  
+
   /// Register or update user on backend. Returns JWT on success.
   static Future<bool> _registerUser() async {
     if (!ApiConfig.isConfigured) {
       print('SyncService: API not configured, skipping registration');
       return false;
     }
-    
+
     try {
       final profile = await DatabaseService.getUserProfile();
-      
+
       final body = {
         'deviceId': _prefs!.deviceId,
         if (_prefs!.email != null && _prefs!.email!.isNotEmpty)
@@ -213,13 +216,17 @@ class SyncService {
           'platform': Platform.isIOS ? 'ios' : 'android',
         },
       };
-      
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.userRegisterEndpoint}'),
-        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
-        body: jsonEncode(body),
-      ).timeout(const Duration(seconds: 10));
-      
+
+      final response = await http
+          .post(
+            Uri.parse(
+              '${ApiConfig.backendUrl}${ApiConfig.userRegisterEndpoint}',
+            ),
+            headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         final token = data['data']?['token'] as String?;
@@ -240,27 +247,31 @@ class SyncService {
       return false;
     }
   }
-  
+
   /// Sync wardrobe items (fire-and-forget)
   static void syncWardrobe() {
     if (!_prefs!.cloudSyncEnabled || !ApiConfig.isConfigured) return;
-    
+
     // Fire and forget
     _syncWardrobeAsync();
   }
-  
+
   static Future<void> _syncWardrobeAsync() async {
     try {
       final items = DatabaseService.getAllClothingItems();
-      
+
       final itemsJson = items.map((item) => _clothingItemToJson(item)).toList();
-      
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}'),
-        headers: await _headers(),
-        body: jsonEncode({'items': itemsJson}),
-      ).timeout(const Duration(seconds: 30));
-      
+
+      final response = await http
+          .post(
+            Uri.parse(
+              '${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}',
+            ),
+            headers: await _headers(),
+            body: jsonEncode({'items': itemsJson}),
+          )
+          .timeout(const Duration(seconds: 30));
+
       if (response.statusCode == 200) {
         _prefs = _prefs!.copyWith(lastWardrobeSyncAt: DateTime.now());
         await _savePreferences();
@@ -272,26 +283,32 @@ class SyncService {
       print('SyncService: Wardrobe sync error: $e');
     }
   }
-  
+
   /// Sync single wardrobe item (fire-and-forget)
   static void syncSingleItem(ClothingItem item) {
     if (!_prefs!.cloudSyncEnabled || !ApiConfig.isConfigured) return;
-    
+
     _syncSingleItemAsync(item);
   }
-  
+
   static Future<void> _syncSingleItemAsync(ClothingItem item) async {
     try {
       // Sync metadata
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}'),
-        headers: await _headers(),
-        body: jsonEncode({'items': [_clothingItemToJson(item)]}),
-      ).timeout(const Duration(seconds: 10));
-      
+      final response = await http
+          .post(
+            Uri.parse(
+              '${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}',
+            ),
+            headers: await _headers(),
+            body: jsonEncode({
+              'items': [_clothingItemToJson(item)],
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (response.statusCode == 200) {
         print('SyncService: Item synced: ${item.id.substring(0, 8)}...');
-        
+
         // Upload image if backup is enabled
         if (_prefs!.imageBackupEnabled && item.imagePath.isNotEmpty) {
           uploadItemImage(item.id, item.imagePath);
@@ -301,49 +318,60 @@ class SyncService {
       print('SyncService: Item sync error: $e');
     }
   }
-  
+
   // ==================== Image Upload/Download ====================
-  
+
   /// Upload item image to R2 (fire-and-forget)
   static void uploadItemImage(String itemId, String localImagePath) {
     if (!_prefs!.imageBackupEnabled || !ApiConfig.isConfigured) return;
-    
+
     _uploadItemImageAsync(itemId, localImagePath);
   }
-  
-  static Future<bool> _uploadItemImageAsync(String itemId, String localImagePath) async {
+
+  static Future<bool> _uploadItemImageAsync(
+    String itemId,
+    String localImagePath,
+  ) async {
     try {
       // 1. Get signed upload URL from backend
-      final urlResponse = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.storageUploadUrlEndpoint}'),
-        headers: await _headers(),
-        body: jsonEncode({'itemId': itemId, 'contentType': 'image/jpeg'}),
-      ).timeout(const Duration(seconds: 10));
-      
+      final urlResponse = await http
+          .post(
+            Uri.parse(
+              '${ApiConfig.backendUrl}${ApiConfig.storageUploadUrlEndpoint}',
+            ),
+            headers: await _headers(),
+            body: jsonEncode({'itemId': itemId, 'contentType': 'image/jpeg'}),
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (urlResponse.statusCode != 200) {
-        print('SyncService: Failed to get upload URL: ${urlResponse.statusCode}');
+        print(
+          'SyncService: Failed to get upload URL: ${urlResponse.statusCode}',
+        );
         return false;
       }
-      
+
       final urlData = jsonDecode(urlResponse.body);
       final uploadUrl = urlData['data']['uploadUrl'] as String;
-      
+
       // 2. Read image file
       final imageFile = File(localImagePath);
       if (!await imageFile.exists()) {
         print('SyncService: Image file not found: $localImagePath');
         return false;
       }
-      
+
       final imageBytes = await imageFile.readAsBytes();
-      
+
       // 3. Upload to R2 using signed URL
-      final uploadResponse = await http.put(
-        Uri.parse(uploadUrl),
-        headers: {'Content-Type': 'image/jpeg'},
-        body: imageBytes,
-      ).timeout(const Duration(seconds: 60));
-      
+      final uploadResponse = await http
+          .put(
+            Uri.parse(uploadUrl),
+            headers: {'Content-Type': 'image/jpeg'},
+            body: imageBytes,
+          )
+          .timeout(const Duration(seconds: 60));
+
       if (uploadResponse.statusCode == 200) {
         print('SyncService: Image uploaded: ${itemId.substring(0, 8)}...');
         return true;
@@ -356,41 +384,52 @@ class SyncService {
       return false;
     }
   }
-  
+
   /// Download item image from R2
-  static Future<String?> downloadItemImage(String itemId, String savePath) async {
+  static Future<String?> downloadItemImage(
+    String itemId,
+    String savePath,
+  ) async {
     if (!ApiConfig.isConfigured) return null;
-    
+
     try {
       // 1. Get signed download URL from backend
-      final urlResponse = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.storageDownloadUrlEndpoint}'),
-        headers: await _headers(),
-        body: jsonEncode({'itemId': itemId}),
-      ).timeout(const Duration(seconds: 10));
-      
+      final urlResponse = await http
+          .post(
+            Uri.parse(
+              '${ApiConfig.backendUrl}${ApiConfig.storageDownloadUrlEndpoint}',
+            ),
+            headers: await _headers(),
+            body: jsonEncode({'itemId': itemId}),
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (urlResponse.statusCode != 200) {
-        print('SyncService: Failed to get download URL: ${urlResponse.statusCode}');
+        print(
+          'SyncService: Failed to get download URL: ${urlResponse.statusCode}',
+        );
         return null;
       }
-      
+
       final urlData = jsonDecode(urlResponse.body);
       final downloadUrl = urlData['data']['downloadUrl'] as String;
-      
+
       // 2. Download image
-      final downloadResponse = await http.get(
-        Uri.parse(downloadUrl),
-      ).timeout(const Duration(seconds: 60));
-      
+      final downloadResponse = await http
+          .get(Uri.parse(downloadUrl))
+          .timeout(const Duration(seconds: 60));
+
       if (downloadResponse.statusCode != 200) {
-        print('SyncService: Image download failed: ${downloadResponse.statusCode}');
+        print(
+          'SyncService: Image download failed: ${downloadResponse.statusCode}',
+        );
         return null;
       }
-      
+
       // 3. Save to local file
       final file = File(savePath);
       await file.writeAsBytes(downloadResponse.bodyBytes);
-      
+
       print('SyncService: Image downloaded: ${itemId.substring(0, 8)}...');
       return savePath;
     } catch (e) {
@@ -398,14 +437,14 @@ class SyncService {
       return null;
     }
   }
-  
+
   /// Upload all wardrobe images (for initial backup)
   static Future<void> uploadAllImages() async {
     if (!_prefs!.imageBackupEnabled || !ApiConfig.isConfigured) return;
-    
+
     final items = DatabaseService.getAllClothingItems();
     print('SyncService: Starting upload of ${items.length} images...');
-    
+
     int uploaded = 0;
     for (final item in items) {
       if (item.imagePath.isNotEmpty) {
@@ -413,27 +452,33 @@ class SyncService {
         if (success) uploaded++;
       }
     }
-    
+
     print('SyncService: Uploaded $uploaded/${items.length} images');
   }
-  
+
   /// Mark item as deleted (fire-and-forget)
   static void markItemDeleted(String itemId) {
     if (!_prefs!.cloudSyncEnabled || !ApiConfig.isConfigured) return;
-    
+
     _markItemDeletedAsync(itemId);
   }
-  
+
   static Future<void> _markItemDeletedAsync(String itemId) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}'),
-        headers: await _headers(),
-        body: jsonEncode({
-          'items': [{'localId': itemId, 'isDeleted': true}]
-        }),
-      ).timeout(const Duration(seconds: 10));
-      
+      final response = await http
+          .post(
+            Uri.parse(
+              '${ApiConfig.backendUrl}${ApiConfig.wardrobeSyncEndpoint}',
+            ),
+            headers: await _headers(),
+            body: jsonEncode({
+              'items': [
+                {'localId': itemId, 'isDeleted': true},
+              ],
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (response.statusCode == 200) {
         print('SyncService: Item marked deleted: ${itemId.substring(0, 8)}...');
       }
@@ -441,26 +486,30 @@ class SyncService {
       print('SyncService: Delete sync error: $e');
     }
   }
-  
+
   /// Sync outfits (fire-and-forget)
   static void syncOutfits() {
     if (!_prefs!.cloudSyncEnabled || !ApiConfig.isConfigured) return;
-    
+
     _syncOutfitsAsync();
   }
-  
+
   static Future<void> _syncOutfitsAsync() async {
     try {
       final outfits = DatabaseService.getAllOutfits();
-      
-      final outfitsJson = outfits.map((outfit) => _outfitToJson(outfit)).toList();
-      
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitSyncEndpoint}'),
-        headers: await _headers(),
-        body: jsonEncode({'outfits': outfitsJson}),
-      ).timeout(const Duration(seconds: 30));
-      
+
+      final outfitsJson = outfits
+          .map((outfit) => _outfitToJson(outfit))
+          .toList();
+
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitSyncEndpoint}'),
+            headers: await _headers(),
+            body: jsonEncode({'outfits': outfitsJson}),
+          )
+          .timeout(const Duration(seconds: 30));
+
       if (response.statusCode == 200) {
         _prefs = _prefs!.copyWith(lastOutfitSyncAt: DateTime.now());
         await _savePreferences();
@@ -472,22 +521,26 @@ class SyncService {
       print('SyncService: Outfit sync error: $e');
     }
   }
-  
+
   /// Sync single outfit (fire-and-forget)
   static void syncSingleOutfit(Outfit outfit) {
     if (!_prefs!.cloudSyncEnabled || !ApiConfig.isConfigured) return;
-    
+
     _syncSingleOutfitAsync(outfit);
   }
-  
+
   static Future<void> _syncSingleOutfitAsync(Outfit outfit) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitSyncEndpoint}'),
-        headers: await _headers(),
-        body: jsonEncode({'outfits': [_outfitToJson(outfit)]}),
-      ).timeout(const Duration(seconds: 10));
-      
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitSyncEndpoint}'),
+            headers: await _headers(),
+            body: jsonEncode({
+              'outfits': [_outfitToJson(outfit)],
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (response.statusCode == 200) {
         print('SyncService: Outfit synced: ${outfit.id.substring(0, 8)}...');
       }
@@ -495,29 +548,28 @@ class SyncService {
       print('SyncService: Outfit sync error: $e');
     }
   }
-  
+
   /// Sync all data
   static void syncAll() {
     if (!_prefs!.cloudSyncEnabled || !ApiConfig.isConfigured) return;
-    
+
     print('SyncService: Starting full sync...');
     syncWardrobe();
     syncOutfits();
   }
-  
+
   /// Send OTP for email verification or recovery
   static Future<bool> sendOtp(String email, {required String purpose}) async {
     if (!ApiConfig.isConfigured) return false;
 
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.otpSendEndpoint}'),
-        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
-        body: jsonEncode({
-          'email': email,
-          'purpose': purpose,
-        }),
-      ).timeout(const Duration(seconds: 15));
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.backendUrl}${ApiConfig.otpSendEndpoint}'),
+            headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
+            body: jsonEncode({'email': email, 'purpose': purpose}),
+          )
+          .timeout(const Duration(seconds: 15));
 
       return response.statusCode == 200;
     } catch (e) {
@@ -535,15 +587,13 @@ class SyncService {
     if (!ApiConfig.isConfigured) return null;
 
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.otpVerifyEndpoint}'),
-        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
-        body: jsonEncode({
-          'email': email,
-          'otp': otp,
-          'purpose': purpose,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.backendUrl}${ApiConfig.otpVerifyEndpoint}'),
+            headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
+            body: jsonEncode({'email': email, 'otp': otp, 'purpose': purpose}),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
@@ -560,14 +610,18 @@ class SyncService {
   /// Recover account by email (requires prior OTP verification)
   static Future<String?> recoverByEmail(String email) async {
     if (!ApiConfig.isConfigured) return null;
-    
+
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.userRecoverEndpoint}'),
-        headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
-        body: jsonEncode({'email': email}),
-      ).timeout(const Duration(seconds: 10));
-      
+      final response = await http
+          .post(
+            Uri.parse(
+              '${ApiConfig.backendUrl}${ApiConfig.userRecoverEndpoint}',
+            ),
+            headers: AuthService.registerHeaders(deviceId: _prefs!.deviceId),
+            body: jsonEncode({'email': email}),
+          )
+          .timeout(const Duration(seconds: 10));
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final token = data['data']?['token'] as String?;
@@ -582,7 +636,7 @@ class SyncService {
       return null;
     }
   }
-  
+
   /// Restore data using recovered device ID
   /// This fetches data from backend and restores it locally
   static Future<Map<String, dynamic>> restoreWithDeviceId(
@@ -596,7 +650,7 @@ class SyncService {
       'outfitsRestored': 0,
       'imagesDownloaded': 0,
     };
-    
+
     try {
       // Save the recovered device ID
       _prefs = SyncPreferences(
@@ -605,78 +659,90 @@ class SyncService {
         imageBackupEnabled: true,
       );
       await _savePreferences();
-      
+
       // 1. Fetch wardrobe items from backend
       onProgress?.call('Fetching wardrobe...', 0, 0);
       print('SyncService: Fetching wardrobe data...');
-      
-      final wardrobeResponse = await http.get(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeEndpoint}'),
-        headers: await _headers(),
-      ).timeout(const Duration(seconds: 30));
-      
+
+      final wardrobeResponse = await http
+          .get(
+            Uri.parse('${ApiConfig.backendUrl}${ApiConfig.wardrobeEndpoint}'),
+            headers: await _headers(),
+          )
+          .timeout(const Duration(seconds: 30));
+
       List<dynamic> items = [];
       if (wardrobeResponse.statusCode == 200) {
         final wardrobeData = jsonDecode(wardrobeResponse.body);
         items = wardrobeData['data']['items'] as List<dynamic>;
         print('SyncService: Found ${items.length} wardrobe items');
       }
-      
+
       // 2. Fetch outfits from backend
       onProgress?.call('Fetching outfits...', 0, 0);
       print('SyncService: Fetching outfit data...');
-      
-      final outfitsResponse = await http.get(
-        Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitsEndpoint}'),
-        headers: await _headers(),
-      ).timeout(const Duration(seconds: 30));
-      
+
+      final outfitsResponse = await http
+          .get(
+            Uri.parse('${ApiConfig.backendUrl}${ApiConfig.outfitsEndpoint}'),
+            headers: await _headers(),
+          )
+          .timeout(const Duration(seconds: 30));
+
       List<dynamic> outfits = [];
       if (outfitsResponse.statusCode == 200) {
         final outfitsData = jsonDecode(outfitsResponse.body);
         outfits = outfitsData['data']['outfits'] as List<dynamic>;
         print('SyncService: Found ${outfits.length} outfits');
       }
-      
+
       // 3. Ensure image directory exists
       final imageDir = Directory(imageDirectory);
       if (!await imageDir.exists()) {
         await imageDir.create(recursive: true);
       }
-      
+
       // 4. Download images and create local items
       for (int i = 0; i < items.length; i++) {
         final itemJson = items[i] as Map<String, dynamic>;
         final itemId = itemJson['localId'] as String;
-        
+
         onProgress?.call('Downloading images...', i + 1, items.length);
-        
+
         // Download image
         final imagePath = '$imageDirectory/$itemId.jpg';
         final downloadedPath = await downloadItemImage(itemId, imagePath);
-        
+
         if (downloadedPath != null) {
           result['imagesDownloaded'] = (result['imagesDownloaded'] as int) + 1;
-          
+
           // Create ClothingItem from JSON and save locally
           final clothingItem = _jsonToClothingItem(itemJson, downloadedPath);
           if (clothingItem != null) {
-            await DatabaseService.saveClothingItem(clothingItem, skipSync: true);
+            await DatabaseService.saveClothingItem(
+              clothingItem,
+              skipSync: true,
+            );
             result['itemsRestored'] = (result['itemsRestored'] as int) + 1;
             print('SyncService: Restored item $itemId with image');
           }
         } else {
           // Create item without image if download failed (image might not have been backed up)
-          print('SyncService: Image download failed for $itemId, creating item without image');
+          print(
+            'SyncService: Image download failed for $itemId, creating item without image',
+          );
           final clothingItem = _jsonToClothingItem(itemJson, '');
           if (clothingItem != null) {
-            await DatabaseService.saveClothingItem(clothingItem, skipSync: true);
+            await DatabaseService.saveClothingItem(
+              clothingItem,
+              skipSync: true,
+            );
             result['itemsRestored'] = (result['itemsRestored'] as int) + 1;
             print('SyncService: Restored item $itemId without image');
           }
         }
       }
-      
+
       // 5. Restore outfits
       onProgress?.call('Restoring outfits...', 0, outfits.length);
       for (final outfitJson in outfits) {
@@ -686,81 +752,86 @@ class SyncService {
           result['outfitsRestored'] = (result['outfitsRestored'] as int) + 1;
         }
       }
-      
+
       result['success'] = true;
-      print('SyncService: Restore complete - ${result['itemsRestored']} items, ${result['outfitsRestored']} outfits');
+      print(
+        'SyncService: Restore complete - ${result['itemsRestored']} items, ${result['outfitsRestored']} outfits',
+      );
       return result;
     } catch (e) {
       print('SyncService: Restore error: $e');
       return result;
     }
   }
-  
+
   /// Convert JSON from backend to ClothingItem
-  static ClothingItem? _jsonToClothingItem(Map<String, dynamic> json, String imagePath) {
+  static ClothingItem? _jsonToClothingItem(
+    Map<String, dynamic> json,
+    String imagePath,
+  ) {
     try {
       // Parse category (string name to enum index)
       final categoryName = json['category'] as String?;
       int categoryIndex = 0;
       if (categoryName != null) {
         final idx = ClothingCategory.values.indexWhere(
-          (c) => c.name.toLowerCase() == categoryName.toLowerCase()
+          (c) => c.name.toLowerCase() == categoryName.toLowerCase(),
         );
         if (idx >= 0) categoryIndex = idx;
       }
-      
+
       // Parse material
       int? materialIndex;
       final materialName = json['material'] as String?;
       if (materialName != null) {
         final idx = ClothingMaterial.values.indexWhere(
-          (m) => m.name.toLowerCase() == materialName.toLowerCase()
+          (m) => m.name.toLowerCase() == materialName.toLowerCase(),
         );
         if (idx >= 0) materialIndex = idx;
       }
-      
+
       // Parse fit
       int? fitIndex;
       final fitName = json['fit'] as String?;
       if (fitName != null) {
         final idx = FitType.values.indexWhere(
-          (f) => f.name.toLowerCase() == fitName.toLowerCase()
+          (f) => f.name.toLowerCase() == fitName.toLowerCase(),
         );
         if (idx >= 0) fitIndex = idx;
       }
-      
+
       // Parse style
       int? styleIndex;
       final styleName = json['style'] as String?;
       if (styleName != null) {
         final idx = StyleType.values.indexWhere(
-          (s) => s.name.toLowerCase() == styleName.toLowerCase()
+          (s) => s.name.toLowerCase() == styleName.toLowerCase(),
         );
         if (idx >= 0) styleIndex = idx;
       }
-      
+
       // Parse pattern
       int? patternIndex;
       final patternName = json['pattern'] as String?;
       if (patternName != null) {
         final idx = Pattern.values.indexWhere(
-          (p) => p.name.toLowerCase() == patternName.toLowerCase()
+          (p) => p.name.toLowerCase() == patternName.toLowerCase(),
         );
         if (idx >= 0) patternIndex = idx;
       }
-      
+
       // Parse seasons
       List<int>? seasonIndices;
       final seasons = json['seasons'] as List<dynamic>?;
       if (seasons != null && seasons.isNotEmpty) {
         seasonIndices = seasons.map((s) {
           final idx = Season.values.indexWhere(
-            (season) => season.name.toLowerCase() == s.toString().toLowerCase()
+            (season) => season.name.toLowerCase() == s.toString().toLowerCase(),
           );
           return idx >= 0 ? idx : 0;
         }).toList();
       }
-      
+
       return ClothingItem(
         id: json['localId'] as String,
         imagePath: imagePath,
@@ -775,6 +846,7 @@ class SyncService {
         wearCount: json['wearCount'] as int? ?? 0,
         laundryThreshold: json['laundryThreshold'] as int? ?? 5,
         inLaundry: json['inLaundry'] as bool? ?? false,
+        isFavorite: json['isFavorite'] as bool? ?? false,
         customMaterialName: json['customMaterial'] as String?,
         occasion: json['occasion'] as String?,
         drapingStyle: json['drapingStyle'] as String?,
@@ -786,7 +858,7 @@ class SyncService {
       return null;
     }
   }
-  
+
   /// Convert JSON from backend to Outfit
   static Outfit? _jsonToOutfit(Map<String, dynamic> json) {
     try {
@@ -795,21 +867,21 @@ class SyncService {
       int occasionIndex = 0;
       if (occasionName != null) {
         final idx = OccasionType.values.indexWhere(
-          (o) => o.name.toLowerCase() == occasionName.toLowerCase()
+          (o) => o.name.toLowerCase() == occasionName.toLowerCase(),
         );
         if (idx >= 0) occasionIndex = idx;
       }
-      
+
       // Parse time of day
       final timeOfDayName = json['timeOfDay'] as String?;
       int timeOfDayIndex = 0;
       if (timeOfDayName != null) {
         final idx = TimeOfDayType.values.indexWhere(
-          (t) => t.name.toLowerCase() == timeOfDayName.toLowerCase()
+          (t) => t.name.toLowerCase() == timeOfDayName.toLowerCase(),
         );
         if (idx >= 0) timeOfDayIndex = idx;
       }
-      
+
       return Outfit(
         id: json['localId'] as String,
         itemIds: (json['itemLocalIds'] as List<dynamic>).cast<String>(),
@@ -827,13 +899,13 @@ class SyncService {
       return null;
     }
   }
-  
+
   // ==================== Helpers ====================
-  
+
   static Future<Map<String, String>> _headers() async {
     return await AuthService.authHeaders(deviceId: _prefs!.deviceId);
   }
-  
+
   static Map<String, dynamic> _clothingItemToJson(ClothingItem item) {
     return {
       'localId': item.id,
@@ -856,11 +928,12 @@ class SyncService {
       'wearCount': item.wearCount,
       'laundryThreshold': item.laundryThreshold,
       'inLaundry': item.inLaundry,
+      'isFavorite': item.isFavorite,
       'lastWornAt': item.lastWornAt?.toIso8601String(),
       'createdAt': item.createdAt.toIso8601String(),
     };
   }
-  
+
   static Map<String, dynamic> _outfitToJson(Outfit outfit) {
     return {
       'localId': outfit.id,

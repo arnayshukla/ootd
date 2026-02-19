@@ -29,13 +29,19 @@ class OutfitAdapter extends TypeAdapter<Outfit> {
       isFavorite: fields[9] as bool,
       aiGenerated: fields[10] as bool?,
       aiReasoning: fields[11] as String?,
+      aiFormula: fields[12] as String?,
+      aiOccasionFit: fields[13] as String?,
+      aiSilhouetteLogic: fields[14] as String?,
+      aiColorLogic: fields[15] as String?,
+      aiComfortPracticality: fields[16] as String?,
+      aiRank: fields[17] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Outfit obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(18)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -59,7 +65,19 @@ class OutfitAdapter extends TypeAdapter<Outfit> {
       ..writeByte(10)
       ..write(obj.aiGenerated)
       ..writeByte(11)
-      ..write(obj.aiReasoning);
+      ..write(obj.aiReasoning)
+      ..writeByte(12)
+      ..write(obj.aiFormula)
+      ..writeByte(13)
+      ..write(obj.aiOccasionFit)
+      ..writeByte(14)
+      ..write(obj.aiSilhouetteLogic)
+      ..writeByte(15)
+      ..write(obj.aiColorLogic)
+      ..writeByte(16)
+      ..write(obj.aiComfortPracticality)
+      ..writeByte(17)
+      ..write(obj.aiRank);
   }
 
   @override

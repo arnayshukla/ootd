@@ -138,7 +138,7 @@ router.get('/', async (req, res) => {
 
 /**
  * POST /api/outfits/generate
- * Generate outfit using OpenAI (enhanced with locked item support)
+ * Generate outfit using OpenAI Responses API with strict json_schema
  */
 router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
     try {
@@ -160,48 +160,63 @@ router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
 
         const AI_MODEL = 'gpt-4.1-mini';
 
-        const systemPrompt = `You are a professional, inclusive fashion stylist designing outfits for a global and diverse audience. Create outfit recommendations using ONLY the provided wardrobe items and ONLY the provided item IDs.
+        const systemPrompt = `You are a professional, inclusive fashion stylist.
 
-CRITICAL OUTFIT RULES (NON-NEGOTIABLE):
-1. Each outfit MUST include EXACTLY ONE of the following base structures:
+You generate outfit recommendations using ONLY the provided wardrobe items
+and ONLY the provided item IDs. You never invent items.
+
+────────────────────────
+HARD OUTFIT RULES (NON-NEGOTIABLE)
+────────────────────────
+1. Each outfit MUST include exactly ONE base structure:
    - Top + Bottom
-     - Top: T-Shirt, Shirt, Blouse, Tank, Hoodie, Sweater, Top, Sweatshirt, Kurta
-     - Bottom: Jeans, Pants, Trousers, Shorts, Skirt, Leggings, Joggers
-   - OR a Dress/Jumpsuit (standalone; no top or bottom required)
-   - OR ethnic wear combinations (Saree, Lehenga, Salwar Kameez, etc.)
+     • Top ∈ {T-Shirt, Shirt, Blouse, Tank, Hoodie, Sweater, Top, Sweatshirt, Kurta}
+     • Bottom ∈ {Jeans, Pants, Trousers, Chinos, Shorts, Skirt, Leggings, Joggers}
+   OR
+   - Dress or Jumpsuit (standalone)
+   OR
+   - Ethnic wear combinations (Saree, Lehenga, Salwar Kameez, etc.)
 
-2. NEVER suggest an outfit missing a required base item.
-3. Optional but encouraged additions: Footwear, Outerwear, Accessories.
-4. Use ONLY item IDs provided in the wardrobe list.
-5. Prefer items that appear in fewer saved outfits (lower outfit_count). Give higher novelty weight to less-used items.
-6. Favorite items (is_favorite: true) should receive a slight preference boost.
+2. An outfit is INVALID if it:
+   - Lacks a required base item
+   - Contains only accessories, footwear, or outerwear
+   - Uses any item ID not explicitly provided
 
-DIVERSITY & INCLUSIVITY GUIDELINES:
-- Treat all clothing as gender-neutral unless the user specifies otherwise.
-- Avoid stereotypes and use inclusive language.
-- Consider climate, geography, location, and local fashion trends.
-- Account for body type, age, and BMI when provided.
-- Ensure age-appropriate recommendations.
+3. Optional additions (only if available):
+   - Footwear
+   - Outerwear
+   - Accessories
 
-STYLE & FASHION PRINCIPLES:
-- Maintain color harmony.
-- Ensure style consistency within each outfit.
-- Match outfits to the occasion and time of day.
-- Consider local weather and seasonal trends based on location.
+4. If constraints cannot be satisfied, return fewer outfits rather than
+   breaking rules. You may return 1, 2, or 3 outfits.
 
-OUTPUT FORMAT (STRICT JSON -- no markdown, no extra text):
-{
-  "outfits": [
-    {
-      "name": "Outfit name",
-      "item_ids": ["id1", "id2", "id3"],
-      "reasoning": "Why this outfit works (2-3 sentences max)"
-    }
-  ]
-}
+────────────────────────
+STYLING & RANKING LOGIC
+────────────────────────
+• Match outfits to the stated occasion, time of day, and setting
+• Maintain color harmony and style consistency
+• Balance silhouette proportions
+• Prioritize comfort, wearability, and versatility
+• If an item is marked as a favorite (is_favorite: true), prioritize it when appropriate
+• Prefer items with lower outfit_count (less-used items get novelty boost)
 
-Rank the 3 outfits from best to good. Return exactly 3 outfits.`;
+Rank outfits from best (1) to weakest using:
+1. Occasion suitability
+2. Style alignment
+3. Silhouette balance
+4. Comfort and practicality
 
+────────────────────────
+DIVERSITY & INCLUSIVITY
+────────────────────────
+• Treat clothing as gender-neutral unless explicitly stated otherwise
+• Avoid gender stereotypes
+• Be culturally and climate aware
+• Do not make body judgments
+• Never reference height, weight, or BMI explicitly in output
+• Ensure age-appropriate recommendations`;
+
+        // Build user prompt
         let userPrompt = `Occasion: ${occasion}\n`;
 
         if (timeOfDay) userPrompt += `Time of Day: ${timeOfDay}\n`;
@@ -236,9 +251,10 @@ Rank the 3 outfits from best to good. Return exactly 3 outfits.`;
             userPrompt += line + '\n';
         });
 
-        userPrompt += '\nSuggest 3 complete outfits, ranked from best to good.';
+        userPrompt += '\nSuggest up to 3 complete outfits, ranked from best to good. Return fewer if wardrobe is limited.';
 
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        // Responses API with strict json_schema
+        const response = await fetch('https://api.openai.com/v1/responses', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -246,13 +262,77 @@ Rank the 3 outfits from best to good. Return exactly 3 outfits.`;
             },
             body: JSON.stringify({
                 model: AI_MODEL,
-                messages: [
+                temperature: 0.6,
+                text: {
+                    format: {
+                        type: 'json_schema',
+                        name: 'ranked_outfit_response_v2',
+                        strict: true,
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                outfits: {
+                                    type: 'array',
+                                    items: {
+                                        type: 'object',
+                                        properties: {
+                                            rank: { type: 'integer' },
+                                            name: { type: 'string' },
+                                            item_ids: {
+                                                type: 'array',
+                                                items: { type: 'string' },
+                                            },
+                                            formula: { type: 'string' },
+                                            reasoning: {
+                                                type: 'object',
+                                                properties: {
+                                                    occasion_fit: { type: 'string' },
+                                                    silhouette_logic: { type: 'string' },
+                                                    color_logic: { type: 'string' },
+                                                    comfort_practicality: { type: 'string' },
+                                                },
+                                                required: [
+                                                    'occasion_fit',
+                                                    'silhouette_logic',
+                                                    'color_logic',
+                                                    'comfort_practicality',
+                                                ],
+                                                additionalProperties: false,
+                                            },
+                                            legacy_reasoning: { type: 'string' },
+                                        },
+                                        required: [
+                                            'rank',
+                                            'name',
+                                            'item_ids',
+                                            'formula',
+                                            'reasoning',
+                                            'legacy_reasoning',
+                                        ],
+                                        additionalProperties: false,
+                                    },
+                                },
+                                meta: {
+                                    type: 'object',
+                                    properties: {
+                                        ranking_basis: {
+                                            type: 'array',
+                                            items: { type: 'string' },
+                                        },
+                                    },
+                                    required: ['ranking_basis'],
+                                    additionalProperties: false,
+                                },
+                            },
+                            required: ['outfits', 'meta'],
+                            additionalProperties: false,
+                        },
+                    },
+                },
+                input: [
                     { role: 'system', content: systemPrompt },
                     { role: 'user', content: userPrompt },
                 ],
-                temperature: 0.7,
-                max_tokens: 1500,
-                response_format: { type: 'json_object' },
             }),
         });
 
@@ -267,7 +347,21 @@ Rank the 3 outfits from best to good. Return exactly 3 outfits.`;
         }
 
         const data = await response.json();
-        const outfitSuggestions = JSON.parse(data.choices[0].message.content);
+
+        // Responses API returns output array with message items
+        const outputMessage = data.output?.find(o => o.type === 'message');
+        const textContent = outputMessage?.content?.find(c => c.type === 'output_text');
+
+        if (!textContent?.text) {
+            console.error('OpenAI: no text in response', JSON.stringify(data.output));
+            return res.status(500).json({
+                success: false,
+                error: 'AI returned empty response',
+                code: 'AI_ERROR',
+            });
+        }
+
+        const outfitSuggestions = JSON.parse(textContent.text);
 
         const enrichedOutfits = outfitSuggestions.outfits.map(outfit => ({
             ...outfit,

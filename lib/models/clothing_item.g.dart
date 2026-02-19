@@ -45,13 +45,14 @@ class ClothingItemAdapter extends TypeAdapter<ClothingItem> {
       customFitName: fields[25] as String?,
       customStyleName: fields[26] as String?,
       customPatternName: fields[27] as String?,
+      isFavorite: fields[28] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, ClothingItem obj) {
     writer
-      ..writeByte(28)
+      ..writeByte(29)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -107,7 +108,9 @@ class ClothingItemAdapter extends TypeAdapter<ClothingItem> {
       ..writeByte(26)
       ..write(obj.customStyleName)
       ..writeByte(27)
-      ..write(obj.customPatternName);
+      ..write(obj.customPatternName)
+      ..writeByte(28)
+      ..write(obj.isFavorite);
   }
 
   @override

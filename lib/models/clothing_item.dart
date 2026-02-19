@@ -90,6 +90,9 @@ class ClothingItem extends HiveObject {
   @HiveField(27)
   String? customPatternName; // Custom pattern name when 'other' is selected
 
+  @HiveField(28)
+  bool isFavorite; // Whether this item is marked as favorite
+
   ClothingItem({
     String? id,
     required this.imagePath,
@@ -119,6 +122,7 @@ class ClothingItem extends HiveObject {
     this.customFitName,
     this.customStyleName,
     this.customPatternName,
+    this.isFavorite = false,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now();
 
@@ -207,6 +211,7 @@ class ClothingItem extends HiveObject {
     String? customFitName,
     String? customStyleName,
     String? customPatternName,
+    bool? isFavorite,
   }) {
     return ClothingItem(
       id: id,
@@ -237,6 +242,7 @@ class ClothingItem extends HiveObject {
       customFitName: customFitName ?? this.customFitName,
       customStyleName: customStyleName ?? this.customStyleName,
       customPatternName: customPatternName ?? this.customPatternName,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 }

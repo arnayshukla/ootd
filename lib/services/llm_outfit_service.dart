@@ -52,7 +52,9 @@ class LLMOutfitService {
       final index = entry.key;
       final item = entry.value;
 
-      final outfitCount = allOutfits.where((o) => o.itemIds.contains(item.id)).length;
+      final outfitCount = allOutfits
+          .where((o) => o.itemIds.contains(item.id))
+          .length;
 
       return <String, dynamic>{
         'id': 'item_$index',
@@ -64,7 +66,7 @@ class LLMOutfitService {
         'notes': item.notes ?? '',
         if (item.brand != null) 'brand': item.brand!,
         'outfitCount': outfitCount,
-        'isFavorite': false, // TODO: Phase 3 -- use item.isFavorite once field is added
+        'isFavorite': item.isFavorite,
       };
     }).toList();
   }
@@ -121,7 +123,17 @@ class LLMOutfitService {
     return text;
   }
 
-  /// Parse LLM response and map to real items
+  /// Parse LLM response and map to real items.
+  /// Returns a list of outfit maps, each containing:
+  ///   - 'name': String
+  ///   - 'items': List<ClothingItem>
+  ///   - 'reasoning': String (legacy single-string)
+  ///   - 'formula': String?
+  ///   - 'rank': int?
+  ///   - 'occasionFit': String?
+  ///   - 'silhouetteLogic': String?
+  ///   - 'colorLogic': String?
+  ///   - 'comfortPracticality': String?
   static List<Map<String, dynamic>> _parseResponse(
     String responseText,
     List<ClothingItem> wardrobe,
@@ -148,17 +160,41 @@ class LLMOutfitService {
       for (final outfitJson in outfitsJson) {
         final itemIds = (outfitJson['item_ids'] as List).cast<String>();
         final name = outfitJson['name'] as String;
-        final reasoning = outfitJson['reasoning'] as String;
+
+        // Parse reasoning — can be a string (legacy) or object (v2)
+        String legacyReasoning;
+        String? occasionFit;
+        String? silhouetteLogic;
+        String? colorLogic;
+        String? comfortPracticality;
+
+        final rawReasoning = outfitJson['reasoning'];
+        if (rawReasoning is Map<String, dynamic>) {
+          // v2 structured reasoning
+          occasionFit = rawReasoning['occasion_fit'] as String?;
+          silhouetteLogic = rawReasoning['silhouette_logic'] as String?;
+          colorLogic = rawReasoning['color_logic'] as String?;
+          comfortPracticality = rawReasoning['comfort_practicality'] as String?;
+          legacyReasoning = outfitJson['legacy_reasoning'] as String? ?? '';
+        } else {
+          // Legacy string reasoning
+          legacyReasoning = rawReasoning as String? ?? '';
+        }
+
+        final formula = outfitJson['formula'] as String?;
+        final rank = outfitJson['rank'] as int?;
 
         // Map internal IDs to real items
         final items = <ClothingItem>[];
         print('LLM: Mapping item IDs: $itemIds');
         for (final itemId in itemIds) {
           try {
-          final index = int.parse(itemId.replaceAll('item_', ''));
-            print('LLM: Item ID $itemId -> index $index (wardrobe size: ${wardrobe.length})');
-          if (index < wardrobe.length) {
-            items.add(wardrobe[index]);
+            final index = int.parse(itemId.replaceAll('item_', ''));
+            print(
+              'LLM: Item ID $itemId -> index $index (wardrobe size: ${wardrobe.length})',
+            );
+            if (index < wardrobe.length) {
+              items.add(wardrobe[index]);
               print('LLM: Added item: ${wardrobe[index].category.label}');
             } else {
               print('LLM: Index $index out of bounds!');
@@ -170,7 +206,17 @@ class LLMOutfitService {
 
         print('LLM: Outfit "$name" has ${items.length} items');
         if (items.length >= 2) {
-          results.add({'name': name, 'items': items, 'reasoning': reasoning});
+          results.add({
+            'name': name,
+            'items': items,
+            'reasoning': legacyReasoning,
+            'formula': formula,
+            'rank': rank,
+            'occasionFit': occasionFit,
+            'silhouetteLogic': silhouetteLogic,
+            'colorLogic': colorLogic,
+            'comfortPracticality': comfortPracticality,
+          });
         } else {
           print('LLM: Skipping outfit - not enough items (need >= 2)');
         }
