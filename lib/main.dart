@@ -33,9 +33,14 @@ void main() async {
   // Initialize tour service
   await TourService.instance.init();
 
-  // Initialize PostHog analytics
-  final analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
-  await AnalyticsService.init(analyticsEnabled: analyticsEnabled);
+  // Initialize PostHog analytics (non-fatal — app must start even if this fails)
+  try {
+    final analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
+    await AnalyticsService.init(analyticsEnabled: analyticsEnabled);
+  } catch (e) {
+    // Analytics failure must never crash the app
+    debugPrint('Analytics init failed: $e');
+  }
 
   runApp(const ProviderScope(child: OotdApp()));
 }

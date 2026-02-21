@@ -181,11 +181,13 @@ class AnalyticsService {
   // ─── Settings ─────────────────────────────────────────────────────────────
 
   static Future<void> trackCloudSyncEnabled() async {
+    if (!_initialized) return;
     await _capture('cloud sync enabled');
     await Posthog().register('cloud_sync_enabled', true);
   }
 
   static Future<void> trackCloudSyncDisabled() async {
+    if (!_initialized) return;
     await _capture('cloud sync disabled');
     await Posthog().register('cloud_sync_enabled', false);
   }
