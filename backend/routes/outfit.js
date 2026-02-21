@@ -4,6 +4,19 @@ const Outfit = require('../models/Outfit');
 const User = require('../models/User');
 const { validate, schemas } = require('../middleware/validators');
 const { getDeviceId } = require('../utils/getDeviceId');
+const { PostHog } = require('posthog-node');
+
+const posthog = new PostHog(process.env.POSTHOG_API_KEY || '', {
+    host: 'https://us.i.posthog.com',
+    flushAt: 10,
+    flushInterval: 5000,
+});
+
+/** Fire-and-forget analytics helper */
+const trackServer = (deviceId, event, properties = {}) => {
+    if (!process.env.POSTHOG_API_KEY) return;
+    posthog.capture({ distinctId: deviceId || 'anonymous_server', event, properties });
+};
 
 /**
  * POST /api/outfits/sync
@@ -155,6 +168,8 @@ router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
         } = req.body;
 
         const location = req.body.location || req.geo || null;
+        const startTime = Date.now();
+        const deviceId = getDeviceId(req);
 
         console.log(`[GENERATE] Occasion: ${occasion}, Items: ${wardrobe.length}, Age: ${age || 'N/A'}, Location: ${location?.city || location?.country || 'unknown'}`);
 
@@ -391,7 +406,21 @@ DIVERSITY & INCLUSIVITY
             },
         });
 
+        // Server-side analytics: latency + outcome
+        const durationMs = Date.now() - startTime;
+        trackServer(deviceId, 'outfit generation succeeded (server)', {
+            occasion,
+            outfit_count: enrichedOutfits.length,
+            wardrobe_size: wardrobe.length,
+            duration_ms: durationMs,
+            model: AI_MODEL,
+        });
+
     } catch (error) {
+        const deviceId = getDeviceId(req);
+        trackServer(deviceId, 'outfit generation failed (server)', {
+            reason: error.message?.substring(0, 100),
+        });
         console.error('Error generating outfit:', error);
         res.status(500).json({
             success: false,
