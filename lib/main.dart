@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -14,33 +16,34 @@ import 'services/sync_service.dart';
 import 'services/tour_service.dart';
 
 void main() async {
+  // Catch unhandled errors from any isolate so they appear in logs
+  // and never silently kill the app.
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('OOTD FATAL: $error\n$stack');
+    return false; // Don't swallow — let the error propagate so we can see it
+  };
+
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    debugPrint('OOTD ERROR: ${details.exceptionAsString()}');
+  };
 
-  // Initialize Hive
   await Hive.initFlutter();
-
-  // Register Hive adapters
   Hive.registerAdapter(UserProfileAdapter());
   Hive.registerAdapter(ClothingItemAdapter());
   Hive.registerAdapter(OutfitAdapter());
 
-  // Open boxes
   await DatabaseService.init();
-
-  // Initialize sync service (generates device UUID if needed)
   await SyncService.init();
-
-  // Initialize tour service
   await TourService.instance.init();
 
-  // Initialize PostHog analytics (non-fatal — app must start even if this fails)
-  try {
-    final analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
-    await AnalyticsService.init(analyticsEnabled: analyticsEnabled);
-  } catch (e) {
-    // Analytics failure must never crash the app
-    debugPrint('Analytics init failed: $e');
-  }
+  // Fire-and-forget — analytics must never block app startup
+  final analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
+  unawaited(
+    AnalyticsService.init(
+      analyticsEnabled: analyticsEnabled,
+    ).catchError((e) => debugPrint('Analytics init failed: $e')),
+  );
 
   runApp(const ProviderScope(child: OotdApp()));
 }

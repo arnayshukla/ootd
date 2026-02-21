@@ -42,7 +42,10 @@ class AppTourScreen extends StatelessWidget {
           title: "Get Outfit Suggestions",
           body:
               "AI creates complete outfits from your wardrobe based on occasion, weather, and your style preferences.",
-          image: _buildImage(icon: Symbols.apparel, color: AppColors.accent),
+          image: _buildImage(
+            icon: Symbols.apparel,
+            color: AppColors.accent,
+          ),
           decoration: _pageDecoration(),
         ),
 

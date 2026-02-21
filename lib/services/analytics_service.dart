@@ -22,7 +22,13 @@ class AnalyticsService {
       ..flushAt = 20
       ..flushInterval = const Duration(seconds: 30);
 
-    await Posthog().setup(config);
+    // 5-second timeout — PostHog must never block startup on real devices
+    await Posthog()
+        .setup(config)
+        .timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => debugPrint('PostHog setup timed out — continuing'),
+        );
     _initialized = true;
 
     if (!analyticsEnabled) {

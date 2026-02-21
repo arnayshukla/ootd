@@ -13,3 +13,7 @@
 -keep class com.yalantis.ucrop.** { *; }
 -keep interface com.yalantis.ucrop.** { *; }
 
+# PostHog Android SDK — prevent R8 from stripping analytics classes
+-keep class com.posthog.** { *; }
+-keep interface com.posthog.** { *; }
+-dontwarn com.posthog.**

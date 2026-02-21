@@ -4,6 +4,14 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>OOTD needs camera access to photograph your clothing items.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>OOTD needs photo library access to add clothing items from your photos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>OOTD uses the microphone only when recording video for clothing items.</string>
+	<key>com.posthog.posthog.AUTO_INIT</key>
+	<false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

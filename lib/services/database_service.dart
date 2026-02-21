@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/user_profile.dart';
 import '../models/clothing_item.dart';
@@ -13,15 +14,33 @@ class DatabaseService {
 
   static const String _userProfileKey = 'current_user';
 
+  /// Opens a Hive box, recovering silently if the stored binary data is
+  /// incompatible with the current adapter (e.g. new non-nullable fields
+  /// added in a model update). In that case the box is deleted and reopened
+  /// empty — the user loses local data for that box but the app stays alive.
+  static Future<Box<T>> _safeOpenBox<T>(String boxName) async {
+    try {
+      return await Hive.openBox<T>(boxName);
+    } catch (e) {
+      debugPrint('[DatabaseService] "$boxName" schema mismatch — clearing: $e');
+      try {
+        await Hive.deleteBoxFromDisk(boxName);
+      } catch (_) {
+        // Some box files (.lock, .hive) may not exist — ignore.
+      }
+      return Hive.openBox<T>(boxName);
+    }
+  }
+
   /// Initialize all Hive boxes
   static Future<void> init() async {
-    _userProfileBox = await Hive.openBox<UserProfile>(
+    _userProfileBox = await _safeOpenBox<UserProfile>(
       AppConstants.userProfileBox,
     );
-    _clothingItemsBox = await Hive.openBox<ClothingItem>(
+    _clothingItemsBox = await _safeOpenBox<ClothingItem>(
       AppConstants.clothingItemsBox,
     );
-    _outfitsBox = await Hive.openBox<Outfit>(AppConstants.outfitsBox);
+    _outfitsBox = await _safeOpenBox<Outfit>(AppConstants.outfitsBox);
   }
 
   // ==================== User Profile ====================

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../services/analytics_service.dart';
 import 'profile_setup_screen.dart';

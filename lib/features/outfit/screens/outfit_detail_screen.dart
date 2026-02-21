@@ -161,7 +161,9 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                                           padding: const EdgeInsets.symmetric(
                                             vertical: 4,
                                           ),
-                                          color: Colors.black.withValues(alpha: 0.7),
+                                          color: Colors.black.withValues(
+                                            alpha: 0.7,
+                                          ),
                                           child: Text(
                                             item.category.label,
                                             style: AppTypography.bodySmall
