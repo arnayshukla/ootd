@@ -36,12 +36,12 @@ const registerSchema = Joi.object({
     deviceId: Joi.string().uuid().required(),
     email: Joi.string().email().optional().allow('', null),
     profile: Joi.object({
-        name: Joi.string().max(100).optional(),
-        age: Joi.number().integer().min(13).max(120).optional(),
-        height: Joi.number().min(50).max(300).optional(), // cm
-        weight: Joi.number().min(20).max(500).optional(), // kg
-        gender: Joi.string().valid('male', 'female', 'nonBinary', 'preferNotToSay').optional(),
-        heightUnit: Joi.string().valid('cm', 'feetInches').optional(),
+        name: Joi.string().max(100).optional().allow('', null),
+        age: Joi.number().integer().min(13).max(120).optional().allow(null),
+        height: Joi.number().min(50).max(300).optional().allow(null), // cm
+        weight: Joi.number().min(20).max(500).optional().allow(null), // kg
+        gender: Joi.string().valid('male', 'female', 'nonBinary', 'preferNotToSay').optional().allow(null),
+        heightUnit: Joi.string().valid('cm', 'feetInches').optional().allow(null),
     }).optional(),
     preferences: Joi.object({
         cloudSyncEnabled: Joi.boolean().optional(),
