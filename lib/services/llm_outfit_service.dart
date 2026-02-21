@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../core/config/api_config.dart';
 import '../models/clothing_item.dart';
+import 'analytics_service.dart';
 import 'auth_service.dart';
 import 'database_service.dart';
 
@@ -24,24 +25,47 @@ class LLMOutfitService {
     }
 
     if (wardrobe.length < 2) {
+      await AnalyticsService.trackOutfitGenerationFailed(
+        occasion: occasion,
+        reason: 'no_items',
+      );
       throw Exception('Need at least 2 items in wardrobe');
     }
 
+    await AnalyticsService.trackOutfitGenerationStarted(occasion);
+    final stopwatch = Stopwatch()..start();
+
     final wardrobeData = _buildWardrobeData(wardrobe);
 
-    final response = await _callBackendProxy(
-      occasion,
-      wardrobeData,
-      bmi,
-      height,
-      weight,
-      gender,
-      timeOfDay,
-      age,
-      customInstructions,
-    );
+    try {
+      final response = await _callBackendProxy(
+        occasion,
+        wardrobeData,
+        bmi,
+        height,
+        weight,
+        gender,
+        timeOfDay,
+        age,
+        customInstructions,
+      );
 
-    return _parseResponse(response, wardrobe);
+      final results = _parseResponse(response, wardrobe);
+      stopwatch.stop();
+      await AnalyticsService.trackOutfitGenerationSucceeded(
+        occasion: occasion,
+        outfitCount: results.length,
+        durationMs: stopwatch.elapsedMilliseconds,
+      );
+      return results;
+    } catch (e) {
+      stopwatch.stop();
+      await AnalyticsService.trackOutfitGenerationFailed(
+        occasion: occasion,
+        reason: 'api_error',
+      );
+      rethrow;
+    }
   }
 
   static List<Map<String, dynamic>> _buildWardrobeData(

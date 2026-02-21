@@ -19,6 +19,7 @@ class SyncPreferences {
   final bool cloudSyncEnabled;
   final bool imageBackupEnabled;
   final bool backupPromptShown;
+  final bool analyticsEnabled;
   final DateTime? lastSyncedAt;
   final DateTime? lastWardrobeSyncAt;
   final DateTime? lastOutfitSyncAt;
@@ -29,6 +30,7 @@ class SyncPreferences {
     this.cloudSyncEnabled = true,
     this.imageBackupEnabled = true,
     this.backupPromptShown = false,
+    this.analyticsEnabled = true,
     this.lastSyncedAt,
     this.lastWardrobeSyncAt,
     this.lastOutfitSyncAt,
@@ -40,6 +42,7 @@ class SyncPreferences {
     'cloudSyncEnabled': cloudSyncEnabled,
     'imageBackupEnabled': imageBackupEnabled,
     'backupPromptShown': backupPromptShown,
+    'analyticsEnabled': analyticsEnabled,
     'lastSyncedAt': lastSyncedAt?.toIso8601String(),
     'lastWardrobeSyncAt': lastWardrobeSyncAt?.toIso8601String(),
     'lastOutfitSyncAt': lastOutfitSyncAt?.toIso8601String(),
@@ -52,6 +55,7 @@ class SyncPreferences {
         cloudSyncEnabled: json['cloudSyncEnabled'] as bool? ?? false,
         imageBackupEnabled: json['imageBackupEnabled'] as bool? ?? false,
         backupPromptShown: json['backupPromptShown'] as bool? ?? false,
+        analyticsEnabled: json['analyticsEnabled'] as bool? ?? true,
         lastSyncedAt: json['lastSyncedAt'] != null
             ? DateTime.parse(json['lastSyncedAt'] as String)
             : null,
@@ -68,6 +72,7 @@ class SyncPreferences {
     bool? cloudSyncEnabled,
     bool? imageBackupEnabled,
     bool? backupPromptShown,
+    bool? analyticsEnabled,
     DateTime? lastSyncedAt,
     DateTime? lastWardrobeSyncAt,
     DateTime? lastOutfitSyncAt,
@@ -77,6 +82,7 @@ class SyncPreferences {
     cloudSyncEnabled: cloudSyncEnabled ?? this.cloudSyncEnabled,
     imageBackupEnabled: imageBackupEnabled ?? this.imageBackupEnabled,
     backupPromptShown: backupPromptShown ?? this.backupPromptShown,
+    analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     lastWardrobeSyncAt: lastWardrobeSyncAt ?? this.lastWardrobeSyncAt,
     lastOutfitSyncAt: lastOutfitSyncAt ?? this.lastOutfitSyncAt,
@@ -111,7 +117,9 @@ class SyncService {
     if (stored != null) {
       try {
         _prefs = SyncPreferences.fromJson(Map<String, dynamic>.from(stored));
-        AppLogger.d('SyncService: Loaded deviceId: ${_prefs!.deviceId.substring(0, 8)}...',);
+        AppLogger.d(
+          'SyncService: Loaded deviceId: ${_prefs!.deviceId.substring(0, 8)}...',
+        );
       } catch (e) {
         AppLogger.e('SyncService: Error loading prefs, creating new: $e');
         await _createNewPreferences();
@@ -125,7 +133,9 @@ class SyncService {
     final deviceId = const Uuid().v4();
     _prefs = SyncPreferences(deviceId: deviceId);
     await _savePreferences();
-    AppLogger.d('SyncService: Created new deviceId: ${deviceId.substring(0, 8)}...');
+    AppLogger.d(
+      'SyncService: Created new deviceId: ${deviceId.substring(0, 8)}...',
+    );
   }
 
   static Future<void> _savePreferences() async {
@@ -178,6 +188,12 @@ class SyncService {
   /// Mark the one-time backup consent prompt as shown
   static Future<void> markBackupPromptShown() async {
     _prefs = _prefs!.copyWith(backupPromptShown: true);
+    await _savePreferences();
+  }
+
+  /// Enable/disable anonymous analytics (PostHog). Persisted across launches.
+  static Future<void> setAnalyticsEnabled(bool enabled) async {
+    _prefs = _prefs!.copyWith(analyticsEnabled: enabled);
     await _savePreferences();
   }
 
@@ -294,7 +310,9 @@ class SyncService {
         await _savePreferences();
         AppLogger.d('SyncService: Wardrobe synced (${items.length} items)');
       } else {
-        AppLogger.w('SyncService: Wardrobe sync failed: ${response.statusCode}');
+        AppLogger.w(
+          'SyncService: Wardrobe sync failed: ${response.statusCode}',
+        );
       }
     } catch (e) {
       AppLogger.e('SyncService: Wardrobe sync error: $e');
@@ -362,7 +380,9 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (urlResponse.statusCode != 200) {
-        AppLogger.w('SyncService: Failed to get upload URL: ${urlResponse.statusCode}',);
+        AppLogger.w(
+          'SyncService: Failed to get upload URL: ${urlResponse.statusCode}',
+        );
         return false;
       }
 
@@ -388,10 +408,14 @@ class SyncService {
           .timeout(const Duration(seconds: 60));
 
       if (uploadResponse.statusCode == 200) {
-        AppLogger.d('SyncService: Image uploaded: ${itemId.substring(0, 8)}...');
+        AppLogger.d(
+          'SyncService: Image uploaded: ${itemId.substring(0, 8)}...',
+        );
         return true;
       } else {
-        AppLogger.w('SyncService: Image upload failed: ${uploadResponse.statusCode}');
+        AppLogger.w(
+          'SyncService: Image upload failed: ${uploadResponse.statusCode}',
+        );
         return false;
       }
     } catch (e) {
@@ -420,7 +444,9 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (urlResponse.statusCode != 200) {
-        AppLogger.w('SyncService: Failed to get download URL: ${urlResponse.statusCode}',);
+        AppLogger.w(
+          'SyncService: Failed to get download URL: ${urlResponse.statusCode}',
+        );
         return null;
       }
 
@@ -433,7 +459,9 @@ class SyncService {
           .timeout(const Duration(seconds: 60));
 
       if (downloadResponse.statusCode != 200) {
-        AppLogger.w('SyncService: Image download failed: ${downloadResponse.statusCode}',);
+        AppLogger.w(
+          'SyncService: Image download failed: ${downloadResponse.statusCode}',
+        );
         return null;
       }
 
@@ -441,7 +469,9 @@ class SyncService {
       final file = File(savePath);
       await file.writeAsBytes(downloadResponse.bodyBytes);
 
-      AppLogger.d('SyncService: Image downloaded: ${itemId.substring(0, 8)}...');
+      AppLogger.d(
+        'SyncService: Image downloaded: ${itemId.substring(0, 8)}...',
+      );
       return savePath;
     } catch (e) {
       AppLogger.e('SyncService: Image download error: $e');
@@ -491,7 +521,9 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        AppLogger.d('SyncService: Item marked deleted: ${itemId.substring(0, 8)}...');
+        AppLogger.d(
+          'SyncService: Item marked deleted: ${itemId.substring(0, 8)}...',
+        );
       }
     } catch (e) {
       AppLogger.e('SyncService: Delete sync error: $e');
@@ -553,7 +585,9 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        AppLogger.d('SyncService: Outfit synced: ${outfit.id.substring(0, 8)}...');
+        AppLogger.d(
+          'SyncService: Outfit synced: ${outfit.id.substring(0, 8)}...',
+        );
       }
     } catch (e) {
       AppLogger.e('SyncService: Outfit sync error: $e');
@@ -739,7 +773,9 @@ class SyncService {
           }
         } else {
           // Create item without image if download failed (image might not have been backed up)
-          AppLogger.w('SyncService: Image download failed for $itemId, creating item without image',);
+          AppLogger.w(
+            'SyncService: Image download failed for $itemId, creating item without image',
+          );
           final clothingItem = _jsonToClothingItem(itemJson, '');
           if (clothingItem != null) {
             await DatabaseService.saveClothingItem(
@@ -763,7 +799,9 @@ class SyncService {
       }
 
       result['success'] = true;
-      AppLogger.d('SyncService: Restore complete - ${result['itemsRestored']} items, ${result['outfitsRestored']} outfits',);
+      AppLogger.d(
+        'SyncService: Restore complete - ${result['itemsRestored']} items, ${result['outfitsRestored']} outfits',
+      );
       return result;
     } catch (e) {
       AppLogger.e('SyncService: Restore error: $e');

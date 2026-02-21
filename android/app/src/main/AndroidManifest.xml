@@ -15,6 +15,8 @@
         android:label="OOTD"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Disable PostHog auto-init; initialized manually in AnalyticsService -->
+        <meta-data android:name="com.posthog.posthog.AUTO_INIT" android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

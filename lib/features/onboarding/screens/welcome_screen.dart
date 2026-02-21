@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../services/analytics_service.dart';
 import 'profile_setup_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -122,6 +123,7 @@ class WelcomeScreen extends StatelessWidget {
                     height: 56,
                     child: ElevatedButton(
                       onPressed: () {
+                        AnalyticsService.trackOnboardingStarted();
                         // Go directly to profile setup - interactive tour starts on HomeScreen
                         Navigator.of(context).pushReplacement(
                           PageRouteBuilder(

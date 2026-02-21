@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
+import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../wardrobe/screens/home_screen.dart';
 
@@ -90,6 +91,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       );
 
       await DatabaseService.saveUserProfile(profile);
+      await AnalyticsService.trackProfileSetupCompleted(
+        gender: _selectedGender?.label,
+      );
 
       if (mounted) {
         // Go directly to HomeScreen - interactive tour will start there

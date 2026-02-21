@@ -13,6 +13,7 @@ import '../../../core/widgets/expandable_chip_section.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/color_service.dart';
+import '../../../services/analytics_service.dart';
 
 /// Data class for returning edited item data without saving to database
 class EditedItemData {
@@ -1047,6 +1048,23 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
       // Save to database
       await DatabaseService.saveClothingItem(item);
+
+      // Analytics
+      if (widget.existingItem == null) {
+        await AnalyticsService.trackItemAdded(
+          category: _selectedCategory,
+          color: _dominantColor,
+          source:
+              'gallery', // ItemReviewScreen is always post-gallery/camera pick
+        );
+      } else {
+        await AnalyticsService.trackItemEdited(
+          category: _selectedCategory,
+          changedFields: const [
+            'category',
+          ], // simplified; full diff not tracked
+        );
+      }
 
       if (mounted) {
         setState(() => _isSaving = false);

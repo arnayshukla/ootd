@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
 import 'core/theme/app_theme.dart';
 import 'models/user_profile.dart';
 import 'models/clothing_item.dart';
 import 'models/outfit.dart';
 import 'features/onboarding/screens/welcome_screen.dart';
 import 'features/wardrobe/screens/home_screen.dart';
+import 'services/analytics_service.dart';
 import 'services/database_service.dart';
 import 'services/sync_service.dart';
 import 'services/tour_service.dart';
@@ -24,12 +26,16 @@ void main() async {
 
   // Open boxes
   await DatabaseService.init();
-  
+
   // Initialize sync service (generates device UUID if needed)
   await SyncService.init();
-  
+
   // Initialize tour service
   await TourService.instance.init();
+
+  // Initialize PostHog analytics
+  final analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
+  await AnalyticsService.init(analyticsEnabled: analyticsEnabled);
 
   runApp(const ProviderScope(child: OotdApp()));
 }
@@ -45,6 +51,7 @@ class OotdApp extends ConsumerWidget {
       title: 'OOTD',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
+      navigatorObservers: [PosthogObserver()],
       home: hasCompletedOnboarding.when(
         data: (completed) =>
             completed ? const HomeScreen() : const WelcomeScreen(),

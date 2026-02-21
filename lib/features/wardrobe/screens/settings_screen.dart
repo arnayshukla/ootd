@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/config/api_config.dart';
+import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
@@ -19,6 +20,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _cloudSyncEnabled = false;
   bool _imageBackupEnabled = false;
+  bool _analyticsEnabled = true;
   // ignore: unused_field
   bool _isRecovering = false;
   final _emailController = TextEditingController();
@@ -75,6 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _loadSyncSettings() {
     _cloudSyncEnabled = SyncService.isCloudSyncEnabled;
     _imageBackupEnabled = SyncService.isImageBackupEnabled;
+    _analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
     _emailController.text = SyncService.recoveryEmail ?? '';
   }
 
@@ -250,6 +253,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 24),
           ],
+
+          // Privacy
+          Text('Privacy', style: AppTypography.headlineMedium),
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.analytics_outlined),
+              title: const Text('Share anonymous usage data'),
+              subtitle: const Text(
+                'Helps us improve the app. No personal or photo data is ever sent.',
+              ),
+              value: _analyticsEnabled,
+              activeThumbColor: AppColors.accent,
+              onChanged: (value) async {
+                setState(() => _analyticsEnabled = value);
+                await SyncService.setAnalyticsEnabled(value);
+                if (value) {
+                  await AnalyticsService.enable();
+                } else {
+                  await AnalyticsService.disable();
+                }
+              },
+            ),
+          ),
+
+          const SizedBox(height: 24),
 
           // Danger Zone
           _buildDangerButton(),

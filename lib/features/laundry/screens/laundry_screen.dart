@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
+import '../../../services/analytics_service.dart';
 
 class LaundryScreen extends ConsumerStatefulWidget {
   const LaundryScreen({super.key});
@@ -299,7 +300,9 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
   }
 
   Future<void> _resetAllLaundry() async {
+    final count = _laundryItems.length;
     await DatabaseService.resetLaundry();
+    await AnalyticsService.trackLaundryReset(count);
     _loadLaundryItems(); // Refresh the list
 
     if (!mounted) return;
