@@ -116,13 +116,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
-        title: Row(
-          children: [
-            Icon(Icons.auto_awesome, color: AppColors.accent, size: 22),
-            const SizedBox(width: 8),
-            Text('AI Suggestions', style: AppTypography.headlineMedium),
-          ],
-        ),
+        title: Text('Outfit Suggestions', style: AppTypography.headlineMedium),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded),
           onPressed: () => Navigator.of(context).pop(),
@@ -428,10 +422,8 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, color: AppColors.accent, size: 18),
-              const SizedBox(width: 6),
               Text(
-                'AI Styling Notes',
+                'Styling Notes',
                 style: AppTypography.labelMedium.copyWith(
                   color: AppColors.accent,
                   fontWeight: FontWeight.w600,

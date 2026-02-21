@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
@@ -51,7 +52,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 key: _fabKey,
                 heroTag: 'outfit_new_outfit_fab',
                 onPressed: () => _showGenerateSheet(context),
-                icon: const Icon(Icons.auto_awesome),
+                icon: const Icon(Symbols.apparel),
                 label: const Text('New Outfit'),
                 backgroundColor: AppColors.accent,
               )
@@ -75,24 +76,20 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.surfaceBorder),
               ),
-              child: Icon(
-                Icons.style_outlined,
-                size: 64,
-                color: AppColors.accent,
-              ),
+              child: Icon(Symbols.apparel, size: 64, color: AppColors.accent),
             ),
             const SizedBox(height: 24),
             Text('No Outfits Yet', style: AppTypography.headlineMedium),
             const SizedBox(height: 12),
             Text(
-              'Generate your first AI-powered outfit by tapping the button below',
+              'Generate your first outfit by tapping the button below',
               style: AppTypography.bodyMedium,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
               onPressed: () => _showGenerateSheet(context),
-              icon: const Icon(Icons.auto_awesome),
+              icon: const Icon(Symbols.apparel),
               label: const Text('Generate First Outfit'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
@@ -250,14 +247,6 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                               color: Colors.white60,
                             ),
                           ),
-                          if (outfit.aiGenerated == true) ...[
-                            const SizedBox(width: 8),
-                            Icon(
-                              Icons.auto_awesome,
-                              size: 14,
-                              color: AppColors.accent,
-                            ),
-                          ],
                         ],
                       ),
                     ],
@@ -295,7 +284,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       return Container(
         color: AppColors.surfaceLight,
         child: const Center(
-          child: Icon(Icons.style_outlined, color: AppColors.textTertiary),
+          child: Icon(Symbols.apparel, color: AppColors.textTertiary),
         ),
       );
     }

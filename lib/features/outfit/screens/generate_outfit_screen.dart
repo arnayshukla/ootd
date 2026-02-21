@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
@@ -205,7 +206,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
         backgroundColor: AppColors.background,
         title: Row(
           children: [
-            Icon(Icons.auto_awesome, color: AppColors.accent, size: 22),
+            Icon(Symbols.apparel, color: AppColors.accent, size: 22),
             const SizedBox(width: 8),
             Text('Generate Outfit', style: AppTypography.headlineMedium),
           ],
@@ -290,7 +291,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.auto_awesome),
+                      : const Icon(Symbols.apparel),
                   label: Text(
                     _isGenerating ? 'Generating...' : 'Generate Outfit',
                   ),

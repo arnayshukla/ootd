@@ -195,7 +195,7 @@ STYLING & RANKING LOGIC
 ────────────────────────
 • Match outfits to the stated occasion, time of day, and setting
 • Maintain color harmony and style consistency
-• In reasoning text, use descriptive color names (e.g. "warm red", "charcoal grey") — never raw hex codes
+• In reasoning text, use ONLY descriptive color names (e.g. "warm red", "charcoal grey", "navy blue") — NEVER use hex codes like #000000
 • Balance silhouette proportions
 • Prioritize comfort, wearability, and versatility
 • If an item is marked as a favorite (is_favorite: true), prioritize it when appropriate
@@ -245,7 +245,9 @@ DIVERSITY & INCLUSIVITY
 
         userPrompt += '\nAvailable wardrobe items:\n';
         wardrobe.forEach(item => {
-            let line = `- ${item.id}: ${item.type} (${item.color || 'unknown color'}, ${item.material || 'unknown material'}, ${item.style || 'casual'} style, ${item.fit || 'regular'} fit)`;
+            // Strip any hex codes from color so the model never sees them
+            const safeColor = (item.color || 'unknown color').replace(/#[0-9a-fA-F]{3,8}/g, '').trim() || 'unknown color';
+            let line = `- ${item.id}: ${item.type} (${safeColor}, ${item.material || 'unknown material'}, ${item.style || 'casual'} style, ${item.fit || 'regular'} fit)`;
             if (item.outfitCount !== undefined) line += ` [used in ${item.outfitCount} outfit${item.outfitCount !== 1 ? 's' : ''}]`;
             if (item.isFavorite) line += ` [FAVORITE]`;
             if (item.notes) line += ` [Note: ${item.notes}]`;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/theme/app_theme.dart';
 import 'profile_setup_screen.dart';
 
@@ -74,7 +75,7 @@ class WelcomeScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  'Your personal wardrobe assistant.\nPrivate. Smart. On-device AI.',
+                  'Your personal wardrobe assistant.\nPrivate. Smart. Always improving.',
                   textAlign: TextAlign.center,
                   style: AppTypography.bodyLarge.copyWith(
                     color: AppColors.textSecondary,
@@ -89,15 +90,15 @@ class WelcomeScreen extends StatelessWidget {
               _buildFeatureRow(
                     Icons.lock_outline,
                     'Privacy First',
-                    '100% on-device processing',
+                    'Your wardrobe stays private',
                   )
                   .animate()
                   .fadeIn(delay: 900.ms, duration: 400.ms)
                   .slideX(begin: -0.2, end: 0),
               const SizedBox(height: 16),
               _buildFeatureRow(
-                    Icons.auto_awesome,
-                    'AI-Powered',
+                    Symbols.apparel,
+                    'Smart Outfits',
                     'Smart outfit suggestions',
                   )
                   .animate()
@@ -105,7 +106,7 @@ class WelcomeScreen extends StatelessWidget {
                   .slideX(begin: -0.2, end: 0),
               const SizedBox(height: 16),
               _buildFeatureRow(
-                    Icons.style_outlined,
+                    Icons.inventory_2_outlined,
                     'Easy Cataloging',
                     'Organize your wardrobe',
                   )
@@ -122,21 +123,28 @@ class WelcomeScreen extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: () {
                         // Go directly to profile setup - interactive tour starts on HomeScreen
-                          Navigator.of(context).pushReplacement(
-                            PageRouteBuilder(
-                              pageBuilder:
-                                  (context, animation, secondaryAnimation) =>
-                                      const ProfileSetupScreen(),
-                              transitionsBuilder:
-                                (context, animation, secondaryAnimation, child) {
-                                    return FadeTransition(
-                                      opacity: animation,
-                                      child: child,
-                                    );
-                                  },
-                            transitionDuration: const Duration(milliseconds: 400),
+                        Navigator.of(context).pushReplacement(
+                          PageRouteBuilder(
+                            pageBuilder:
+                                (context, animation, secondaryAnimation) =>
+                                    const ProfileSetupScreen(),
+                            transitionsBuilder:
+                                (
+                                  context,
+                                  animation,
+                                  secondaryAnimation,
+                                  child,
+                                ) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  );
+                                },
+                            transitionDuration: const Duration(
+                              milliseconds: 400,
                             ),
-                          );
+                          ),
+                        );
                       },
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,

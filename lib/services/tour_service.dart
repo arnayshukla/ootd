@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../core/theme/app_theme.dart';
@@ -234,10 +235,10 @@ class TourService {
           TargetContent(
             align: ContentAlign.top,
             builder: (ctx, controller) => _buildTooltipContent(
-              icon: Icons.auto_awesome,
+              icon: Symbols.apparel,
               title: "Great! Now Let's Create an Outfit",
               body:
-                  "Tap the Outfits tab to see AI-powered outfit suggestions based on your wardrobe!",
+                  "Tap the Outfits tab to see outfit suggestions based on your wardrobe!",
               buttonText: "Go to Outfits",
               onAction: () {
                 controller.next();
@@ -321,10 +322,10 @@ class TourService {
               TargetContent(
                 align: ContentAlign.top,
                 builder: (ctx, controller) => _buildTooltipContent(
-                  icon: Icons.style,
+                  icon: Symbols.apparel,
                   title: "Generate Your First Outfit!",
                   body:
-                      "Tap here to generate AI outfit suggestions. You can also lock specific categories like 'Must include a Kurta'!",
+                      "Tap here to get outfit suggestions tailored to your wardrobe!",
                   buttonText: "Create Outfit",
                   onAction: () {
                     controller.next();

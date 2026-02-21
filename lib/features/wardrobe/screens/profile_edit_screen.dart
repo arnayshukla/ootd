@@ -437,7 +437,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Your data stays on your device. We never upload your personal information.',
+                          'Profile info is stored on your device. Cloud backup is optional and can be managed in Settings.',
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColors.textSecondary,
                           ),

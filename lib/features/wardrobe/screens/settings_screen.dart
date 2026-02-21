@@ -26,6 +26,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     _loadSyncSettings();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkAndShowBackupPrompt();
+    });
+  }
+
+  void _checkAndShowBackupPrompt() {
+    final alreadyShown =
+        SyncService.preferences?.toJson()['backupPromptShown'] as bool? ??
+        false;
+    if (alreadyShown) return;
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Auto-backup is on'),
+        content: const Text(
+          'We automatically back up your wardrobe so you never lose it.\n\n'
+          'Only your cropped wardrobe images are saved \u2014 never your original photos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await SyncService.setCloudSyncEnabled(false);
+              await SyncService.setImageBackupEnabled(false);
+              await SyncService.markBackupPromptShown();
+              if (mounted) setState(_loadSyncSettings);
+            },
+            child: const Text('Turn off'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await SyncService.markBackupPromptShown();
+            },
+            style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _loadSyncSettings() {
@@ -278,7 +321,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text('Backup Images', style: AppTypography.titleMedium),
               subtitle: Text(
-                'Upload photos to cloud (uses more data)',
+                'Only your cropped wardrobe images are backed up — never your original photos.',
                 style: AppTypography.bodySmall,
               ),
               value: _imageBackupEnabled,
@@ -501,11 +544,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     '✅ You control what gets synced\n'
                     '✅ Delete anytime from cloud\n\n'
                     'Cloud sync is optional. Disable it in settings to keep all data local.'
-              : '✅ All data stays on your device\n'
-                    '✅ Image processing is done locally\n'
-                    '✅ No data collection or tracking\n'
-                    '✅ Optional AI features (requires internet)\n\n'
-                    'Your wardrobe is 100% private.',
+              : '✅ Wardrobe data stays on your device\n'
+                    '✅ Outfit suggestions require internet (AI)\n'
+                    '✅ No personal data is collected or sold\n'
+                    '✅ You can enable optional cloud backup in settings\n\n'
+                    'Your wardrobe is private by default.',
         ),
         actions: [
           TextButton(

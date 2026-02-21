@@ -1,9 +1,11 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
+import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
@@ -34,6 +36,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _loadUserProfile();
     _setupTourCallbacks();
     _checkAndShowTour();
+    // Returning users land here after onboarding is already complete.
+    // Register and sync with their real profile data.
+    if (SyncService.isCloudSyncEnabled) {
+      SyncService.registerAndSync();
+    }
   }
 
   @override
@@ -178,8 +185,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               label: 'Wardrobe',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.auto_awesome_outlined),
-              activeIcon: Icon(Icons.auto_awesome),
+              icon: const Icon(Symbols.apparel),
+              activeIcon: const Icon(Symbols.apparel, fill: 1),
               label: 'Outfits',
             ),
             BottomNavigationBarItem(
@@ -332,7 +339,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         backgroundColor: AppColors.surface,
         title: const Text('OOTD'),
         content: const Text(
-          'Outfit of the Day\nVersion 1.0.0\n\nA privacy-first wardrobe app with on-device AI.',
+          'Outfit of the Day\nVersion 1.0.0\n\nA wardrobe app with smart outfit suggestions.',
         ),
         actions: [
           TextButton(

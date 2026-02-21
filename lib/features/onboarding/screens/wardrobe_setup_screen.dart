@@ -54,7 +54,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                     icon: Icons.person_outline_rounded,
                     title: 'Upload Full Body Photo',
                     description:
-                        'Stand with full background visible — our AI works best with complete scene context',
+                        'Stand with full background visible — our models work best with complete scene context',
                     isRecommended: true,
                   )
                   .animate()

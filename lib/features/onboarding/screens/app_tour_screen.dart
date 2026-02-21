@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:introduction_screen/introduction_screen.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -13,7 +14,7 @@ class AppTourScreen extends StatelessWidget {
         PageViewModel(
           title: "Welcome to OOTD!",
           body:
-              "Your AI-powered digital wardrobe assistant. Organize your clothes, get smart outfit suggestions, and never forget what you own.",
+              "Your digital wardrobe assistant. Organize your clothes, get smart outfit suggestions, and never forget what you own.",
           image: _buildImage(icon: Icons.checkroom, color: AppColors.accent),
           decoration: _pageDecoration(),
         ),
@@ -29,7 +30,7 @@ class AppTourScreen extends StatelessWidget {
 
         // Page 3: AI Detection
         PageViewModel(
-          title: "Smart AI Detection",
+          title: "Smart Detection",
           body:
               "Advanced ML technology identifies clothing type, color, material, and style. Just snap and save!",
           image: _buildImage(icon: Icons.psychology, color: AppColors.accent),
@@ -41,7 +42,7 @@ class AppTourScreen extends StatelessWidget {
           title: "Get Outfit Suggestions",
           body:
               "AI creates complete outfits from your wardrobe based on occasion, weather, and your style preferences.",
-          image: _buildImage(icon: Icons.auto_awesome, color: AppColors.accent),
+          image: _buildImage(icon: Symbols.apparel, color: AppColors.accent),
           decoration: _pageDecoration(),
         ),
 

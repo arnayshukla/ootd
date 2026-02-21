@@ -17,6 +17,7 @@ class SyncPreferences {
   final String? email;
   final bool cloudSyncEnabled;
   final bool imageBackupEnabled;
+  final bool backupPromptShown;
   final DateTime? lastSyncedAt;
   final DateTime? lastWardrobeSyncAt;
   final DateTime? lastOutfitSyncAt;
@@ -24,8 +25,9 @@ class SyncPreferences {
   SyncPreferences({
     required this.deviceId,
     this.email,
-    this.cloudSyncEnabled = false,
-    this.imageBackupEnabled = false,
+    this.cloudSyncEnabled = true,
+    this.imageBackupEnabled = true,
+    this.backupPromptShown = false,
     this.lastSyncedAt,
     this.lastWardrobeSyncAt,
     this.lastOutfitSyncAt,
@@ -36,6 +38,7 @@ class SyncPreferences {
     'email': email,
     'cloudSyncEnabled': cloudSyncEnabled,
     'imageBackupEnabled': imageBackupEnabled,
+    'backupPromptShown': backupPromptShown,
     'lastSyncedAt': lastSyncedAt?.toIso8601String(),
     'lastWardrobeSyncAt': lastWardrobeSyncAt?.toIso8601String(),
     'lastOutfitSyncAt': lastOutfitSyncAt?.toIso8601String(),
@@ -47,6 +50,7 @@ class SyncPreferences {
         email: json['email'] as String?,
         cloudSyncEnabled: json['cloudSyncEnabled'] as bool? ?? false,
         imageBackupEnabled: json['imageBackupEnabled'] as bool? ?? false,
+        backupPromptShown: json['backupPromptShown'] as bool? ?? false,
         lastSyncedAt: json['lastSyncedAt'] != null
             ? DateTime.parse(json['lastSyncedAt'] as String)
             : null,
@@ -62,6 +66,7 @@ class SyncPreferences {
     String? email,
     bool? cloudSyncEnabled,
     bool? imageBackupEnabled,
+    bool? backupPromptShown,
     DateTime? lastSyncedAt,
     DateTime? lastWardrobeSyncAt,
     DateTime? lastOutfitSyncAt,
@@ -70,6 +75,7 @@ class SyncPreferences {
     email: email ?? this.email,
     cloudSyncEnabled: cloudSyncEnabled ?? this.cloudSyncEnabled,
     imageBackupEnabled: imageBackupEnabled ?? this.imageBackupEnabled,
+    backupPromptShown: backupPromptShown ?? this.backupPromptShown,
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     lastWardrobeSyncAt: lastWardrobeSyncAt ?? this.lastWardrobeSyncAt,
     lastOutfitSyncAt: lastOutfitSyncAt ?? this.lastOutfitSyncAt,
@@ -91,14 +97,13 @@ class SyncService {
   static Future<void> init() async {
     _syncBox = await Hive.openBox(_syncBoxName);
     await _loadOrCreatePreferences();
-
-    // Register user on init (fire-and-forget)
-    if (_prefs!.cloudSyncEnabled) {
-      _registerUser();
-    }
+    // Registration is NOT called here. It is the caller's responsibility:
+    // - New users: triggered from ProfileSetupScreen after profile is saved
+    // - Returning users: triggered from HomeScreen on startup
   }
 
   /// Load existing preferences or create new with UUID
+  /// Load existing preferences or create new with UUID.
   static Future<void> _loadOrCreatePreferences() async {
     final stored = _syncBox.get(_syncPrefsKey);
 
@@ -169,6 +174,19 @@ class SyncService {
     if (enabled && !wasEnabled && _prefs!.cloudSyncEnabled) {
       uploadAllImages();
     }
+  }
+
+  /// Mark the one-time backup consent prompt as shown
+  static Future<void> markBackupPromptShown() async {
+    _prefs = _prefs!.copyWith(backupPromptShown: true);
+    await _savePreferences();
+  }
+
+  /// Register the user with real profile data and then kick off a full sync.
+  /// Call this once after the user completes onboarding (profile saved).
+  static Future<void> registerAndSync() async {
+    await _registerUser();
+    syncAll();
   }
 
   /// Set recovery email

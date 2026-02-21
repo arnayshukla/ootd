@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/app_theme.dart';
@@ -112,15 +113,6 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                         _outfit.timeOfDay.label,
                         AppColors.surfaceLight,
                       ),
-                      if (_outfit.aiGenerated == true) ...[
-                        const SizedBox(width: 8),
-                        _buildTag(
-                          'AI Generated',
-                          AppColors.accent.withOpacity(0.2),
-                          icon: Icons.auto_awesome,
-                          iconColor: AppColors.accent,
-                        ),
-                      ],
                     ],
                   ),
 
@@ -235,14 +227,8 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                         children: [
                           Row(
                             children: [
-                              Icon(
-                                Icons.auto_awesome,
-                                color: AppColors.accent,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
                               Text(
-                                'AI Styling Notes',
+                                'Styling Notes',
                                 style: AppTypography.labelLarge.copyWith(
                                   color: AppColors.accent,
                                 ),
@@ -371,11 +357,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
       return Container(
         color: AppColors.surfaceLight,
         child: const Center(
-          child: Icon(
-            Icons.style_outlined,
-            size: 64,
-            color: AppColors.textTertiary,
-          ),
+          child: Icon(Symbols.apparel, size: 64, color: AppColors.textTertiary),
         ),
       );
     }
