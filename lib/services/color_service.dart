@@ -1,3 +1,4 @@
+import '../core/utils/app_logger.dart';
 import 'dart:io';
 import 'package:image/image.dart' as img;
 
@@ -55,7 +56,7 @@ class ColorService {
 
       return uniqueColors;
     } catch (e) {
-      print('Error extracting colors: $e');
+      AppLogger.e('Error extracting colors: $e');
       return [];
     }
   }
@@ -122,8 +123,9 @@ class ColorService {
     if (r > 200 && g < 150 && b > 150) return 'Pink';
     if (r > 150 && g > 100 && b < 100) return 'Orange';
     if (r > 100 && g < 100 && b > 100) return 'Purple';
-    if (r > 100 && g > 100 && b > 100 && r < 200 && g < 200 && b < 200)
+    if (r > 100 && g > 100 && b > 100 && r < 200 && g < 200 && b < 200) {
       return 'Gray';
+    }
     if (r > 100 && g > 50 && b < 50) return 'Brown';
     if (r < 100 && g > 100 && b > 100) return 'Teal';
 

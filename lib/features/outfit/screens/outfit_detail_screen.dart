@@ -51,7 +51,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
               icon: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
+                  color: Colors.black.withValues(alpha: 0.5),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -67,7 +67,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                 icon: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
+                    color: Colors.black.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -82,7 +82,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                 icon: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5),
+                    color: Colors.black.withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -161,7 +161,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                                           padding: const EdgeInsets.symmetric(
                                             vertical: 4,
                                           ),
-                                          color: Colors.black.withOpacity(0.7),
+                                          color: Colors.black.withValues(alpha: 0.7),
                                           child: Text(
                                             item.category.label,
                                             style: AppTypography.bodySmall

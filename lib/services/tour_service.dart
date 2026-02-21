@@ -383,6 +383,7 @@ class TourService {
         },
       );
 
+      // ignore: use_build_context_synchronously
       _tutorialCoachMark!.show(context: context);
     });
   }
@@ -564,10 +565,13 @@ class TourService {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.accent.withOpacity(0.5), width: 2),
+        border: Border.all(
+          color: AppColors.accent.withValues(alpha: 0.5),
+          width: 2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.accent.withOpacity(0.2),
+            color: AppColors.accent.withValues(alpha: 0.2),
             blurRadius: 20,
             spreadRadius: 2,
           ),
@@ -583,7 +587,7 @@ class TourService {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withOpacity(0.2),
+                  color: AppColors.accent.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: AppColors.accent, size: 24),

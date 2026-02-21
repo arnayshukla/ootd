@@ -196,12 +196,18 @@ class DatabaseService {
     bool? inLaundry,
   }) {
     return _clothingItemsBox.values.where((item) {
-      if (categoryIndex != null && item.categoryIndex != categoryIndex)
+      if (categoryIndex != null && item.categoryIndex != categoryIndex) {
         return false;
-      if (styleIndex != null && item.styleIndex != styleIndex) return false;
-      if (materialIndex != null && item.materialIndex != materialIndex)
+      }
+      if (styleIndex != null && item.styleIndex != styleIndex) {
         return false;
-      if (inLaundry != null && item.inLaundry != inLaundry) return false;
+      }
+      if (materialIndex != null && item.materialIndex != materialIndex) {
+        return false;
+      }
+      if (inLaundry != null && item.inLaundry != inLaundry) {
+        return false;
+      }
       return true;
     }).toList();
   }

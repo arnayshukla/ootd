@@ -1,3 +1,4 @@
+import '../core/utils/app_logger.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -110,11 +111,9 @@ class SyncService {
     if (stored != null) {
       try {
         _prefs = SyncPreferences.fromJson(Map<String, dynamic>.from(stored));
-        print(
-          'SyncService: Loaded deviceId: ${_prefs!.deviceId.substring(0, 8)}...',
-        );
+        AppLogger.d('SyncService: Loaded deviceId: ${_prefs!.deviceId.substring(0, 8)}...',);
       } catch (e) {
-        print('SyncService: Error loading prefs, creating new: $e');
+        AppLogger.e('SyncService: Error loading prefs, creating new: $e');
         await _createNewPreferences();
       }
     } else {
@@ -126,7 +125,7 @@ class SyncService {
     final deviceId = const Uuid().v4();
     _prefs = SyncPreferences(deviceId: deviceId);
     await _savePreferences();
-    print('SyncService: Created new deviceId: ${deviceId.substring(0, 8)}...');
+    AppLogger.d('SyncService: Created new deviceId: ${deviceId.substring(0, 8)}...');
   }
 
   static Future<void> _savePreferences() async {
@@ -204,7 +203,7 @@ class SyncService {
   /// Register or update user on backend. Returns JWT on success.
   static Future<bool> _registerUser() async {
     if (!ApiConfig.isConfigured) {
-      print('SyncService: API not configured, skipping registration');
+      AppLogger.d('SyncService: API not configured, skipping registration');
       return false;
     }
 
@@ -254,14 +253,14 @@ class SyncService {
 
         _prefs = _prefs!.copyWith(lastSyncedAt: DateTime.now());
         await _savePreferences();
-        print('SyncService: User registered/updated successfully');
+        AppLogger.d('SyncService: User registered/updated successfully');
         return true;
       } else {
-        print('SyncService: Registration failed: ${response.statusCode}');
+        AppLogger.w('SyncService: Registration failed: ${response.statusCode}');
         return false;
       }
     } catch (e) {
-      print('SyncService: Registration error: $e');
+      AppLogger.e('SyncService: Registration error: $e');
       return false;
     }
   }
@@ -293,12 +292,12 @@ class SyncService {
       if (response.statusCode == 200) {
         _prefs = _prefs!.copyWith(lastWardrobeSyncAt: DateTime.now());
         await _savePreferences();
-        print('SyncService: Wardrobe synced (${items.length} items)');
+        AppLogger.d('SyncService: Wardrobe synced (${items.length} items)');
       } else {
-        print('SyncService: Wardrobe sync failed: ${response.statusCode}');
+        AppLogger.w('SyncService: Wardrobe sync failed: ${response.statusCode}');
       }
     } catch (e) {
-      print('SyncService: Wardrobe sync error: $e');
+      AppLogger.e('SyncService: Wardrobe sync error: $e');
     }
   }
 
@@ -325,7 +324,7 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        print('SyncService: Item synced: ${item.id.substring(0, 8)}...');
+        AppLogger.d('SyncService: Item synced: ${item.id.substring(0, 8)}...');
 
         // Upload image if backup is enabled
         if (_prefs!.imageBackupEnabled && item.imagePath.isNotEmpty) {
@@ -333,7 +332,7 @@ class SyncService {
         }
       }
     } catch (e) {
-      print('SyncService: Item sync error: $e');
+      AppLogger.e('SyncService: Item sync error: $e');
     }
   }
 
@@ -363,9 +362,7 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (urlResponse.statusCode != 200) {
-        print(
-          'SyncService: Failed to get upload URL: ${urlResponse.statusCode}',
-        );
+        AppLogger.w('SyncService: Failed to get upload URL: ${urlResponse.statusCode}',);
         return false;
       }
 
@@ -375,7 +372,7 @@ class SyncService {
       // 2. Read image file
       final imageFile = File(localImagePath);
       if (!await imageFile.exists()) {
-        print('SyncService: Image file not found: $localImagePath');
+        AppLogger.w('SyncService: Image file not found: $localImagePath');
         return false;
       }
 
@@ -391,14 +388,14 @@ class SyncService {
           .timeout(const Duration(seconds: 60));
 
       if (uploadResponse.statusCode == 200) {
-        print('SyncService: Image uploaded: ${itemId.substring(0, 8)}...');
+        AppLogger.d('SyncService: Image uploaded: ${itemId.substring(0, 8)}...');
         return true;
       } else {
-        print('SyncService: Image upload failed: ${uploadResponse.statusCode}');
+        AppLogger.w('SyncService: Image upload failed: ${uploadResponse.statusCode}');
         return false;
       }
     } catch (e) {
-      print('SyncService: Image upload error: $e');
+      AppLogger.e('SyncService: Image upload error: $e');
       return false;
     }
   }
@@ -423,9 +420,7 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (urlResponse.statusCode != 200) {
-        print(
-          'SyncService: Failed to get download URL: ${urlResponse.statusCode}',
-        );
+        AppLogger.w('SyncService: Failed to get download URL: ${urlResponse.statusCode}',);
         return null;
       }
 
@@ -438,9 +433,7 @@ class SyncService {
           .timeout(const Duration(seconds: 60));
 
       if (downloadResponse.statusCode != 200) {
-        print(
-          'SyncService: Image download failed: ${downloadResponse.statusCode}',
-        );
+        AppLogger.w('SyncService: Image download failed: ${downloadResponse.statusCode}',);
         return null;
       }
 
@@ -448,10 +441,10 @@ class SyncService {
       final file = File(savePath);
       await file.writeAsBytes(downloadResponse.bodyBytes);
 
-      print('SyncService: Image downloaded: ${itemId.substring(0, 8)}...');
+      AppLogger.d('SyncService: Image downloaded: ${itemId.substring(0, 8)}...');
       return savePath;
     } catch (e) {
-      print('SyncService: Image download error: $e');
+      AppLogger.e('SyncService: Image download error: $e');
       return null;
     }
   }
@@ -461,7 +454,7 @@ class SyncService {
     if (!_prefs!.imageBackupEnabled || !ApiConfig.isConfigured) return;
 
     final items = DatabaseService.getAllClothingItems();
-    print('SyncService: Starting upload of ${items.length} images...');
+    AppLogger.d('SyncService: Starting upload of ${items.length} images...');
 
     int uploaded = 0;
     for (final item in items) {
@@ -471,7 +464,7 @@ class SyncService {
       }
     }
 
-    print('SyncService: Uploaded $uploaded/${items.length} images');
+    AppLogger.d('SyncService: Uploaded $uploaded/${items.length} images');
   }
 
   /// Mark item as deleted (fire-and-forget)
@@ -498,10 +491,10 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        print('SyncService: Item marked deleted: ${itemId.substring(0, 8)}...');
+        AppLogger.d('SyncService: Item marked deleted: ${itemId.substring(0, 8)}...');
       }
     } catch (e) {
-      print('SyncService: Delete sync error: $e');
+      AppLogger.e('SyncService: Delete sync error: $e');
     }
   }
 
@@ -531,12 +524,12 @@ class SyncService {
       if (response.statusCode == 200) {
         _prefs = _prefs!.copyWith(lastOutfitSyncAt: DateTime.now());
         await _savePreferences();
-        print('SyncService: Outfits synced (${outfits.length} outfits)');
+        AppLogger.d('SyncService: Outfits synced (${outfits.length} outfits)');
       } else {
-        print('SyncService: Outfit sync failed: ${response.statusCode}');
+        AppLogger.w('SyncService: Outfit sync failed: ${response.statusCode}');
       }
     } catch (e) {
-      print('SyncService: Outfit sync error: $e');
+      AppLogger.e('SyncService: Outfit sync error: $e');
     }
   }
 
@@ -560,10 +553,10 @@ class SyncService {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        print('SyncService: Outfit synced: ${outfit.id.substring(0, 8)}...');
+        AppLogger.d('SyncService: Outfit synced: ${outfit.id.substring(0, 8)}...');
       }
     } catch (e) {
-      print('SyncService: Outfit sync error: $e');
+      AppLogger.e('SyncService: Outfit sync error: $e');
     }
   }
 
@@ -571,7 +564,7 @@ class SyncService {
   static void syncAll() {
     if (!_prefs!.cloudSyncEnabled || !ApiConfig.isConfigured) return;
 
-    print('SyncService: Starting full sync...');
+    AppLogger.d('SyncService: Starting full sync...');
     syncWardrobe();
     syncOutfits();
   }
@@ -591,7 +584,7 @@ class SyncService {
 
       return response.statusCode == 200;
     } catch (e) {
-      print('SyncService: Send OTP error: $e');
+      AppLogger.e('SyncService: Send OTP error: $e');
       return false;
     }
   }
@@ -620,7 +613,7 @@ class SyncService {
       final errorData = jsonDecode(response.body);
       return {'success': false, ...errorData};
     } catch (e) {
-      print('SyncService: Verify OTP error: $e');
+      AppLogger.e('SyncService: Verify OTP error: $e');
       return null;
     }
   }
@@ -650,7 +643,7 @@ class SyncService {
       }
       return null;
     } catch (e) {
-      print('SyncService: Recovery error: $e');
+      AppLogger.e('SyncService: Recovery error: $e');
       return null;
     }
   }
@@ -680,7 +673,7 @@ class SyncService {
 
       // 1. Fetch wardrobe items from backend
       onProgress?.call('Fetching wardrobe...', 0, 0);
-      print('SyncService: Fetching wardrobe data...');
+      AppLogger.d('SyncService: Fetching wardrobe data...');
 
       final wardrobeResponse = await http
           .get(
@@ -693,12 +686,12 @@ class SyncService {
       if (wardrobeResponse.statusCode == 200) {
         final wardrobeData = jsonDecode(wardrobeResponse.body);
         items = wardrobeData['data']['items'] as List<dynamic>;
-        print('SyncService: Found ${items.length} wardrobe items');
+        AppLogger.d('SyncService: Found ${items.length} wardrobe items');
       }
 
       // 2. Fetch outfits from backend
       onProgress?.call('Fetching outfits...', 0, 0);
-      print('SyncService: Fetching outfit data...');
+      AppLogger.d('SyncService: Fetching outfit data...');
 
       final outfitsResponse = await http
           .get(
@@ -711,7 +704,7 @@ class SyncService {
       if (outfitsResponse.statusCode == 200) {
         final outfitsData = jsonDecode(outfitsResponse.body);
         outfits = outfitsData['data']['outfits'] as List<dynamic>;
-        print('SyncService: Found ${outfits.length} outfits');
+        AppLogger.d('SyncService: Found ${outfits.length} outfits');
       }
 
       // 3. Ensure image directory exists
@@ -742,13 +735,11 @@ class SyncService {
               skipSync: true,
             );
             result['itemsRestored'] = (result['itemsRestored'] as int) + 1;
-            print('SyncService: Restored item $itemId with image');
+            AppLogger.d('SyncService: Restored item $itemId with image');
           }
         } else {
           // Create item without image if download failed (image might not have been backed up)
-          print(
-            'SyncService: Image download failed for $itemId, creating item without image',
-          );
+          AppLogger.w('SyncService: Image download failed for $itemId, creating item without image',);
           final clothingItem = _jsonToClothingItem(itemJson, '');
           if (clothingItem != null) {
             await DatabaseService.saveClothingItem(
@@ -756,7 +747,7 @@ class SyncService {
               skipSync: true,
             );
             result['itemsRestored'] = (result['itemsRestored'] as int) + 1;
-            print('SyncService: Restored item $itemId without image');
+            AppLogger.d('SyncService: Restored item $itemId without image');
           }
         }
       }
@@ -772,12 +763,10 @@ class SyncService {
       }
 
       result['success'] = true;
-      print(
-        'SyncService: Restore complete - ${result['itemsRestored']} items, ${result['outfitsRestored']} outfits',
-      );
+      AppLogger.d('SyncService: Restore complete - ${result['itemsRestored']} items, ${result['outfitsRestored']} outfits',);
       return result;
     } catch (e) {
-      print('SyncService: Restore error: $e');
+      AppLogger.e('SyncService: Restore error: $e');
       return result;
     }
   }
@@ -872,7 +861,7 @@ class SyncService {
         seasonIndices: seasonIndices,
       );
     } catch (e) {
-      print('SyncService: Error parsing clothing item: $e');
+      AppLogger.e('SyncService: Error parsing clothing item: $e');
       return null;
     }
   }
@@ -913,7 +902,7 @@ class SyncService {
         aiReasoning: json['aiReasoning'] as String?,
       );
     } catch (e) {
-      print('SyncService: Error parsing outfit: $e');
+      AppLogger.e('SyncService: Error parsing outfit: $e');
       return null;
     }
   }

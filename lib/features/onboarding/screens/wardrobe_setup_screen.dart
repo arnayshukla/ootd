@@ -226,9 +226,13 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                 ],
               ),
             ),
+            // ignore: deprecated_member_use
             Radio<int>(
+              // ignore: deprecated_member_use
               value: index,
+              // ignore: deprecated_member_use
               groupValue: _selectedOption,
+              // ignore: deprecated_member_use
               onChanged: (value) => setState(() => _selectedOption = value!),
               activeColor: AppColors.accent,
             ),

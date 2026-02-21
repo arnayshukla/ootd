@@ -1,3 +1,4 @@
+import '../core/utils/app_logger.dart';
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +7,7 @@ import '../core/config/api_config.dart';
 
 class AuthService {
   static const _storage = FlutterSecureStorage(
+    // ignore: deprecated_member_use
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
 
@@ -91,7 +93,7 @@ class AuthService {
       }
       return false;
     } catch (e) {
-      print('AuthService: Token refresh error: $e');
+      AppLogger.e('AuthService: Token refresh error: $e');
       return false;
     }
   }

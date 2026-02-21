@@ -276,7 +276,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             onPressed: () {
               setState(() {
                 _dominantColor =
-                    '#${pickerColor.value.toRadixString(16).substring(2).toUpperCase()}';
+                    '#${pickerColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
               });
               Navigator.pop(context);
             },
@@ -295,6 +295,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
       // Show crop dialog
       final croppedData = await showDialog<Uint8List>(
+        // ignore: use_build_context_synchronously
         context: context,
         barrierDismissible: false,
         builder: (context) => _CropDialog(imageBytes: imageBytes),
@@ -650,14 +651,14 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.accent.withOpacity(0.95),
-                    AppColors.accentLight.withOpacity(0.85),
+                    AppColors.accent.withValues(alpha: 0.95),
+                    AppColors.accentLight.withValues(alpha: 0.85),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -686,7 +687,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             bottom: 12,
             left: 12,
             child: Material(
-              color: AppColors.surface.withOpacity(0.9),
+              color: AppColors.surface.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(20),
               child: InkWell(
                 onTap: _cropCurrentImage,
@@ -884,7 +885,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: hasSelection
-              ? AppColors.accent.withOpacity(0.3)
+              ? AppColors.accent.withValues(alpha: 0.3)
               : AppColors.surfaceBorder,
           width: 1,
         ),
@@ -913,7 +914,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withOpacity(0.15),
+                  color: AppColors.accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
@@ -1147,7 +1148,7 @@ class _CropDialogState extends State<_CropDialog> {
                   interactive: true, // Enable pinch/zoom/pan gestures
                   withCircleUi: false,
                   baseColor: Colors.black,
-                  maskColor: Colors.black.withOpacity(0.5),
+                  maskColor: Colors.black.withValues(alpha: 0.5),
                   cornerDotBuilder: (size, edgeAlignment) =>
                       const DotControl(color: AppColors.accent),
                   progressIndicator: const Center(

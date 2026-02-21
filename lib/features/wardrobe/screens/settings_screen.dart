@@ -19,8 +19,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _cloudSyncEnabled = false;
   bool _imageBackupEnabled = false;
-  final _emailController = TextEditingController();
+  // ignore: unused_field
   bool _isRecovering = false;
+  final _emailController = TextEditingController();
 
   @override
   void initState() {
@@ -108,6 +109,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               final profile = await DatabaseService.getUserProfile();
               if (profile != null && mounted) {
                 Navigator.push(
+                  // ignore: use_build_context_synchronously
                   context,
                   MaterialPageRoute(
                     builder: (_) => ProfileEditScreen(currentProfile: profile),
@@ -176,6 +178,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Navigator.of(context).pop();
               // Small delay to ensure we're back on home screen
               Future.delayed(const Duration(milliseconds: 300), () {
+                if (!mounted) return;
+                // ignore: use_build_context_synchronously
                 TourService.instance.startTour(context, isReplay: true);
               });
             },
@@ -310,7 +314,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     }
                   }
                 : null,
-            activeColor: AppColors.accent,
+            activeThumbColor: AppColors.accent,
           ),
 
           if (_cloudSyncEnabled) ...[
@@ -329,7 +333,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 setState(() => _imageBackupEnabled = value);
                 await SyncService.setImageBackupEnabled(value);
               },
-              activeColor: AppColors.accent,
+              activeThumbColor: AppColors.accent,
             ),
 
             const Divider(height: 24),
@@ -823,6 +827,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _showRecoveryConfirmation(deviceId);
                   } else {
                     if (mounted) {
+                      // ignore: use_build_context_synchronously
                       context.showSnackBarNow(
                         const SnackBar(
                           content: Text('No account found with this email'),

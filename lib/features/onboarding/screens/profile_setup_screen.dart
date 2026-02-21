@@ -508,6 +508,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         Text(label, style: AppTypography.labelLarge),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
+          // ignore: deprecated_member_use
           value: value,
           hint: Text(hint),
           items: items.map((item) {

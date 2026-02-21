@@ -1,3 +1,4 @@
+import '../core/utils/app_logger.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../core/config/api_config.dart';
@@ -95,7 +96,7 @@ class LLMOutfitService {
         'customInstructions': customInstructions.trim(),
     };
 
-    print('LLM: Calling backend proxy at ${ApiConfig.backendUrl}...');
+    AppLogger.d('LLM: Calling backend proxy at ${ApiConfig.backendUrl}...');
 
     final headers = await AuthService.authHeaders();
 
@@ -106,7 +107,7 @@ class LLMOutfitService {
     );
 
     if (response.statusCode != 200) {
-      print('Backend Error: ${response.body}');
+      AppLogger.w('Backend Error: ${response.body}');
       throw Exception('Backend API error: ${response.statusCode}');
     }
 
@@ -119,14 +120,14 @@ class LLMOutfitService {
     final outfitData = data['data'];
     final text = jsonEncode(outfitData);
 
-    print('LLM: Received response from backend (${text.length} chars)');
+    AppLogger.d('LLM: Received response from backend (${text.length} chars)');
     return text;
   }
 
   /// Parse LLM response and map to real items.
   /// Returns a list of outfit maps, each containing:
   ///   - 'name': String
-  ///   - 'items': List<ClothingItem>
+  ///   - 'items': List of ClothingItem
   ///   - 'reasoning': String (legacy single-string)
   ///   - 'formula': String?
   ///   - 'rank': int?
@@ -186,25 +187,25 @@ class LLMOutfitService {
 
         // Map internal IDs to real items
         final items = <ClothingItem>[];
-        print('LLM: Mapping item IDs: $itemIds');
+        AppLogger.d('LLM: Mapping item IDs: $itemIds');
         for (final itemId in itemIds) {
           try {
             final index = int.parse(itemId.replaceAll('item_', ''));
-            print(
+            AppLogger.d(
               'LLM: Item ID $itemId -> index $index (wardrobe size: ${wardrobe.length})',
             );
             if (index < wardrobe.length) {
               items.add(wardrobe[index]);
-              print('LLM: Added item: ${wardrobe[index].category.label}');
+              AppLogger.d('LLM: Added item: ${wardrobe[index].category.label}');
             } else {
-              print('LLM: Index $index out of bounds!');
+              AppLogger.d('LLM: Index $index out of bounds!');
             }
           } catch (e) {
-            print('LLM: Error parsing item ID $itemId: $e');
+            AppLogger.e('LLM: Error parsing item ID $itemId: $e');
           }
         }
 
-        print('LLM: Outfit "$name" has ${items.length} items');
+        AppLogger.d('LLM: Outfit "$name" has ${items.length} items');
         if (items.length >= 2) {
           results.add({
             'name': name,
@@ -218,7 +219,7 @@ class LLMOutfitService {
             'comfortPracticality': comfortPracticality,
           });
         } else {
-          print('LLM: Skipping outfit - not enough items (need >= 2)');
+          AppLogger.d('LLM: Skipping outfit - not enough items (need >= 2)');
         }
       }
 
@@ -229,11 +230,11 @@ class LLMOutfitService {
           )
           .toList();
 
-      print('LLM: Parsed ${validOutfits.length} valid outfits');
+      AppLogger.d('LLM: Parsed ${validOutfits.length} valid outfits');
       return validOutfits;
     } catch (e) {
-      print('LLM: Parse error: $e');
-      print('Response was: $responseText');
+      AppLogger.e('LLM: Parse error: $e');
+      AppLogger.d('Response was: $responseText');
       return [];
     }
   }

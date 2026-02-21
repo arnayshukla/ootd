@@ -1,5 +1,6 @@
+import '../core/utils/app_logger.dart';
 import 'dart:io';
-import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -209,10 +210,10 @@ class MlService {
       _segmentationInterpreter = await Interpreter.fromAsset(
         _segmentationModelPath,
       );
-      print('MlService: Segmentation model loaded successfully');
+      AppLogger.d('MlService: Segmentation model loaded successfully');
       return true;
     } catch (e) {
-      print('MlService: Failed to load segmentation model: $e');
+      AppLogger.d('MlService: Failed to load segmentation model: $e');
       return false;
     }
   }
@@ -226,10 +227,10 @@ class MlService {
       _classifierInterpreter = await Interpreter.fromAsset(
         _classifierModelPath,
       );
-      print('MlService: Fashion classifier loaded successfully');
+      AppLogger.d('MlService: Fashion classifier loaded successfully');
       return true;
     } catch (e) {
-      print('MlService: Failed to load fashion classifier: $e');
+      AppLogger.d('MlService: Failed to load fashion classifier: $e');
       return false;
     }
   }
@@ -287,14 +288,16 @@ class MlService {
       indexed.sort((a, b) => b.$2.compareTo(a.$2));
 
       // Debug: Show top 3 predictions
-      print('FashionClassifier: Top predictions:');
+      AppLogger.d('FashionClassifier: Top predictions:');
       for (int i = 0; i < 3 && i < indexed.length; i++) {
         final idx = indexed[i].$1;
         final prob = indexed[i].$2;
         final catName = idx < FashionCategory.values.length
             ? FashionCategory.values[idx].label
             : 'Unknown';
-        print('  ${i + 1}. $catName: ${(prob * 100).toStringAsFixed(1)}%');
+        AppLogger.d(
+          '  ${i + 1}. $catName: ${(prob * 100).toStringAsFixed(1)}%',
+        );
       }
 
       final maxIndex = indexed[0].$1;
@@ -303,19 +306,19 @@ class MlService {
       // Only return if confidence is above threshold (50% = meaningful prediction)
       // Below this, the model is essentially guessing
       if (maxProb < 0.5) {
-        print(
+        AppLogger.d(
           'FashionClassifier: Low confidence (${(maxProb * 100).toStringAsFixed(1)}%), using fallback',
         );
         return null;
       }
 
       final category = FashionCategory.values[maxIndex];
-      print(
+      AppLogger.d(
         'FashionClassifier: ✓ Predicted ${category.label} (confidence: ${(maxProb * 100).toStringAsFixed(1)}%)',
       );
       return category;
     } catch (e) {
-      print('FashionClassifier: Error during classification: $e');
+      AppLogger.e('FashionClassifier: Error during classification: $e');
       return null;
     }
   }
@@ -325,9 +328,11 @@ class MlService {
   static Future<ClothingCategory?> _classifyUpperClothes(
     img.Image cleanCrop,
   ) async {
-    final allPredictions = await _classifyInMemoryImageAllPredictions(cleanCrop);
+    final allPredictions = await _classifyInMemoryImageAllPredictions(
+      cleanCrop,
+    );
     if (allPredictions == null || allPredictions.isEmpty) return null;
-    
+
     // Valid top types
     final validTopTypes = [
       FashionCategory.tshirt,
@@ -339,32 +344,29 @@ class MlService {
       FashionCategory.jacket,
       FashionCategory.kurta,
     ];
-    
+
     // Check predictions in order of confidence (filtered for > 0)
     for (final (category, confidence) in allPredictions) {
       if (validTopTypes.contains(category)) {
-        print(
+        AppLogger.d(
           'MlService: Classifier → ${category.label} (${(confidence * 100).toStringAsFixed(1)}%)',
         );
         return category.toAppCategory();
       } else {
-        print(
+        AppLogger.d(
           'MlService: Skipping invalid: ${category.label} (${(confidence * 100).toStringAsFixed(1)}%)',
         );
       }
     }
-    
+
     // No valid predictions found
-    print('MlService: No valid top types found, using fallback');
+    AppLogger.d('MlService: No valid top types found, using fallback');
     return null;
   }
 
-
-
   /// Get ALL classifier predictions sorted by confidence (non-zero only)
-  static Future<List<(FashionCategory, double)>?> _classifyInMemoryImageAllPredictions(
-    img.Image image,
-  ) async {
+  static Future<List<(FashionCategory, double)>?>
+  _classifyInMemoryImageAllPredictions(img.Image image) async {
     if (_classifierInterpreter == null) {
       await initFashionClassifier();
       if (_classifierInterpreter == null) return null;
@@ -393,20 +395,25 @@ class MlService {
       _classifierInterpreter!.run(input, output);
 
       final probabilities = output[0];
-      
+
       // Create list of (category, confidence) for non-zero predictions
       final predictions = <(FashionCategory, double)>[];
-      for (int i = 0; i < probabilities.length && i < FashionCategory.values.length; i++) {
-        if (probabilities[i] > 0.0) {  // Only non-zero
+      for (
+        int i = 0;
+        i < probabilities.length && i < FashionCategory.values.length;
+        i++
+      ) {
+        if (probabilities[i] > 0.0) {
+          // Only non-zero
           predictions.add((FashionCategory.values[i], probabilities[i]));
         }
       }
-      
+
       // Sort by confidence descending
       predictions.sort((a, b) => b.$2.compareTo(a.$2));
       return predictions;
     } catch (e) {
-      print('FashionClassifier: Error: $e');
+      AppLogger.e('FashionClassifier: Error: $e');
       return null;
     }
   }
@@ -414,7 +421,8 @@ class MlService {
   // NOTE: Classifier enabled with sanity check for upper_clothes only
 
   /// Classify an in-memory image (for masked classifier images)
-  /// Currently unused - classifier disabled in favor of segmentation-based categories
+  /// Kept for potential future use — currently classification uses _classifyUpperClothes.
+  // ignore: unused_element
   static Future<FashionCategory?> _classifyInMemoryImage(
     img.Image image,
   ) async {
@@ -464,19 +472,21 @@ class MlService {
       final maxProb = indexed[0].$2;
 
       if (maxProb < 0.5) {
-        print(
+        AppLogger.d(
           'FashionClassifier: Low confidence (${(maxProb * 100).toStringAsFixed(1)}%), using fallback',
         );
         return null;
       }
 
       final category = FashionCategory.values[maxIndex];
-      print(
+      AppLogger.d(
         'FashionClassifier: ✓ Predicted ${category.label} (confidence: ${(maxProb * 100).toStringAsFixed(1)}%)',
       );
       return category;
     } catch (e) {
-      print('FashionClassifier: Error during in-memory classification: $e');
+      AppLogger.e(
+        'FashionClassifier: Error during in-memory classification: $e',
+      );
       return null;
     }
   }
@@ -561,7 +571,7 @@ class MlService {
         height: _segmentationInputSize,
       );
     } catch (e) {
-      print('MlService: Segmentation error: $e');
+      AppLogger.e('MlService: Segmentation error: $e');
       return null;
     }
   }
@@ -629,7 +639,7 @@ class MlService {
       for (final (segmentClass, fallbackCategory, label) in clothingClasses) {
         final clothingMask = _createMask(mask, segmentClass.classIndex);
         if (_hasMaskContent(clothingMask)) {
-          print('MlService: Extracting $label...');
+          AppLogger.d('MlService: Extracting $label...');
 
           // Get bounding box info
           final bbox = _getBoundingBox(
@@ -658,9 +668,11 @@ class MlService {
           if (segmentClass == SegmentClass.upperClothes) {
             classifiedCategory = await _classifyUpperClothes(cleanCrop);
             if (classifiedCategory != null) {
-              print('MlService: Classifier → ${classifiedCategory.name}');
+              AppLogger.d('MlService: Classifier → ${classifiedCategory.name}');
             } else {
-              print('MlService: Classifier failed/rejected, using fallback');
+              AppLogger.w(
+                'MlService: Classifier failed/rejected, using fallback',
+              );
             }
           }
 
@@ -676,15 +688,15 @@ class MlService {
                 dominantColor: await _extractDominantColor(cleanCrop),
               ),
             );
-            print('MlService: Extracted $label → ${category.name}');
+            AppLogger.d('MlService: Extracted $label → ${category.name}');
           }
         }
       }
 
-      print('MlService: Total items extracted: ${items.length}');
+      AppLogger.d('MlService: Total items extracted: ${items.length}');
       return items;
     } catch (e) {
-      print('MlService: Full body segmentation error: $e');
+      AppLogger.e('MlService: Full body segmentation error: $e');
       return [];
     }
   }
@@ -830,7 +842,7 @@ class MlService {
         height: bbox.origMaxY - bbox.origMinY,
       );
     } catch (e) {
-      print('MlService: Failed to extract clean crop: $e');
+      AppLogger.d('MlService: Failed to extract clean crop: $e');
       return null;
     }
   }
@@ -894,7 +906,7 @@ class MlService {
 
       return filePath;
     } catch (e) {
-      print('MlService: Failed to save extracted item: $e');
+      AppLogger.d('MlService: Failed to save extracted item: $e');
       return null;
     }
   }
@@ -1002,6 +1014,8 @@ enum _SleeveLength { sleeveless, short, threeFourth, long }
 // Extension on MlService for visual heuristics
 extension _UpperClothesHeuristics on MlService {
   /// Categorize upper_clothes using visual heuristics
+  /// Kept for potential future use — currently overridden by the TFLite classifier.
+  // ignore: unused_element
   static ClothingCategory categorizeUpperClothesHeuristic(img.Image crop) {
     final sleeveLength = _detectSleeveLength(crop);
 

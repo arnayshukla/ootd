@@ -185,8 +185,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               label: 'Wardrobe',
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Symbols.apparel),
-              activeIcon: const Icon(Symbols.apparel, fill: 1),
+              icon: Icon(Symbols.apparel),
+              activeIcon: Icon(Symbols.apparel, fill: 1),
               label: 'Outfits',
             ),
             BottomNavigationBarItem(

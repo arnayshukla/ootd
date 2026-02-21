@@ -180,7 +180,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hasSelection ? AppColors.accent.withOpacity(0.3) : AppColors.surfaceBorder,
+          color: hasSelection ? AppColors.accent.withValues(alpha: 0.3) : AppColors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -232,7 +232,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: hasSelection 
-                            ? AppColors.accent.withOpacity(0.15) 
+                            ? AppColors.accent.withValues(alpha: 0.15) 
                             : AppColors.surfaceLight,
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -423,7 +423,7 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hasValue ? AppColors.accent.withOpacity(0.3) : AppColors.surfaceBorder,
+          color: hasValue ? AppColors.accent.withValues(alpha: 0.3) : AppColors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -459,7 +459,7 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                       constraints: const BoxConstraints(maxWidth: 150),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.accent.withOpacity(0.15),
+                        color: AppColors.accent.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(

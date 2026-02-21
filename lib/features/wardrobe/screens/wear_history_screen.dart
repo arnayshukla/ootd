@@ -66,7 +66,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withOpacity(0.1),
+                          color: AppColors.accent.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
@@ -167,7 +167,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                 },
                 calendarStyle: CalendarStyle(
                   todayDecoration: BoxDecoration(
-                    color: AppColors.accent.withOpacity(0.3),
+                    color: AppColors.accent.withValues(alpha: 0.3),
                     shape: BoxShape.circle,
                   ),
                   selectedDecoration: const BoxDecoration(
@@ -188,7 +188,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                   titleCentered: true,
                   formatButtonVisible: true,
                   formatButtonDecoration: BoxDecoration(
-                    color: AppColors.accent.withOpacity(0.1),
+                    color: AppColors.accent.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   formatButtonTextStyle: AppTypography.bodySmall.copyWith(
@@ -222,9 +222,9 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.accent.withOpacity(0.05),
+                color: AppColors.accent.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.accent.withOpacity(0.2)),
+                border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
               ),
               child: Row(
                 children: [

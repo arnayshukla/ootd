@@ -302,6 +302,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
     await DatabaseService.resetLaundry();
     _loadLaundryItems(); // Refresh the list
 
+    if (!mounted) return;
     context.showSnackBarNow(
       const SnackBar(
         content: Text('All laundry items reset!'),

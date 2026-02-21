@@ -519,7 +519,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        Colors.black.withOpacity(0.8),
+                        Colors.black.withValues(alpha: 0.8),
                       ],
                     ),
                   ),
@@ -601,12 +601,12 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.accent
-                            : Colors.black.withOpacity(0.5),
+                            : Colors.black.withValues(alpha: 0.5),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isSelected
                               ? AppColors.accent
-                              : Colors.white.withOpacity(0.5),
+                              : Colors.white.withValues(alpha: 0.5),
                           width: 2,
                         ),
                       ),
@@ -654,7 +654,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                       border: Border.all(color: Colors.white, width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
+                          color: Colors.black.withValues(alpha: 0.3),
                           blurRadius: 4,
                         ),
                       ],

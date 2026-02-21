@@ -39,34 +39,6 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
   bool get canComplete => itemsCount >= AppConstants.minClothingItems;
 
-  // Crop image helper
-  Future<String?> _cropImage(String sourcePath) async {
-    try {
-      // Load image as bytes
-      final imageFile = File(sourcePath);
-      final imageBytes = await imageFile.readAsBytes();
-
-      // Show crop dialog
-      final croppedData = await showDialog<Uint8List>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => _CropDialog(imageBytes: imageBytes),
-      );
-
-      if (croppedData != null) {
-        // Save cropped image to temporary file
-        final tempDir = Directory.systemTemp;
-        final croppedPath =
-            '${tempDir.path}/cropped_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await File(croppedPath).writeAsBytes(croppedData);
-        return croppedPath;
-      }
-      return null;
-    } catch (e) {
-      return null;
-    }
-  }
-
   Future<bool> _checkOnboardingStatus() async {
     final profile = await DatabaseService.getUserProfile();
     return profile?.onboardingComplete ?? false;
@@ -310,9 +282,11 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
               padding: const EdgeInsets.all(16),
               margin: const EdgeInsets.symmetric(horizontal: 32),
               decoration: BoxDecoration(
-                color: AppColors.info.withOpacity(0.1),
+                color: AppColors.info.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.info.withOpacity(0.3)),
+                border: Border.all(
+                  color: AppColors.info.withValues(alpha: 0.3),
+                ),
               ),
               child: Row(
                 children: [
@@ -581,61 +555,8 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
     );
   }
 
-  void _reviewItemWithSuggestion(
-    String path,
-    int index,
-    ClothingCategory suggestedCategory,
-    String? suggestedColor, {
-    bool autoAdvanceToNext = false,
-  }) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => ItemReviewScreen(
-          imagePath: path,
-          suggestedCategory: suggestedCategory,
-          suggestedColor: suggestedColor,
-          onSave: () {
-            if (!mounted) {
-              return;
-            }
-
-            setState(() {
-              _addedImagePaths.remove(path); // Remove by path, not index
-            });
-
-            // Auto-advance: check if there are more items to review
-            if (autoAdvanceToNext) {
-              if (_addedImagePaths.isNotEmpty) {
-                // Navigate to next item
-                _reviewNextItemRecursive();
-              } else {
-                // All items done - navigate to home/wardrobe
-                _finishAndNavigateToWardrobe();
-              }
-            }
-          },
-          onDiscard: autoAdvanceToNext
-              ? () {
-                  if (!mounted) return;
-
-                  setState(() {
-                    _addedImagePaths.remove(path); // Remove by path
-                  });
-
-                  // Auto-advance to next item or finish
-                  if (_addedImagePaths.isNotEmpty) {
-                    _reviewNextItemRecursive();
-                  } else {
-                    _finishAndNavigateToWardrobe();
-                  }
-                }
-              : null,
-        ),
-      ),
-    );
-  }
-
   // Helper to continue reviewing items recursively
+  // ignore: unused_element
   void _reviewNextItemRecursive() {
     if (_addedImagePaths.isEmpty) {
       return;
@@ -834,7 +755,7 @@ class _CropDialogState extends State<_CropDialog> {
                   interactive: true, // Enable pinch/zoom/pan gestures
                   withCircleUi: false,
                   baseColor: Colors.black,
-                  maskColor: Colors.black.withOpacity(0.5),
+                  maskColor: Colors.black.withValues(alpha: 0.5),
                   cornerDotBuilder: (size, edgeAlignment) =>
                       const DotControl(color: AppColors.accent),
                   progressIndicator: const Center(

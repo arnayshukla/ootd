@@ -194,7 +194,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        Colors.black.withOpacity(0.85),
+                        Colors.black.withValues(alpha: 0.85),
                       ],
                     ),
                   ),
@@ -212,7 +212,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.accent.withOpacity(0.8),
+                                color: AppColors.accent.withValues(alpha: 0.8),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -262,7 +262,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
+                      color: Colors.black.withValues(alpha: 0.5),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -381,6 +381,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
             // Advance tour to feature overview when screen is dismissed
             if (TourService.instance.currentPhase == TourPhase.generateOutfit) {
+              // ignore: use_build_context_synchronously
               TourService.instance.onOutfitGenerated(context);
             }
           }
