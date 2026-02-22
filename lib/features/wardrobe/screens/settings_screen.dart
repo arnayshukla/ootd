@@ -137,37 +137,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 24),
 
-          // App Settings
-          Text('Appearance', style: AppTypography.headlineMedium),
-          const SizedBox(height: 12),
-
-          _buildSettingTile(
-            icon: Icons.notifications_outlined,
-            title: 'Notifications',
-            subtitle: 'Reminders and alerts',
-            onTap: () {
-              context.showSnackBarNow(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
-
-          _buildSettingTile(
-            icon: Icons.palette_outlined,
-            title: 'Theme',
-            subtitle: 'Dark mode (default)',
-            trailing: const Text('Dark'),
-            onTap: () {
-              context.showSnackBarNow(
-                const SnackBar(
-                  content: Text('Theme customization coming soon!'),
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 24),
-
           // Help
           Text('Help', style: AppTypography.headlineMedium),
           const SizedBox(height: 12),
@@ -213,17 +182,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => _showStorageDialog(),
           ),
 
-          _buildSettingTile(
-            icon: Icons.download_outlined,
-            title: 'Export Data',
-            subtitle: 'Backup your wardrobe',
-            onTap: () {
-              context.showSnackBarNow(
-                const SnackBar(content: Text('Export feature coming soon!')),
-              );
-            },
-          ),
-
           const SizedBox(height: 24),
 
           // Privacy & Security
@@ -254,8 +212,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 24),
           ],
 
-          // Privacy
-          Text('Privacy', style: AppTypography.headlineMedium),
+          // Analytics
+          Text('Analytics', style: AppTypography.headlineMedium),
           const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
