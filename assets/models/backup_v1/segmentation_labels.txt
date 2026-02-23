@@ -1,0 +1,13 @@
+background
+skin
+hair
+upper_clothes
+pants
+skirt
+dress
+shoes
+hat
+sunglasses
+bag
+belt
+scarf
