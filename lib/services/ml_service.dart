@@ -516,7 +516,7 @@ class MlService {
       // Prepare input tensor [1, 256, 256, 3]
       final input = _imageToFloat32(resizedImage);
 
-      // Prepare output tensor [1, 256, 256, 7] - 7 classes
+      // Prepare output tensor [1, 256, 256, 13] - 13 classes
       final output = List.generate(
         1,
         (_) => List.generate(
@@ -638,7 +638,7 @@ class MlService {
 
       for (final (segmentClass, fallbackCategory, label) in clothingClasses) {
         final clothingMask = _createMask(mask, segmentClass.classIndex);
-        if (_hasMaskContent(clothingMask)) {
+        if (_hasMaskContent(clothingMask, segmentClass)) {
           AppLogger.d('MlService: Extracting $label...');
 
           // Get bounding box info
@@ -750,13 +750,40 @@ class MlService {
     return mask;
   }
 
-  /// Check if mask has any content (threshold: 0.1% of image)
-  static bool _hasMaskContent(Uint8List mask) {
+  /// Per-class adaptive pixel thresholds.
+  ///
+  /// Large items (upperClothes, pants, dress) must fill ≥2% of the mask grid
+  /// before being treated as detected — rules out stray noise pixels.
+  /// Small accessories (belt, sunglasses, scarf) keep the original 0.1% so
+  /// they are not silently dropped in full-body shots.
+  static const Map<SegmentClass, double> _maskThresholds = {
+    SegmentClass.upperClothes: 0.02, // 2% — large garment
+    SegmentClass.pants: 0.02, // 2% — large garment
+    SegmentClass.dress: 0.02, // 2% — covers most of body
+    SegmentClass.skirt: 0.01, // 1% — mid-size
+    SegmentClass.shoes: 0.01, // 1% — mid-size (pair)
+    SegmentClass.bag: 0.005, // 0.5% — handbag can be small
+    SegmentClass.hat: 0.005, // 0.5% — head-area item
+    SegmentClass.belt: 0.001, // 0.1% — thin strip in full-body shot
+    SegmentClass.sunglasses: 0.001, // 0.1% — very small in full-body shot
+    SegmentClass.scarf: 0.001, // 0.1% — can be partially visible
+  };
+
+  /// Check if mask has enough content for the given clothing class.
+  /// Uses per-class adaptive thresholds to avoid dropping small accessories
+  /// while still filtering noise on large-item classes.
+  static bool _hasMaskContent(Uint8List mask, SegmentClass segmentClass) {
+    final threshold = _maskThresholds[segmentClass] ?? 0.001; // fallback: 0.1%
+    final minPixels =
+        (_segmentationInputSize * _segmentationInputSize * threshold).round();
     int count = 0;
     for (final pixel in mask) {
-      if (pixel > 0) count++;
+      if (pixel > 0) {
+        count++;
+        if (count > minPixels) return true; // early-exit once threshold met
+      }
     }
-    return count > (_segmentationInputSize * _segmentationInputSize * 0.001);
+    return false;
   }
 
   /// Extract bounding box info from mask
