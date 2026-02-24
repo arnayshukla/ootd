@@ -491,18 +491,15 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
             );
           }
         } else {
-          // Fallback: add original image if segmentation fails
-          setState(() {
-            _addedImagePaths.add(image.path);
-          });
-
+          // Segmentation returned no items — tell the user clearly and don't add anything
           if (mounted) {
             context.showSnackBarNow(
               const SnackBar(
                 content: Text(
-                  'Could not detect clothing. Added for manual review.',
+                  'Could not detect any clothing in that photo. Please try a clearer full-body photo.',
                 ),
-                backgroundColor: AppColors.warning,
+                backgroundColor: AppColors.error,
+                duration: Duration(seconds: 4),
               ),
             );
           }

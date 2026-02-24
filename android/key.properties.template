@@ -1,0 +1,8 @@
+# Copy this file to: android/key.properties
+# Fill in your values, then NEVER commit key.properties to Git
+# (key.properties is already in .gitignore — key.properties.template is safe to commit)
+
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=ootd
+storeFile=/Users/arnay/ootd-upload-key.jks
