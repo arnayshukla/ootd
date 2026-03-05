@@ -1,44 +1,72 @@
-# OOTD - Outfit of the Day
+# OOTD — Outfit of the Day
 
-A privacy-first wardrobe cataloging app with AI-powered outfit generation.
+A privacy-first, AI-powered wardrobe cataloging app for Android and iOS. Catalog your clothing, let on-device ML classify it, and get AI-generated outfit suggestions from your actual wardrobe.
 
-## Setup
+## What it does
 
-### 1. Install Dependencies
+- **Wardrobe management** — add items via camera or gallery; on-device ML auto-detects category, dominant color, material, fit, style, pattern, and season
+- **AI outfit generation** — GPT-4.1-mini suggests 3 ranked outfits from your wardrobe for any occasion, with structured styling reasoning (silhouette, color harmony, comfort)
+- **Laundry tracker** — configurable wear-count threshold per item; auto-moves to laundry, reset manually
+- **Cloud sync & backup** — optional sync to MongoDB + Cloudflare R2 image backup (opt-out available)
+- **Account recovery** — email OTP via Resend
+- **Favorites** — mark items as favorites; prioritized in AI suggestions
+- **Ethnic wear support** — saree draping styles, kurta occasions, festival/wedding categories
+
+## Tech stack
+
+| Layer | Tech |
+|---|---|
+| App | Flutter (Dart), Riverpod |
+| Local DB | Hive (offline-first) |
+| On-device AI | TFLite — clothing classifier + segmentation |
+| Cloud AI | GPT-4.1-mini via Node.js backend |
+| Backend | Express.js on Railway |
+| Database | MongoDB Atlas |
+| Storage | Cloudflare R2 |
+| Auth | Per-device JWT + email OTP (Resend) |
+| Analytics | PostHog (behavioral) + [ootd-analytics](https://github.com/arnayshukla/ootd-analytics) (unified dashboard) |
+
+## Project structure
+
+```
+lib/
+├── core/           # Theme, config, constants, utilities
+├── models/         # ClothingItem, Outfit, UserProfile (Hive)
+├── features/
+│   ├── wardrobe/   # Wardrobe grid, item detail, add flow
+│   ├── outfit/     # Outfit generation + history
+│   ├── onboarding/ # Welcome + profile setup screens
+│   └── laundry/    # Laundry tracker
+├── services/
+│   ├── ml_service.dart          # On-device TFLite inference
+│   ├── llm_outfit_service.dart  # GPT-4.1-mini outfit generation
+│   ├── sync_service.dart        # Cloud sync + user preferences
+│   ├── auth_service.dart        # JWT management (secure storage)
+│   ├── database_service.dart    # Hive wrapper
+│   ├── analytics_service.dart   # PostHog event tracking
+│   └── tour_service.dart        # In-app guided tour
+backend/                         # Express.js API (separate Railway service)
+```
+
+## Local development
+
 ```bash
 flutter pub get
-```
-
-### 2. Configure API Keys
-
-**Option A: VS Code (Recommended)**
-1. Copy `.vscode/launch.json.example` to `.vscode/launch.json`
-2. Replace `YOUR_OPENAI_API_KEY_HERE` with your actual OpenAI API key
-3. Press F5 to run
-
-**Option B: Command Line**
-```bash
-flutter run --dart-define=OPENAI_API_KEY=your-key-here
-```
-
-**Option C: Environment Variable**
-```bash
-export OPENAI_API_KEY="your-key-here"
 flutter run
 ```
 
-### 3. Get an OpenAI API Key
-1. Visit https://platform.openai.com/api-keys
-2. Create a new API key
-3. Add it using one of the methods above
+The app works fully offline without any backend — local Hive DB + on-device ML runs without network access. Cloud sync and AI outfit generation require the backend to be reachable.
 
-**Note:** The `.vscode/launch.json` file is gitignored for security. Never commit API keys!
+## Backend
 
-## Features
-- 📸 Full-body photo scanning with ML segmentation
-- 🤖 AI-powered outfit suggestions using GPT-4o-mini
-- 👕 Smart wardrobe management with laundry tracking
-- 🎨 Style-aware outfit generation with reasoning
+See [`backend/README.md`](backend/README.md) for setup, environment variables, and Railway deployment.
 
-## Cost
-AI outfit generation costs ~$0.0006 per outfit (less than a cent).
+## Analytics
+
+A separate [ootd-analytics](https://github.com/arnayshukla/ootd-analytics) service provides a unified dashboard combining PostHog behavioral metrics and MongoDB product metrics.
+
+## Privacy
+
+- All ML inference runs on-device — no images are sent to any server unless the user explicitly enables image backup
+- Cloud sync is opt-out (enabled by default with a one-time opt-out prompt on first launch)
+- Analytics can be disabled in Settings → Privacy
