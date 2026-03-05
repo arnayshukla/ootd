@@ -150,7 +150,15 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
           outfit.add(accessories.first);
         }
 
-        if (outfit.isNotEmpty && mounted) {
+        // Validate fallback completeness: need >= 2 items AND a top/full-body/ethnic piece
+        final fallbackHasTop = outfit.any((i) => i.category.isTop);
+        final fallbackHasFullBody = outfit.any((i) => i.category.isFullBody);
+        final fallbackHasEthnic = outfit.any((i) => i.category.isEthnic);
+        final fallbackIsComplete =
+            outfit.length >= 2 &&
+            (fallbackHasTop || fallbackHasFullBody || fallbackHasEthnic);
+
+        if (fallbackIsComplete && mounted) {
           // Wrap in same format as LLM results
           final fallbackResult = <Map<String, dynamic>>[
             {
@@ -179,6 +187,26 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
           if (mounted && result != 'regenerate') {
             Navigator.of(context).pop();
           }
+        } else if (mounted) {
+          // Not enough variety — tell the user exactly what's missing
+          final missing =
+              !fallbackHasTop && !fallbackHasFullBody && !fallbackHasEthnic
+              ? 'Add a top (shirt, jacket, etc.) to create a complete outfit.'
+              : 'Add more clothing items to generate a full outfit.';
+          context.showSnackBarNow(
+            SnackBar(
+              content: Text(missing),
+              backgroundColor: AppColors.warning,
+              action: SnackBarAction(
+                label: 'Add Items',
+                textColor: Colors.white,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AddItemsScreen()),
+                ),
+              ),
+            ),
+          );
         }
       }
     } catch (e) {

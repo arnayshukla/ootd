@@ -263,18 +263,22 @@ class LLMOutfitService {
     }
   }
 
-  /// Validate outfit completeness
+  /// Validate outfit completeness.
+  /// Requires at least 2 items AND a top-layer piece (top, dress, ethnic wear).
+  /// A bottom-only or single-item result is never a complete outfit.
   static bool _isValidOutfit(List<ClothingItem> items) {
-    // Check for tops (using helper method)
+    if (items.length < 2) return false;
+
+    // Check for tops
     final hasTop = items.any((item) => item.category.isTop);
 
-    // Check for full body items (dress, jumpsuit)
+    // Check for full body items (dress, jumpsuit) — these can stand alone as a layer
     final hasFullBody = items.any((item) => item.category.isFullBody);
 
     // Check for ethnic wear (can be standalone outfits)
     final hasEthnic = items.any((item) => item.category.isEthnic);
 
-    // Valid if has top OR full body OR ethnic wear
+    // Valid if has top OR full body OR ethnic wear (and the count >= 2 check above passed)
     return hasTop || hasFullBody || hasEthnic;
   }
 }

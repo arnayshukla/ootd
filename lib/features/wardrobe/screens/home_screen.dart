@@ -84,7 +84,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (itemCount > 0 &&
               TourService.instance.currentPhase == TourPhase.addItems) {
             // Pass the current mounted context
-            TourService.instance.onItemsAdded(context);
+            TourService.instance.onItemsAdded(
+              context,
+              wardrobeItems: DatabaseService.getAvailableItems(),
+            );
           }
         });
   }

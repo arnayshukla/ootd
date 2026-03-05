@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../core/theme/app_theme.dart';
+import '../models/clothing_item.dart';
 
 /// Tour phases representing the guided experience
 enum TourPhase {
@@ -499,19 +500,124 @@ class TourService {
     _tutorialCoachMark!.show(context: ctx);
   }
 
+  /// Returns true if the wardrobe has enough variety for a valid outfit.
+  /// Requires: (a top OR full-body OR ethnic item) AND a bottom, OR a full-body/ethnic item alone.
+  bool _isWardrobeGenerationReady(List<ClothingItem> items) {
+    if (items.length < 2) return false;
+    final hasTopOrFull = items.any(
+      (i) => i.category.isTop || i.category.isFullBody || i.category.isEthnic,
+    );
+    final hasBottom = items.any((i) => i.category.isBottom);
+    // Full-body/ethnic alone qualifies as a complete outfit layer
+    final hasFullBodyOrEthnic = items.any(
+      (i) => i.category.isFullBody || i.category.isEthnic,
+    );
+    return (hasTopOrFull && hasBottom) || hasFullBodyOrEthnic;
+  }
+
   /// Called when user completes adding items - returns to HomeScreen
-  void onItemsAdded(BuildContext context) {
-    if (currentPhase == TourPhase.addItems) {
-      debugPrint('Tour: Items added, showing outfits tab highlight');
-      // Store the context and show the outfits tab phase
-      _homeContext = context;
-      // Small delay to let the screen settle
+  void onItemsAdded(BuildContext context, {List<ClothingItem>? wardrobeItems}) {
+    if (currentPhase != TourPhase.addItems) return;
+    debugPrint('Tour: Items added, checking wardrobe readiness...');
+    final items = wardrobeItems ?? <ClothingItem>[];
+    _homeContext = context;
+
+    if (_isWardrobeGenerationReady(items)) {
+      debugPrint('Tour: Wardrobe ready — showing outfits tab highlight');
       Future.delayed(const Duration(milliseconds: 600), () {
-        if (_homeContext != null) {
-          _showOutfitsTabPhase(_homeContext!);
-        }
+        if (_homeContext != null) _showOutfitsTabPhase(_homeContext!);
+      });
+    } else {
+      debugPrint('Tour: Wardrobe not ready — showing nudge tooltip');
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (_homeContext != null) _showAddMoreNudge(_homeContext!, items);
       });
     }
+  }
+
+  /// Shows a tooltip nudging users to add more items for a complete outfit.
+  void _showAddMoreNudge(BuildContext context, List<ClothingItem> items) {
+    _finishCurrentTour();
+    // Stay in addItems phase — next time they return we check again
+
+    final hasTop = items.any(
+      (i) => i.category.isTop || i.category.isFullBody || i.category.isEthnic,
+    );
+    final hasBottom = items.any((i) => i.category.isBottom);
+
+    String nudgeBody;
+    if (!hasTop && !hasBottom) {
+      nudgeBody =
+          'Add at least a top and a bottom (or a dress) to generate your first outfit!';
+    } else if (!hasTop) {
+      nudgeBody =
+          'Great start! Now add a top — shirt, jacket, or dress — and you\'re ready to generate an outfit.';
+    } else {
+      nudgeBody =
+          'Almost there! Add a bottom (trousers, skirt, etc.) to complete the look.';
+    }
+
+    final targets = <TargetFocus>[
+      TargetFocus(
+        identify: 'add_more_nudge',
+        keyTarget: addItemFabKey,
+        alignSkip: Alignment.topRight,
+        enableOverlayTab: true,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (ctx, controller) => _buildTooltipContent(
+              icon: Icons.add_photo_alternate,
+              title: 'Add One More Item',
+              body: nudgeBody,
+              buttonText: 'Add Item',
+              onAction: () {
+                controller.next();
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  onAddItemTapped?.call();
+                });
+              },
+              showSkip: true,
+              onSkip: () {
+                _tutorialCoachMark?.finish();
+                markTourComplete();
+              },
+            ),
+          ),
+        ],
+        shape: ShapeLightFocus.RRect,
+        radius: 16,
+      ),
+    ];
+
+    if (targets.isEmpty || addItemFabKey.currentContext == null) {
+      debugPrint('Tour: Nudge FAB not found, skipping nudge');
+      return;
+    }
+
+    _tutorialCoachMark = TutorialCoachMark(
+      targets: targets,
+      colorShadow: Colors.black,
+      opacityShadow: 0.85,
+      paddingFocus: 10,
+      hideSkip: true,
+      onFinish: () => debugPrint('Tour: Nudge finished'),
+      onClickTarget: (target) {
+        if (target.identify == 'add_more_nudge') {
+          Future.delayed(const Duration(milliseconds: 300), () {
+            onAddItemTapped?.call();
+          });
+        }
+      },
+      onClickOverlay: (target) {
+        if (target.identify == 'add_more_nudge') {
+          Future.delayed(const Duration(milliseconds: 300), () {
+            onAddItemTapped?.call();
+          });
+        }
+      },
+    );
+    _tutorialCoachMark!.show(context: context);
   }
 
   /// Called when user generates an outfit
