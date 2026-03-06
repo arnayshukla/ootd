@@ -8,6 +8,7 @@ import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/outfit_image_generator.dart';
+import '../../../services/tour_service.dart';
 import '../../wardrobe/screens/item_detail_screen.dart';
 
 class OutfitDetailScreen extends StatefulWidget {
@@ -28,6 +29,13 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     super.initState();
     _outfit = widget.outfit;
     _loadItems();
+    // Prompt user to complete their profile after they first view an outfit
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (!mounted) return;
+        TourService.instance.showTipIfNeeded(AppTip.completeProfile, context);
+      });
+    });
   }
 
   void _loadItems() {

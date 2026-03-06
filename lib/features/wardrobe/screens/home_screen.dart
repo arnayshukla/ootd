@@ -71,7 +71,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             context,
             targetPosition: TargetPosition(
               Size(tabWidth, 56),
-              Offset(tabWidth * 2, size.height - 56),
+              Offset(tabWidth * 2, size.height - 80),
             ),
           );
       }
