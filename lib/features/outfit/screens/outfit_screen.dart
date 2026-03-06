@@ -19,21 +19,12 @@ class OutfitScreen extends ConsumerStatefulWidget {
 }
 
 class _OutfitScreenState extends ConsumerState<OutfitScreen> {
-  final GlobalKey _fabKey = GlobalKey();
+  late final GlobalKey _fabKey;
 
   @override
   void initState() {
     super.initState();
-    // Show 'create outfit' tip once, only when wardrobe has items
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      TourService.instance.showTipIfNeeded(
-        AppTip.createOutfit,
-        context,
-        targetKey: _fabKey,
-        condition: () => DatabaseService.getClothingItemsCount() > 0,
-      );
-    });
+    _fabKey = TourService.instance.createOutfitFabKey;
   }
 
   @override

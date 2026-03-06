@@ -27,6 +27,17 @@ class TourService {
   Box? _box;
   TutorialCoachMark? _activeTip;
 
+  // GlobalKeys for tip target FABs — managed here so HomeScreen can
+  // fire tips centrally once the user switches to a tab.
+  GlobalKey addItemFabKey = GlobalKey();
+  GlobalKey createOutfitFabKey = GlobalKey();
+
+  /// Must be called in HomeScreen.initState() so keys are fresh per instance.
+  void refreshKeys() {
+    addItemFabKey = GlobalKey();
+    createOutfitFabKey = GlobalKey();
+  }
+
   // ─── Init ─────────────────────────────────────────────────────────────────
 
   Future<void> init() async {
@@ -99,7 +110,7 @@ class TourService {
     _activeTip = TutorialCoachMark(
       targets: [target],
       colorShadow: Colors.black,
-      opacityShadow: 0.95,
+      opacityShadow: 0.72,
       paddingFocus: 10,
       hideSkip: false,
       skipWidget: _buildSkipButton(),

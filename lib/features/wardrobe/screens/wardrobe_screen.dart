@@ -20,25 +20,16 @@ class WardrobeScreen extends ConsumerStatefulWidget {
 class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   String _searchQuery = '';
   ClothingCategory? _selectedCategory;
-  String _sortBy = 'newest'; // newest, oldest, most_worn
+  String _sortBy = 'newest';
   bool _showFavoritesOnly = false;
   List<ClothingItem> _allItems = [];
-  final GlobalKey _addFabKey = GlobalKey();
+  late final GlobalKey _addFabKey;
 
   @override
   void initState() {
     super.initState();
+    _addFabKey = TourService.instance.addItemFabKey;
     _loadItems();
-    // Show 'add first item' tip once, only when wardrobe is empty
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      TourService.instance.showTipIfNeeded(
-        AppTip.addFirstItem,
-        context,
-        targetKey: _addFabKey,
-        condition: () => _allItems.isEmpty,
-      );
-    });
   }
 
   void _loadItems() {

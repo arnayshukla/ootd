@@ -2,13 +2,14 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
+import '../../../services/tour_service.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
-
 import 'wardrobe_screen.dart';
 import 'settings_screen.dart';
 
@@ -28,12 +29,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    TourService.instance.refreshKeys();
     _currentIndex = widget.initialTab;
     _loadUserProfile();
     // Register and sync returning users
     if (SyncService.isCloudSyncEnabled) {
       SyncService.registerAndSync();
     }
+    // Fire addFirstItem tip after the first frame on tab 0
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showTipForTab(0);
+    });
+  }
+
+  /// Fire the contextual tip for [tabIndex] if it hasn't been seen yet.
+  /// Called on initial load (tab 0) and whenever the user taps a different tab.
+  void _showTipForTab(int tabIndex) {
+    if (!mounted) return;
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      switch (tabIndex) {
+        case 0:
+          TourService.instance.showTipIfNeeded(
+            AppTip.addFirstItem,
+            context,
+            targetKey: TourService.instance.addItemFabKey,
+            condition: () => DatabaseService.getClothingItemsCount() == 0,
+          );
+        case 1:
+          TourService.instance.showTipIfNeeded(
+            AppTip.createOutfit,
+            context,
+            targetKey: TourService.instance.createOutfitFabKey,
+            condition: () => DatabaseService.getClothingItemsCount() > 0,
+          );
+        case 2:
+          final size = MediaQuery.of(context).size;
+          final tabWidth = size.width / 3;
+          TourService.instance.showTipIfNeeded(
+            AppTip.laundryTracking,
+            context,
+            targetPosition: TargetPosition(
+              Size(tabWidth, 56),
+              Offset(tabWidth * 2, size.height - 56),
+            ),
+          );
+      }
+    });
   }
 
   Future<void> _loadUserProfile() async {
@@ -113,7 +155,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
+          onTap: (index) {
+            setState(() => _currentIndex = index);
+            _showTipForTab(index);
+          },
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.checkroom_outlined),
