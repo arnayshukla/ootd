@@ -36,9 +36,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (SyncService.isCloudSyncEnabled) {
       SyncService.registerAndSync();
     }
-    // Fire addFirstItem tip after the first frame on tab 0
+    // Fire addFirstItem tip after a short breathing room on first load
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showTipForTab(0);
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) _showTipForTab(0);
+      });
     });
   }
 
