@@ -7,7 +7,6 @@ import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
-import '../../onboarding/screens/profile_setup_screen.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
@@ -64,9 +63,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _navigateToAddItems();
     };
 
-    // Generate outfit callback - triggers generate sheet on outfit screen
+    // Generate outfit callback
     TourService.instance.onGenerateOutfitTapped = () {
       // The OutfitScreen handles this via its own callback
+    };
+
+    // Last tour step CTA — opens Settings so user can edit their profile
+    TourService.instance.navigateToSettings = () async {
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+      );
+      _loadUserProfile();
     };
   }
 
@@ -96,9 +105,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _checkAndShowTour() {
     // Show tour if user hasn't completed it yet
     if (TourService.instance.shouldShowTour) {
-      // Wire the post-WoW profile prompt callback
-      TourService.instance.onFirstOutfitGenerated = _maybePromptProfileSetup;
-
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Future.delayed(const Duration(milliseconds: 500), () {
           if (mounted) {
@@ -107,22 +113,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           }
         });
       });
-    }
-  }
-
-  /// Show profile setup bottom sheet after user generates their first outfit.
-  /// Only shown if the user hasn't entered a name yet.
-  void _maybePromptProfileSetup() async {
-    final profile = await DatabaseService.getUserProfile();
-    if (!mounted) return;
-    // Only prompt if no name has been entered (true new user, not an upgrade)
-    if (profile == null || (profile.name.isEmpty)) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => const ProfileSetupScreen(isModal: true),
-      );
     }
   }
 
@@ -183,9 +173,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         actions: [
           IconButton(
             key: _settingsKey,
-            icon: const Icon(Icons.person_outline_rounded),
-            onPressed: _showProfile,
-            tooltip: 'Profile',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+              _loadUserProfile();
+            },
+            tooltip: 'Settings',
           ),
         ],
       ),
@@ -217,157 +213,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showProfile() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceBorder,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Profile Avatar
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.accent, AppColors.accentDark],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    _userProfile?.name.substring(0, 1).toUpperCase() ?? 'U',
-                    style: AppTypography.displayMedium.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Text(
-                _userProfile?.name ?? 'User',
-                style: AppTypography.headlineMedium,
-              ),
-              const SizedBox(height: 4),
-
-              Text(
-                '${_userProfile?.age ?? 0} years • ${_userProfile?.heightFormatted ?? ''}',
-                style: AppTypography.bodyMedium,
-              ),
-
-              const SizedBox(height: 24),
-
-              // Stats
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildStatColumn(
-                    DatabaseService.getClothingItemsCount().toString(),
-                    'Items',
-                  ),
-                  _buildStatColumn(
-                    DatabaseService.getAllOutfits().length.toString(),
-                    'Outfits',
-                  ),
-                  _buildStatColumn(
-                    DatabaseService.getLaundryItems().length.toString(),
-                    'In Laundry',
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // Settings
-              ListTile(
-                leading: const Icon(
-                  Icons.settings_outlined,
-                  color: AppColors.textSecondary,
-                ),
-                title: const Text('Settings'),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  color: AppColors.textTertiary,
-                ),
-                onTap: () async {
-                  Navigator.pop(context);
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  );
-                  // Reload profile after returning from settings
-                  _loadUserProfile();
-                },
-              ),
-
-              ListTile(
-                leading: const Icon(
-                  Icons.info_outline,
-                  color: AppColors.textSecondary,
-                ),
-                title: const Text('About'),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  color: AppColors.textTertiary,
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showAbout();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatColumn(String value, String label) {
-    return Column(
-      children: [
-        Text(value, style: AppTypography.headlineLarge),
-        const SizedBox(height: 4),
-        Text(label, style: AppTypography.bodySmall),
-      ],
-    );
-  }
-
-  void _showAbout() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('OOTD'),
-        content: const Text(
-          'Outfit of the Day\nVersion 1.0.0\n\nA wardrobe app with smart outfit suggestions.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
       ),
     );
   }

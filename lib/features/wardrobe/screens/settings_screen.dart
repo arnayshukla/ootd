@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/config/api_config.dart';
+import '../../../models/user_profile.dart';
 import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
@@ -109,13 +110,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Edit Profile',
             subtitle: 'Update your personal information',
             onTap: () async {
-              final profile = await DatabaseService.getUserProfile();
-              if (profile != null && mounted) {
+              var profile = await DatabaseService.getUserProfile();
+              // New users have no profile yet — create a blank one so the edit screen opens
+              if (profile == null) {
+                profile = UserProfile(
+                  name: '',
+                  age: 0,
+                  height: 0,
+                  weight: 0,
+                  onboardingComplete: true,
+                );
+                await DatabaseService.saveUserProfile(profile);
+              }
+              if (mounted) {
                 Navigator.push(
                   // ignore: use_build_context_synchronously
                   context,
                   MaterialPageRoute(
-                    builder: (_) => ProfileEditScreen(currentProfile: profile),
+                    builder: (_) => ProfileEditScreen(currentProfile: profile!),
                   ),
                 );
               }

@@ -48,6 +48,7 @@ class TourService {
   VoidCallback? onAddItemTapped;
   VoidCallback? onNavigateToOutfits;
   VoidCallback? onGenerateOutfitTapped;
+  VoidCallback? navigateToSettings;
 
   /// Called once after the first outfit is generated during the tour.
   /// HomeScreen uses this to show the post-WoW profile prompt.
@@ -449,7 +450,7 @@ class TourService {
       ),
     );
 
-    // Settings button
+    // Settings button — last step with profile CTA
     if (settingsButtonKey.currentContext != null) {
       targets.add(
         TargetFocus(
@@ -461,13 +462,14 @@ class TourService {
             TargetContent(
               align: ContentAlign.bottom,
               builder: (c, controller) => _buildTooltipContent(
-                icon: Icons.backup,
-                title: "Backup & Sync",
+                icon: Icons.person_outline,
+                title: "Complete Your Profile",
                 body:
-                    "Set up a recovery email in Settings to backup your wardrobe to the cloud and restore it on any device!",
-                buttonText: "Got It!",
+                    "Add your name, age & style preferences so we can suggest better outfits. Tap Settings to edit your profile anytime.",
+                buttonText: "Open Settings",
                 onAction: () {
                   controller.next();
+                  navigateToSettings?.call();
                 },
                 isLast: true,
               ),
