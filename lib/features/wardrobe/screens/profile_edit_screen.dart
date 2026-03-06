@@ -25,6 +25,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   // ─── Slide 1: Identity ───────────────────────────────────────────────────
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _emailFocusNode = FocusNode();
   final _otpController = TextEditingController();
   bool _isSendingOtp = false;
   bool _otpSent = false;
@@ -55,6 +56,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       _emailVerified = true; // Already verified in a previous session
     }
 
+    // Trigger OTP send whenever the email field loses focus
+    _emailFocusNode.addListener(() {
+      if (!_emailFocusNode.hasFocus) {
+        _sendOtp();
+      }
+    });
+
     // Pre-fill Slide 2
     _ageController.text = widget.currentProfile.age > 0
         ? widget.currentProfile.age.toString()
@@ -84,6 +92,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   void dispose() {
     _pageController.dispose();
     _nameController.dispose();
+    _emailFocusNode.dispose();
     _emailController.dispose();
     _otpController.dispose();
     _ageController.dispose();
@@ -432,10 +441,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Recovery Email', style: AppTypography.labelLarge),
+        Text('Email', style: AppTypography.labelLarge),
         const SizedBox(height: 4),
         Text(
-          'Restore your wardrobe if you change devices. Optional.',
+          'This email can be used to recover your wardrobe and outfits if you change devices.',
           style: AppTypography.bodySmall.copyWith(
             color: AppColors.textSecondary,
           ),
@@ -445,6 +454,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         // ── Email field ────────────────────────────────────────────────────
         TextFormField(
           controller: _emailController,
+          focusNode: _emailFocusNode,
           keyboardType: TextInputType.emailAddress,
           enabled: !_emailVerified,
           style: AppTypography.bodyLarge,
@@ -472,7 +482,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 : null,
           ),
           onFieldSubmitted: (_) => _sendOtp(),
-          onEditingComplete: _sendOtp,
         ),
 
         // ── OTP row (slides in after send) ────────────────────────────────
@@ -640,20 +649,32 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             const SizedBox(height: 20),
 
             // Gender
-            _buildDropdownField(
-              label: 'Gender (Optional)',
-              hint: 'Select gender · tailors fit suggestions',
-              value: _selectedGender?.label,
-              items: Gender.values.map((g) => g.label).toList(),
-              onChanged: (value) {
-                setState(() {
-                  if (value != null) {
-                    _selectedGender = Gender.values.firstWhere(
-                      (g) => g.label == value,
-                    );
-                  }
-                });
-              },
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildDropdownField(
+                  label: 'Gender (Optional)',
+                  hint: 'Select',
+                  value: _selectedGender?.label,
+                  items: Gender.values.map((g) => g.label).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      if (value != null) {
+                        _selectedGender = Gender.values.firstWhere(
+                          (g) => g.label == value,
+                        );
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Tailors fit and style suggestions to your preferences',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ).animate().fadeIn(delay: 150.ms).slideX(begin: -0.1, end: 0),
 
             const SizedBox(height: 20),
@@ -766,6 +787,28 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,1}')),
               ],
             ).animate().fadeIn(delay: 250.ms).slideX(begin: -0.1, end: 0),
+
+            const SizedBox(height: 8),
+
+            // BMI nudge
+            Row(
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Height & weight help us calculate your BMI for smarter size and outfit recommendations.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ).animate().fadeIn(delay: 280.ms),
 
             const SizedBox(height: 20),
 
