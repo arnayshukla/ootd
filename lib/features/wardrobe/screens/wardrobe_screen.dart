@@ -22,14 +22,23 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   ClothingCategory? _selectedCategory;
   String _sortBy = 'newest'; // newest, oldest, most_worn
   bool _showFavoritesOnly = false;
-  List<ClothingItem> _allItems = []; // All items fetched from the database
-  late final GlobalKey _fabKey;
+  List<ClothingItem> _allItems = [];
+  final GlobalKey _addFabKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _fabKey = TourService.instance.addItemFabKey;
     _loadItems();
+    // Show 'add first item' tip once, only when wardrobe is empty
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      TourService.instance.showTipIfNeeded(
+        AppTip.addFirstItem,
+        context,
+        targetKey: _addFabKey,
+        condition: () => _allItems.isEmpty,
+      );
+    });
   }
 
   void _loadItems() {
@@ -249,7 +258,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       ),
       floatingActionButton:
           FloatingActionButton.extended(
-                key: _fabKey,
+                key: _addFabKey,
                 heroTag: 'wardrobe_add_item_fab',
                 onPressed: _addNewItem,
                 icon: const Icon(Icons.add_rounded),

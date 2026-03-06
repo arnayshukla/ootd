@@ -6,11 +6,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
-import '../../../services/tour_service.dart';
-import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
-import 'profile_edit_screen.dart';
+
 import 'wardrobe_screen.dart';
 import 'settings_screen.dart';
 
@@ -26,108 +24,15 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late int _currentIndex;
   UserProfile? _userProfile;
-  late final GlobalKey _settingsKey;
 
   @override
   void initState() {
     super.initState();
-    TourService.instance.refreshKeys();
-    _settingsKey = TourService.instance.settingsButtonKey;
     _currentIndex = widget.initialTab;
     _loadUserProfile();
-    _setupTourCallbacks();
-    _checkAndShowTour();
-    // Returning users land here after onboarding is already complete.
-    // Register and sync with their real profile data.
+    // Register and sync returning users
     if (SyncService.isCloudSyncEnabled) {
       SyncService.registerAndSync();
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Store context for tour service to use
-    TourService.instance.setHomeContext(context);
-  }
-
-  void _setupTourCallbacks() {
-    // Navigation callbacks
-    TourService.instance.onNavigateToOutfits = () {
-      if (mounted) {
-        setState(() => _currentIndex = 1);
-      }
-    };
-
-    // Add item callback - triggers add items screen
-    TourService.instance.onAddItemTapped = () {
-      _navigateToAddItems();
-    };
-
-    // Generate outfit callback
-    TourService.instance.onGenerateOutfitTapped = () {
-      // The OutfitScreen handles this via its own callback
-    };
-
-    // Last tour step CTA — opens ProfileEditScreen so user can set up their profile
-    TourService.instance.navigateToSettings = () async {
-      if (!mounted) return;
-      var profile = await DatabaseService.getUserProfile();
-      if (profile == null) {
-        profile = UserProfile(
-          name: '',
-          age: 0,
-          height: 0,
-          weight: 0,
-          onboardingComplete: true,
-        );
-        await DatabaseService.saveUserProfile(profile);
-      }
-      if (!mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ProfileEditScreen(currentProfile: profile!),
-        ),
-      );
-      _loadUserProfile();
-    };
-  }
-
-  void _navigateToAddItems() {
-    // Navigate to add items screen
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
-        )
-        .then((_) {
-          if (!mounted) return;
-          // Refresh the wardrobe screen
-          setState(() {});
-          // When returning, check if items were added and advance tour
-          final itemCount = DatabaseService.getClothingItemsCount();
-          if (itemCount > 0 &&
-              TourService.instance.currentPhase == TourPhase.addItems) {
-            // Pass the current mounted context
-            TourService.instance.onItemsAdded(
-              context,
-              wardrobeItems: DatabaseService.getAvailableItems(),
-            );
-          }
-        });
-  }
-
-  void _checkAndShowTour() {
-    // Show tour if user hasn't completed it yet
-    if (TourService.instance.shouldShowTour) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Future.delayed(const Duration(milliseconds: 500), () {
-          if (mounted) {
-            TourService.instance.setHomeContext(context);
-            TourService.instance.startTour(context);
-          }
-        });
-      });
     }
   }
 
@@ -187,7 +92,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: _buildTitle(),
         actions: [
           IconButton(
-            key: _settingsKey,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () async {
               await Navigator.push(

@@ -19,24 +19,21 @@ class OutfitScreen extends ConsumerStatefulWidget {
 }
 
 class _OutfitScreenState extends ConsumerState<OutfitScreen> {
-  late final GlobalKey _fabKey;
+  final GlobalKey _fabKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _fabKey = TourService.instance.newOutfitFabKey;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Set up callback for tour to trigger generate sheet
-    // Using didChangeDependencies because context is needed
-    TourService.instance.onGenerateOutfitTapped = () {
-      if (mounted) {
-        _showGenerateSheet(context);
-      }
-    };
+    // Show 'create outfit' tip once, only when wardrobe has items
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      TourService.instance.showTipIfNeeded(
+        AppTip.createOutfit,
+        context,
+        targetKey: _fabKey,
+        condition: () => DatabaseService.getClothingItemsCount() > 0,
+      );
+    });
   }
 
   @override
@@ -375,16 +372,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           MaterialPageRoute(builder: (context) => const GenerateOutfitScreen()),
         )
         .then((_) {
-          // Refresh the list when returning
-          if (mounted) {
-            setState(() {});
-
-            // Advance tour to feature overview when screen is dismissed
-            if (TourService.instance.currentPhase == TourPhase.generateOutfit) {
-              // ignore: use_build_context_synchronously
-              TourService.instance.onOutfitGenerated(context);
-            }
-          }
+          if (mounted) setState(() {});
         });
   }
 }

@@ -2,10 +2,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/analytics_service.dart';
+import '../../../services/tour_service.dart';
 
 class LaundryScreen extends ConsumerStatefulWidget {
   const LaundryScreen({super.key});
@@ -21,6 +23,20 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
   void initState() {
     super.initState();
     _loadLaundryItems();
+    // Show laundry tip on first visit — position-based on the laundry tab area
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final size = MediaQuery.of(context).size;
+      final tabWidth = size.width / 3;
+      TourService.instance.showTipIfNeeded(
+        AppTip.laundryTracking,
+        context,
+        targetPosition: TargetPosition(
+          Size(tabWidth, 56),
+          Offset(tabWidth * 2, size.height - 56),
+        ),
+      );
+    });
   }
 
   @override

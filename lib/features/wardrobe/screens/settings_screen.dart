@@ -8,7 +8,6 @@ import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
-import '../../onboarding/screens/app_tour_screen.dart';
 import 'profile_edit_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -151,29 +150,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 12),
 
           _buildSettingTile(
-            icon: Icons.help_outline,
-            title: 'Show Tutorial Again',
-            subtitle: 'Replay the interactive app tour',
-            onTap: () {
-              // Pop back to home screen and start tour
-              Navigator.of(context).pop();
-              // Small delay to ensure we're back on home screen
-              Future.delayed(const Duration(milliseconds: 300), () {
-                if (!mounted) return;
-                // ignore: use_build_context_synchronously
-                TourService.instance.startTour(context, isReplay: true);
-              });
-            },
-          ),
-
-          _buildSettingTile(
-            icon: Icons.slideshow_outlined,
-            title: 'View Intro Slides',
-            subtitle: 'See the original introduction',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AppTourScreen()),
+            icon: Icons.refresh_rounded,
+            title: 'Reset Tips',
+            subtitle: 'Show contextual tips again from the beginning',
+            onTap: () async {
+              await TourService.instance.resetAllTips();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Tips reset — they will appear again on next visit',
+                  ),
+                  duration: Duration(seconds: 2),
+                ),
               );
             },
           ),
