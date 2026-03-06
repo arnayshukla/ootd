@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
@@ -33,7 +34,16 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 600), () {
         if (!mounted) return;
-        TourService.instance.showTipIfNeeded(AppTip.completeProfile, context);
+        final size = MediaQuery.of(context).size;
+        TourService.instance.showTipIfNeeded(
+          AppTip.completeProfile,
+          context,
+          // Spotlight the outfit preview image at the top
+          targetPosition: TargetPosition(
+            Size(size.width, size.height * 0.45),
+            Offset.zero,
+          ),
+        );
       });
     });
   }
