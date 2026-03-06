@@ -186,6 +186,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   Future<void> _nextSlide() async {
     if (!_slide1FormKey.currentState!.validate()) return;
 
+    // If email is filled but not verified → send OTP and block navigation
+    final email = _emailController.text.trim();
+    if (email.isNotEmpty && !_emailVerified) {
+      // Dismiss keyboard so focus change fires before we send
+      FocusScope.of(context).unfocus();
+      // Always trigger a fresh OTP send (covers tap-Next-directly case)
+      await _sendOtp();
+      setState(() {
+        _otpError = _otpSent
+            ? null // OTP sent — row already showing
+            : _otpError ??
+                  'Please verify your email to continue, or clear it to skip.';
+      });
+      return; // Block navigation until email verified
+    }
+
     setState(() => _isLoading = true);
     try {
       // Save name immediately so it persists even if user skips Slide 2
@@ -639,7 +655,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             // Age
             _buildInputField(
               controller: _ageController,
-              label: 'Age (Optional)',
+              label: 'Age',
               hint: 'Your age · helps match your style era',
               icon: Icons.cake_outlined,
               keyboardType: TextInputType.number,
@@ -653,7 +669,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildDropdownField(
-                  label: 'Gender (Optional)',
+                  label: 'Gender',
                   hint: 'Select',
                   value: _selectedGender?.label,
                   items: Gender.values.map((g) => g.label).toList(),
@@ -686,7 +702,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   Expanded(
                     child: _buildInputField(
                       controller: _heightCmController,
-                      label: 'Height (Optional)',
+                      label: 'Height',
                       hint: 'cm',
                       icon: Icons.height_rounded,
                       keyboardType: const TextInputType.numberWithOptions(
@@ -700,7 +716,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     flex: 2,
                     child: _buildInputField(
                       controller: _feetController,
-                      label: 'Height (Optional)',
+                      label: 'Height',
                       hint: 'feet',
                       icon: Icons.height_rounded,
                       keyboardType: TextInputType.number,
@@ -777,7 +793,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             // Weight
             _buildInputField(
               controller: _weightController,
-              label: 'Weight (Optional)',
+              label: 'Weight',
               hint: 'kg',
               icon: Icons.monitor_weight_outlined,
               keyboardType: const TextInputType.numberWithOptions(
