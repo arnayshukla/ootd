@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/outfit_image_generator.dart';
-import '../../../services/tour_service.dart';
 import '../../wardrobe/screens/item_detail_screen.dart';
 
 class OutfitDetailScreen extends StatefulWidget {
@@ -30,22 +28,6 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     super.initState();
     _outfit = widget.outfit;
     _loadItems();
-    // Prompt user to complete their profile after they first view an outfit
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 600), () {
-        if (!mounted) return;
-        final size = MediaQuery.of(context).size;
-        TourService.instance.showTipIfNeeded(
-          AppTip.completeProfile,
-          context,
-          // Spotlight the outfit preview image at the top
-          targetPosition: TargetPosition(
-            Size(size.width, size.height * 0.45),
-            Offset.zero,
-          ),
-        );
-      });
-    });
   }
 
   void _loadItems() {
