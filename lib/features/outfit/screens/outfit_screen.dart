@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
@@ -363,7 +364,21 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           MaterialPageRoute(builder: (context) => const GenerateOutfitScreen()),
         )
         .then((_) {
-          if (mounted) setState(() {});
+          if (!mounted) return;
+          setState(() {});
+          // Fire completeProfile tip 300ms after returning to the outfit listing
+          Future.delayed(const Duration(milliseconds: 300), () {
+            if (!mounted) return;
+            final size = MediaQuery.of(context).size;
+            TourService.instance.showTipIfNeeded(
+              AppTip.completeProfile,
+              context,
+              targetPosition: TargetPosition(
+                Size(size.width * 0.7, 60),
+                Offset(size.width * 0.15, size.height * 0.08),
+              ),
+            );
+          });
         });
   }
 }

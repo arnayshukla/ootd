@@ -1,13 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
-import '../../../services/tour_service.dart';
 
 /// Displays up to 3 ranked AI-generated outfit suggestions in a page-view carousel.
 /// Each card can be individually saved or rejected. Cards are removed from the
@@ -79,20 +77,6 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
         ),
       );
       _removeCard(index);
-
-      // Fire completeProfile tip 300ms after first save
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (!mounted) return;
-        final size = MediaQuery.of(context).size;
-        TourService.instance.showTipIfNeeded(
-          AppTip.completeProfile,
-          context,
-          targetPosition: TargetPosition(
-            Size(size.width * 0.6, 56),
-            Offset(size.width * 0.2, size.height * 0.12),
-          ),
-        );
-      });
     }
   }
 
