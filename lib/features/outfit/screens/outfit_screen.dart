@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
@@ -24,19 +25,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
   @override
   void initState() {
     super.initState();
-    _fabKey = TourService.instance.newOutfitFabKey;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Set up callback for tour to trigger generate sheet
-    // Using didChangeDependencies because context is needed
-    TourService.instance.onGenerateOutfitTapped = () {
-      if (mounted) {
-        _showGenerateSheet(context);
-      }
-    };
+    _fabKey = TourService.instance.createOutfitFabKey;
   }
 
   @override
@@ -375,16 +364,23 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           MaterialPageRoute(builder: (context) => const GenerateOutfitScreen()),
         )
         .then((_) {
-          // Refresh the list when returning
-          if (mounted) {
-            setState(() {});
-
-            // Advance tour to feature overview when screen is dismissed
-            if (TourService.instance.currentPhase == TourPhase.generateOutfit) {
+          if (!mounted) return;
+          setState(() {});
+          // Fire completeProfile tip 300ms after returning to the outfit listing
+          Future.delayed(const Duration(milliseconds: 300), () {
+            if (!mounted) return;
+            // ignore: use_build_context_synchronously
+            final size = MediaQuery.of(context).size;
+            TourService.instance.showTipIfNeeded(
+              AppTip.completeProfile,
               // ignore: use_build_context_synchronously
-              TourService.instance.onOutfitGenerated(context);
-            }
-          }
+              context,
+              targetPosition: TargetPosition(
+                Size(size.width * 0.7, 60),
+                Offset(size.width * 0.15, size.height * 0.08),
+              ),
+            );
+          });
         });
   }
 }

@@ -20,15 +20,15 @@ class WardrobeScreen extends ConsumerStatefulWidget {
 class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   String _searchQuery = '';
   ClothingCategory? _selectedCategory;
-  String _sortBy = 'newest'; // newest, oldest, most_worn
+  String _sortBy = 'newest';
   bool _showFavoritesOnly = false;
-  List<ClothingItem> _allItems = []; // All items fetched from the database
-  late final GlobalKey _fabKey;
+  List<ClothingItem> _allItems = [];
+  late final GlobalKey _addFabKey;
 
   @override
   void initState() {
     super.initState();
-    _fabKey = TourService.instance.addItemFabKey;
+    _addFabKey = TourService.instance.addItemFabKey;
     _loadItems();
   }
 
@@ -249,7 +249,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       ),
       floatingActionButton:
           FloatingActionButton.extended(
-                key: _fabKey,
+                key: _addFabKey,
                 heroTag: 'wardrobe_add_item_fab',
                 onPressed: _addNewItem,
                 icon: const Icon(Icons.add_rounded),

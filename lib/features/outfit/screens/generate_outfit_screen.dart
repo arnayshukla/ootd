@@ -9,7 +9,7 @@ import '../../../core/config/api_config.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/llm_outfit_service.dart';
-import '../../onboarding/screens/add_items_screen.dart';
+import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import 'outfit_results_screen.dart';
 
 /// Full-screen form for configuring and generating AI outfits.
@@ -62,7 +62,9 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const AddItemsScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const WardrobeSetupScreen(),
+                    ),
                   );
                 },
               ),
@@ -202,7 +204,9 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                 textColor: Colors.white,
                 onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const AddItemsScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const WardrobeSetupScreen(),
+                  ),
                 ),
               ),
             ),
