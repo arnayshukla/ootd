@@ -7,6 +7,7 @@ import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
+import '../../onboarding/screens/profile_setup_screen.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
@@ -95,9 +96,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _checkAndShowTour() {
     // Show tour if user hasn't completed it yet
     if (TourService.instance.shouldShowTour) {
-      // Wait for the first frame to ensure all widgets are built
+      // Wire the post-WoW profile prompt callback
+      TourService.instance.onFirstOutfitGenerated = _maybePromptProfileSetup;
+
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Small delay to ensure the screen is fully rendered
         Future.delayed(const Duration(milliseconds: 500), () {
           if (mounted) {
             TourService.instance.setHomeContext(context);
@@ -105,6 +107,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           }
         });
       });
+    }
+  }
+
+  /// Show profile setup bottom sheet after user generates their first outfit.
+  /// Only shown if the user hasn't entered a name yet.
+  void _maybePromptProfileSetup() async {
+    final profile = await DatabaseService.getUserProfile();
+    if (!mounted) return;
+    // Only prompt if no name has been entered (true new user, not an upgrade)
+    if (profile == null || (profile.name.isEmpty)) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => const ProfileSetupScreen(isModal: true),
+      );
     }
   }
 

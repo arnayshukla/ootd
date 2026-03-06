@@ -49,6 +49,11 @@ class TourService {
   VoidCallback? onNavigateToOutfits;
   VoidCallback? onGenerateOutfitTapped;
 
+  /// Called once after the first outfit is generated during the tour.
+  /// HomeScreen uses this to show the post-WoW profile prompt.
+  VoidCallback? onFirstOutfitGenerated;
+  bool _hasPromptedProfile = false;
+
   /// Initialize the tour service
   Future<void> init() async {
     _box = await Hive.openBox(_boxName);
@@ -624,6 +629,15 @@ class TourService {
   void onOutfitGenerated(BuildContext context) {
     if (currentPhase == TourPhase.generateOutfit) {
       debugPrint('Tour: Outfit generated, advancing to featureOverview phase');
+
+      // Fire the post-WoW profile prompt once
+      if (!_hasPromptedProfile) {
+        _hasPromptedProfile = true;
+        Future.delayed(const Duration(milliseconds: 200), () {
+          onFirstOutfitGenerated?.call();
+        });
+      }
+
       // Use the stored home context, not the bottom sheet context
       Future.delayed(const Duration(milliseconds: 800), () {
         if (_homeContext != null) {

@@ -53,16 +53,15 @@ class OotdApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasCompletedOnboarding = ref.watch(hasCompletedOnboardingProvider);
+    final hasViewedWelcome = ref.watch(hasViewedWelcomeProvider);
 
     return MaterialApp(
       title: 'OOTD',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       navigatorObservers: [PosthogObserver()],
-      home: hasCompletedOnboarding.when(
-        data: (completed) =>
-            completed ? const HomeScreen() : const WelcomeScreen(),
+      home: hasViewedWelcome.when(
+        data: (seen) => seen ? const HomeScreen() : const WelcomeScreen(),
         loading: () =>
             const Scaffold(body: Center(child: CircularProgressIndicator())),
         error: (_, __) => const WelcomeScreen(),
@@ -71,8 +70,11 @@ class OotdApp extends ConsumerWidget {
   }
 }
 
-// Provider to check onboarding status
-final hasCompletedOnboardingProvider = FutureProvider<bool>((ref) async {
+// Provider to check if welcome screen has been shown.
+// Backwards compat: treat users who already completed onboarding as having viewed welcome.
+final hasViewedWelcomeProvider = FutureProvider<bool>((ref) async {
+  if (SyncService.preferences?.hasViewedWelcome == true) return true;
+  // Fallback for users upgrading from previous version
   final profile = await DatabaseService.getUserProfile();
-  return profile?.onboardingComplete ?? false;
+  return profile?.onboardingComplete == true;
 });
