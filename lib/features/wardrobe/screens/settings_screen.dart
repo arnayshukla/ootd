@@ -24,7 +24,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _analyticsEnabled = true;
   // ignore: unused_field
   bool _isRecovering = false;
-  final _emailController = TextEditingController();
 
   @override
   void initState() {
@@ -79,12 +78,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _cloudSyncEnabled = SyncService.isCloudSyncEnabled;
     _imageBackupEnabled = SyncService.isImageBackupEnabled;
     _analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
-    _emailController.text = SyncService.recoveryEmail ?? '';
   }
 
   @override
   void dispose() {
-    _emailController.dispose();
     super.dispose();
   }
 
@@ -339,60 +336,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               activeThumbColor: AppColors.accent,
             ),
 
-            const Divider(height: 24),
-
-            // Recovery email
-            Text('Recovery Email (Optional)', style: AppTypography.labelLarge),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _emailController,
-              decoration: InputDecoration(
-                hintText: 'your@email.com',
-                hintStyle: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-                filled: true,
-                fillColor: AppColors.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.verified_user, size: 20),
-                  onPressed: () {
-                    final email = _emailController.text.trim();
-                    if (email.isEmpty) {
-                      _removeRecoveryEmail();
-                    } else {
-                      _showOtpVerificationDialog(
-                        email: email,
-                        purpose: 'set_email',
-                        onVerified: () async {
-                          await SyncService.setRecoveryEmail(email);
-                          if (mounted) {
-                            context.showSnackBarNow(
-                              const SnackBar(
-                                content: Text(
-                                  'Recovery email verified and saved',
-                                ),
-                                backgroundColor: AppColors.success,
-                              ),
-                            );
-                          }
-                        },
-                      );
-                    }
-                  },
-                ),
-              ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Add an email to recover your data if you change devices',
-              style: AppTypography.bodySmall,
-            ),
-
             if (lastSync != null) ...[
               const SizedBox(height: 16),
               Row(
@@ -565,19 +508,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
-  }
-
-  void _removeRecoveryEmail() async {
-    await SyncService.setRecoveryEmail(null);
-    _emailController.clear();
-    if (mounted) {
-      context.showSnackBarNow(
-        const SnackBar(
-          content: Text('Recovery email removed'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    }
   }
 
   /// Multi-step OTP verification dialog.

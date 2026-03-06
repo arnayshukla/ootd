@@ -10,6 +10,7 @@ import '../../../services/tour_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
+import 'profile_edit_screen.dart';
 import 'wardrobe_screen.dart';
 import 'settings_screen.dart';
 
@@ -68,12 +69,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // The OutfitScreen handles this via its own callback
     };
 
-    // Last tour step CTA — opens Settings so user can edit their profile
+    // Last tour step CTA — opens ProfileEditScreen so user can set up their profile
     TourService.instance.navigateToSettings = () async {
+      if (!mounted) return;
+      var profile = await DatabaseService.getUserProfile();
+      if (profile == null) {
+        profile = UserProfile(
+          name: '',
+          age: 0,
+          height: 0,
+          weight: 0,
+          onboardingComplete: true,
+        );
+        await DatabaseService.saveUserProfile(profile);
+      }
       if (!mounted) return;
       await Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+        MaterialPageRoute(
+          builder: (_) => ProfileEditScreen(currentProfile: profile!),
+        ),
       );
       _loadUserProfile();
     };

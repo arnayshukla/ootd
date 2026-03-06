@@ -462,11 +462,11 @@ class TourService {
             TargetContent(
               align: ContentAlign.bottom,
               builder: (c, controller) => _buildTooltipContent(
-                icon: Icons.person_outline,
+                icon: Icons.edit_outlined,
                 title: "Complete Your Profile",
                 body:
-                    "Add your name, age & style preferences so we can suggest better outfits. Tap Settings to edit your profile anytime.",
-                buttonText: "Open Settings",
+                    "Add your name, age & style preferences so we can suggest better outfits for you.",
+                buttonText: "Edit My Profile",
                 onAction: () {
                   controller.next();
                   navigateToSettings?.call();
