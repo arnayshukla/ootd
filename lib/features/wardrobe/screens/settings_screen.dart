@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/config/api_config.dart';
+import '../../../models/user_profile.dart';
 import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
@@ -23,7 +24,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _analyticsEnabled = true;
   // ignore: unused_field
   bool _isRecovering = false;
-  final _emailController = TextEditingController();
 
   @override
   void initState() {
@@ -78,12 +78,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _cloudSyncEnabled = SyncService.isCloudSyncEnabled;
     _imageBackupEnabled = SyncService.isImageBackupEnabled;
     _analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
-    _emailController.text = SyncService.recoveryEmail ?? '';
   }
 
   @override
   void dispose() {
-    _emailController.dispose();
     super.dispose();
   }
 
@@ -109,13 +107,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Edit Profile',
             subtitle: 'Update your personal information',
             onTap: () async {
-              final profile = await DatabaseService.getUserProfile();
-              if (profile != null && mounted) {
+              var profile = await DatabaseService.getUserProfile();
+              // New users have no profile yet — create a blank one so the edit screen opens
+              if (profile == null) {
+                profile = UserProfile(
+                  name: '',
+                  age: 0,
+                  height: 0,
+                  weight: 0,
+                  onboardingComplete: true,
+                );
+                await DatabaseService.saveUserProfile(profile);
+              }
+              if (mounted) {
                 Navigator.push(
                   // ignore: use_build_context_synchronously
                   context,
                   MaterialPageRoute(
-                    builder: (_) => ProfileEditScreen(currentProfile: profile),
+                    builder: (_) => ProfileEditScreen(currentProfile: profile!),
                   ),
                 );
               }
@@ -327,60 +336,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               activeThumbColor: AppColors.accent,
             ),
 
-            const Divider(height: 24),
-
-            // Recovery email
-            Text('Recovery Email (Optional)', style: AppTypography.labelLarge),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _emailController,
-              decoration: InputDecoration(
-                hintText: 'your@email.com',
-                hintStyle: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-                filled: true,
-                fillColor: AppColors.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.verified_user, size: 20),
-                  onPressed: () {
-                    final email = _emailController.text.trim();
-                    if (email.isEmpty) {
-                      _removeRecoveryEmail();
-                    } else {
-                      _showOtpVerificationDialog(
-                        email: email,
-                        purpose: 'set_email',
-                        onVerified: () async {
-                          await SyncService.setRecoveryEmail(email);
-                          if (mounted) {
-                            context.showSnackBarNow(
-                              const SnackBar(
-                                content: Text(
-                                  'Recovery email verified and saved',
-                                ),
-                                backgroundColor: AppColors.success,
-                              ),
-                            );
-                          }
-                        },
-                      );
-                    }
-                  },
-                ),
-              ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Add an email to recover your data if you change devices',
-              style: AppTypography.bodySmall,
-            ),
-
             if (lastSync != null) ...[
               const SizedBox(height: 16),
               Row(
@@ -553,19 +508,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
-  }
-
-  void _removeRecoveryEmail() async {
-    await SyncService.setRecoveryEmail(null);
-    _emailController.clear();
-    if (mounted) {
-      context.showSnackBarNow(
-        const SnackBar(
-          content: Text('Recovery email removed'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    }
   }
 
   /// Multi-step OTP verification dialog.

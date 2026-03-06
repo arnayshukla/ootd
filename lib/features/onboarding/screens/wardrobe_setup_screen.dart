@@ -3,7 +3,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../services/database_service.dart';
 import '../../wardrobe/screens/home_screen.dart';
 import 'add_items_screen.dart';
 
@@ -256,13 +255,6 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
   }
 
   Future<void> _skipForNow() async {
-    // Mark onboarding as complete and go to home
-    final profile = await DatabaseService.getUserProfile();
-    if (profile != null) {
-      profile.onboardingComplete = true;
-      await DatabaseService.saveUserProfile(profile);
-    }
-
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(

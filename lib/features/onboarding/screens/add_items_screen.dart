@@ -601,17 +601,6 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
   }
 
   void _finishAndNavigateToWardrobe() async {
-    // Mark onboarding as complete if this was part of onboarding
-    final isOnboarding = await _checkOnboardingStatus();
-    if (!isOnboarding) {
-      final profile = await DatabaseService.getUserProfile();
-      if (profile != null) {
-        await DatabaseService.saveUserProfile(
-          profile.copyWith(onboardingComplete: true),
-        );
-      }
-    }
-
     if (mounted) {
       // Navigate to home screen with wardrobe tab selected
       Navigator.of(context).pushAndRemoveUntil(
@@ -648,12 +637,6 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
   }
 
   Future<void> _completeOnboarding() async {
-    final profile = await DatabaseService.getUserProfile();
-    if (profile != null) {
-      profile.onboardingComplete = true;
-      await DatabaseService.saveUserProfile(profile);
-    }
-
     if (mounted) {
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(

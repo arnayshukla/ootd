@@ -24,6 +24,8 @@ class SyncPreferences {
   final DateTime? lastWardrobeSyncAt;
   final DateTime? lastOutfitSyncAt;
 
+  final bool hasViewedWelcome;
+
   SyncPreferences({
     required this.deviceId,
     this.email,
@@ -34,6 +36,7 @@ class SyncPreferences {
     this.lastSyncedAt,
     this.lastWardrobeSyncAt,
     this.lastOutfitSyncAt,
+    this.hasViewedWelcome = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -46,6 +49,7 @@ class SyncPreferences {
     'lastSyncedAt': lastSyncedAt?.toIso8601String(),
     'lastWardrobeSyncAt': lastWardrobeSyncAt?.toIso8601String(),
     'lastOutfitSyncAt': lastOutfitSyncAt?.toIso8601String(),
+    'hasViewedWelcome': hasViewedWelcome,
   };
 
   factory SyncPreferences.fromJson(Map<String, dynamic> json) =>
@@ -56,6 +60,7 @@ class SyncPreferences {
         imageBackupEnabled: json['imageBackupEnabled'] as bool? ?? false,
         backupPromptShown: json['backupPromptShown'] as bool? ?? false,
         analyticsEnabled: json['analyticsEnabled'] as bool? ?? true,
+        hasViewedWelcome: json['hasViewedWelcome'] as bool? ?? false,
         lastSyncedAt: json['lastSyncedAt'] != null
             ? DateTime.parse(json['lastSyncedAt'] as String)
             : null,
@@ -73,6 +78,7 @@ class SyncPreferences {
     bool? imageBackupEnabled,
     bool? backupPromptShown,
     bool? analyticsEnabled,
+    bool? hasViewedWelcome,
     DateTime? lastSyncedAt,
     DateTime? lastWardrobeSyncAt,
     DateTime? lastOutfitSyncAt,
@@ -83,6 +89,7 @@ class SyncPreferences {
     imageBackupEnabled: imageBackupEnabled ?? this.imageBackupEnabled,
     backupPromptShown: backupPromptShown ?? this.backupPromptShown,
     analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
+    hasViewedWelcome: hasViewedWelcome ?? this.hasViewedWelcome,
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     lastWardrobeSyncAt: lastWardrobeSyncAt ?? this.lastWardrobeSyncAt,
     lastOutfitSyncAt: lastOutfitSyncAt ?? this.lastOutfitSyncAt,
@@ -188,6 +195,13 @@ class SyncService {
   /// Mark the one-time backup consent prompt as shown
   static Future<void> markBackupPromptShown() async {
     _prefs = _prefs!.copyWith(backupPromptShown: true);
+    await _savePreferences();
+  }
+
+  /// Mark that the user has seen and dismissed the welcome screen.
+  /// After this, the app routes directly to HomeScreen on every launch.
+  static Future<void> markWelcomeViewed() async {
+    _prefs = _prefs!.copyWith(hasViewedWelcome: true);
     await _savePreferences();
   }
 

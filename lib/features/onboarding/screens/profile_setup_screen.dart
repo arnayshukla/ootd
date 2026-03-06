@@ -9,7 +9,12 @@ import '../../../services/database_service.dart';
 import '../../wardrobe/screens/home_screen.dart';
 
 class ProfileSetupScreen extends ConsumerStatefulWidget {
-  const ProfileSetupScreen({super.key});
+  /// When true, the screen is rendered inside a modal bottom sheet.
+  /// Save dismisses the sheet; Skip dismisses without saving.
+  /// When false (default), Save navigates to HomeScreen.
+  final bool isModal;
+
+  const ProfileSetupScreen({super.key, this.isModal = false});
 
   @override
   ConsumerState<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -70,22 +75,26 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
     try {
       // Calculate height in cm from appropriate controllers
-      double heightInCm;
-      if (_selectedHeightUnit == HeightUnit.cm) {
-        heightInCm = double.parse(_heightCmController.text);
-      } else {
-        final feet = int.parse(_feetController.text);
-        final inches = int.parse(_inchesController.text);
-        heightInCm = (feet * 12 + inches) * 2.54;
+      double? heightInCm;
+      if (_heightCmController.text.isNotEmpty ||
+          _feetController.text.isNotEmpty) {
+        if (_selectedHeightUnit == HeightUnit.cm) {
+          heightInCm = double.tryParse(_heightCmController.text);
+        } else {
+          final feet = int.tryParse(_feetController.text) ?? 0;
+          final inches = int.tryParse(_inchesController.text) ?? 0;
+          heightInCm = (feet * 12 + inches) * 2.54;
+        }
       }
+
+      final weight = double.tryParse(_weightController.text);
 
       final profile = UserProfile(
         name: _nameController.text.trim(),
-        age: int.parse(_ageController.text),
-        height: heightInCm,
-        weight: double.parse(_weightController.text),
-        onboardingComplete:
-            true, // Mark complete - interactive tour on HomeScreen
+        age: int.tryParse(_ageController.text) ?? 0,
+        height: heightInCm ?? 0,
+        weight: weight ?? 0,
+        onboardingComplete: true,
         genderIndex: _selectedGender?.index,
         heightUnitIndex: _selectedHeightUnit.index,
       );
@@ -96,19 +105,22 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       );
 
       if (mounted) {
-        // Go directly to HomeScreen - interactive tour will start there
-        Navigator.of(context).pushAndRemoveUntil(
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) =>
-                const HomeScreen(),
-            transitionsBuilder:
-                (context, animation, secondaryAnimation, child) {
-                  return FadeTransition(opacity: animation, child: child);
-                },
-            transitionDuration: const Duration(milliseconds: 400),
-          ),
-          (route) => false, // Remove all previous routes
-        );
+        if (widget.isModal) {
+          Navigator.of(context).pop();
+        } else {
+          Navigator.of(context).pushAndRemoveUntil(
+            PageRouteBuilder(
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  const HomeScreen(),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                    return FadeTransition(opacity: animation, child: child);
+                  },
+              transitionDuration: const Duration(milliseconds: 400),
+            ),
+            (route) => false,
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -129,10 +141,29 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('About You'),
-        leading: const SizedBox.shrink(),
-      ),
+      appBar: widget.isModal
+          ? AppBar(
+              title: const Text('Tell Us About You'),
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Skip',
+                    style: AppTypography.labelLarge.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : AppBar(
+              title: const Text('About You'),
+              leading: const SizedBox.shrink(),
+            ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
@@ -371,10 +402,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
                 const SizedBox(height: 20),
 
-                // Weight Section
+                // Weight Section — optional
                 _buildInputField(
                       controller: _weightController,
-                      label: 'Weight',
+                      label: 'Weight (Optional)',
                       hint: 'kg',
                       icon: Icons.monitor_weight_outlined,
                       keyboardType: const TextInputType.numberWithOptions(
@@ -385,16 +416,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                           RegExp(r'^\d+\.?\d{0,1}'),
                         ),
                       ],
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Required';
-                        }
-                        final weight = double.tryParse(value);
-                        if (weight == null || weight < 20 || weight > 300) {
-                          return 'Invalid weight';
-                        }
-                        return null;
-                      },
                     )
                     .animate()
                     .fadeIn(delay: 600.ms, duration: 400.ms)

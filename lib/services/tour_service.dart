@@ -48,6 +48,12 @@ class TourService {
   VoidCallback? onAddItemTapped;
   VoidCallback? onNavigateToOutfits;
   VoidCallback? onGenerateOutfitTapped;
+  VoidCallback? navigateToSettings;
+
+  /// Called once after the first outfit is generated during the tour.
+  /// HomeScreen uses this to show the post-WoW profile prompt.
+  VoidCallback? onFirstOutfitGenerated;
+  bool _hasPromptedProfile = false;
 
   /// Initialize the tour service
   Future<void> init() async {
@@ -444,7 +450,7 @@ class TourService {
       ),
     );
 
-    // Settings button
+    // Settings button — last step with profile CTA
     if (settingsButtonKey.currentContext != null) {
       targets.add(
         TargetFocus(
@@ -456,13 +462,14 @@ class TourService {
             TargetContent(
               align: ContentAlign.bottom,
               builder: (c, controller) => _buildTooltipContent(
-                icon: Icons.backup,
-                title: "Backup & Sync",
+                icon: Icons.edit_outlined,
+                title: "Complete Your Profile",
                 body:
-                    "Set up a recovery email in Settings to backup your wardrobe to the cloud and restore it on any device!",
-                buttonText: "Got It!",
+                    "Add your name, age & style preferences so we can suggest better outfits for you.",
+                buttonText: "Edit My Profile",
                 onAction: () {
                   controller.next();
+                  navigateToSettings?.call();
                 },
                 isLast: true,
               ),
@@ -624,6 +631,15 @@ class TourService {
   void onOutfitGenerated(BuildContext context) {
     if (currentPhase == TourPhase.generateOutfit) {
       debugPrint('Tour: Outfit generated, advancing to featureOverview phase');
+
+      // Fire the post-WoW profile prompt once
+      if (!_hasPromptedProfile) {
+        _hasPromptedProfile = true;
+        Future.delayed(const Duration(milliseconds: 200), () {
+          onFirstOutfitGenerated?.call();
+        });
+      }
+
       // Use the stored home context, not the bottom sheet context
       Future.delayed(const Duration(milliseconds: 800), () {
         if (_homeContext != null) {
