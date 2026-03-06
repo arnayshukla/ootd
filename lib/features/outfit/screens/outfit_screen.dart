@@ -369,9 +369,11 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           // Fire completeProfile tip 300ms after returning to the outfit listing
           Future.delayed(const Duration(milliseconds: 300), () {
             if (!mounted) return;
+            // ignore: use_build_context_synchronously
             final size = MediaQuery.of(context).size;
             TourService.instance.showTipIfNeeded(
               AppTip.completeProfile,
+              // ignore: use_build_context_synchronously
               context,
               targetPosition: TargetPosition(
                 Size(size.width * 0.7, 60),
