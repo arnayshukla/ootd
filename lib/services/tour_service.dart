@@ -3,6 +3,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../core/theme/app_theme.dart';
+import '../features/wardrobe/screens/profile_edit_screen.dart';
+import '../models/user_profile.dart';
+import 'database_service.dart';
 
 /// Identifies each contextual tip — fully independent, no chaining.
 enum AppTip { addFirstItem, createOutfit, laundryTracking, completeProfile }
@@ -112,6 +115,9 @@ class TourService {
       paddingFocus: 10,
       hideSkip: false,
       skipWidget: _buildSkipButton(context),
+      // onClickTarget fires when user taps the spotlight area — before tutorial
+      // advances. We use this to trigger the tip's action (e.g. navigate).
+      onClickTarget: (t) async => content.onTargetTap?.call(),
       onFinish: () => markTipSeen(tip),
       onSkip: () {
         markTipSeen(tip);
@@ -168,8 +174,26 @@ class TourService {
           body:
               'Add your name, age & measurements — we use them to suggest outfits that actually fit your style.',
           buttonText: 'Got it',
-          align: ContentAlign
-              .bottom, // tooltip appears below spotlight = center screen
+          align: ContentAlign.bottom,
+          onTargetTap: () async {
+            // Settings icon was tapped — navigate to profile edit
+            final navigator = Navigator.of(context);
+            var profile = await DatabaseService.getUserProfile();
+            profile ??= UserProfile(
+              name: '',
+              age: 0,
+              height: 0,
+              weight: 0,
+              onboardingComplete: true,
+            );
+            // ignore: use_build_context_synchronously
+            if (!context.mounted) return;
+            await navigator.push(
+              MaterialPageRoute(
+                builder: (_) => ProfileEditScreen(currentProfile: profile!),
+              ),
+            );
+          },
         );
     }
   }
@@ -291,6 +315,7 @@ class _TipContent {
   final String body;
   final String buttonText;
   final ContentAlign align;
+  final Future<void> Function()? onTargetTap;
 
   const _TipContent({
     required this.icon,
@@ -298,5 +323,6 @@ class _TipContent {
     required this.body,
     required this.buttonText,
     required this.align,
+    this.onTargetTap,
   });
 }
