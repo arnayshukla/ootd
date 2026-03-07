@@ -81,16 +81,14 @@ class TourService {
 
     final content = _tipContent(tip, context);
 
-    // The action to fire after the tutorial close animation finishes (~800ms).
-    // For key-based FAB tips: simulate the widget tap. For completeProfile:
-    // use the explicit onTargetTap closure.
+    // The action fires after the overlay is removed. With unFocusAnimationDuration
+    // set to zero the removal is immediate — Future.delayed(zero) fires on the
+    // next event-loop cycle once the overlay entry has been disposed.
     void schedulePostCloseAction() {
       if (content.simulateTapOnDismiss && targetKey != null) {
-        Future.delayed(const Duration(milliseconds: 800), () {
-          _simulateTap(targetKey);
-        });
+        Future.delayed(Duration.zero, () => _simulateTap(targetKey));
       } else if (content.onTargetTap != null) {
-        Future.delayed(const Duration(milliseconds: 800), content.onTargetTap!);
+        Future.delayed(Duration.zero, content.onTargetTap!);
       }
     }
 
@@ -126,6 +124,8 @@ class TourService {
       targets: [target],
       colorShadow: Colors.black,
       opacityShadow: 0.72,
+      unFocusAnimationDuration:
+          Duration.zero, // instant removal — action fires immediately after
       paddingFocus: 10,
       hideSkip: false,
       skipWidget: _buildSkipButton(context),
