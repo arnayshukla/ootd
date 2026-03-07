@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -80,6 +81,19 @@ class TourService {
 
     final content = _tipContent(tip, context);
 
+    // The action to fire after the tutorial close animation finishes (~800ms).
+    // For key-based FAB tips: simulate the widget tap. For completeProfile:
+    // use the explicit onTargetTap closure.
+    void schedulePostCloseAction() {
+      if (content.simulateTapOnDismiss && targetKey != null) {
+        Future.delayed(const Duration(milliseconds: 800), () {
+          _simulateTap(targetKey);
+        });
+      } else if (content.onTargetTap != null) {
+        Future.delayed(const Duration(milliseconds: 800), content.onTargetTap!);
+      }
+    }
+
     final target = TargetFocus(
       identify: tip.name,
       keyTarget: targetKey,
@@ -115,15 +129,32 @@ class TourService {
       paddingFocus: 10,
       hideSkip: false,
       skipWidget: _buildSkipButton(context),
-      // onClickTarget fires when user taps the spotlight area — before tutorial
-      // advances. We use this to trigger the tip's action (e.g. navigate).
-      onClickTarget: (t) async => content.onTargetTap?.call(),
+      // Tapping the spotlight fires onClickTarget BEFORE tutorial advances.
+      // We schedule the real action after the close animation (~800ms).
+      onClickTarget: (t) async => schedulePostCloseAction(),
       onFinish: () => markTipSeen(tip),
       onSkip: () {
         markTipSeen(tip);
         return true;
       },
     )..show(context: context);
+  }
+
+  /// Simulate a tap at the centre of the widget with [key].
+  /// Used to replay a spotlight widget's onPressed after the tutorial overlay
+  /// has been removed.
+  void _simulateTap(GlobalKey key) {
+    final ctx = key.currentContext;
+    if (ctx == null) return;
+    final box = ctx.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return;
+    final center = box.localToGlobal(box.size.center(Offset.zero));
+    GestureBinding.instance.handlePointerEvent(
+      PointerDownEvent(position: center, pointer: 1),
+    );
+    GestureBinding.instance.handlePointerEvent(
+      PointerUpEvent(position: center, pointer: 1),
+    );
   }
 
   void _dismissActive() {
@@ -145,6 +176,7 @@ class TourService {
               'Tap here to add your first clothing item — snap a photo and our AI will detect and catalogue it automatically.',
           buttonText: 'Got it',
           align: ContentAlign.top,
+          simulateTapOnDismiss: true,
         );
 
       case AppTip.createOutfit:
@@ -155,6 +187,7 @@ class TourService {
               'Tap here to get AI-powered outfit suggestions built from your wardrobe.',
           buttonText: 'Got it',
           align: ContentAlign.top,
+          simulateTapOnDismiss: true,
         );
 
       case AppTip.laundryTracking:
@@ -315,6 +348,12 @@ class _TipContent {
   final String body;
   final String buttonText;
   final ContentAlign align;
+
+  /// If true, tapping the spotlight simulates the underlying widget's tap
+  /// after the tutorial overlay closes (~800ms delay).
+  final bool simulateTapOnDismiss;
+
+  /// Explicit async action to call after overlay closes (overrides simulateTap).
   final Future<void> Function()? onTargetTap;
 
   const _TipContent({
@@ -323,6 +362,7 @@ class _TipContent {
     required this.body,
     required this.buttonText,
     required this.align,
+    this.simulateTapOnDismiss = false,
     this.onTargetTap,
   });
 }
