@@ -374,11 +374,13 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           // Fire completeProfile tip 600ms after returning to the outfit listing
           Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
+            // Only show if the outfit list is still the top route —
+            // if user navigated into a detail screen, skip it.
+            if (ModalRoute.of(context)?.isCurrent != true) return;
             TourService.instance.showTipIfNeeded(
               AppTip.completeProfile,
               // ignore: use_build_context_synchronously
               context,
-              // Spotlight the visible "New Outfit" FAB — avoids blank white rectangle
               targetKey: TourService.instance.createOutfitFabKey,
             );
           });
