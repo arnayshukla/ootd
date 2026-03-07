@@ -84,6 +84,9 @@ class TourService {
     // This bypasses Flutter hit-testing entirely — no delay needed even though
     // the overlay is still on screen when onClickTarget fires.
     void fireAction() {
+      debugPrint(
+        'TourService.fireAction: simulateTap=${content.simulateTapOnDismiss}, key=$targetKey, onTargetTap=${content.onTargetTap != null}',
+      );
       if (content.simulateTapOnDismiss && targetKey != null) {
         _invokeTap(targetKey);
       } else {
@@ -144,6 +147,7 @@ class TourService {
   /// event, it works even while the tutorial overlay is still on screen.
   void _invokeTap(GlobalKey key) {
     final w = key.currentWidget;
+    debugPrint('TourService._invokeTap: widget runtimeType=${w?.runtimeType}');
     if (w is FloatingActionButton) {
       w.onPressed?.call();
     } else if (w is IconButton) {
@@ -152,6 +156,8 @@ class TourService {
       w.onPressed?.call();
     } else if (w is TextButton) {
       w.onPressed?.call();
+    } else {
+      debugPrint('TourService._invokeTap: unhandled type ${w?.runtimeType}');
     }
   }
 
