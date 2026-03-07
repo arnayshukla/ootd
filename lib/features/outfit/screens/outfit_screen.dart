@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
@@ -375,17 +374,12 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
           // Fire completeProfile tip 600ms after returning to the outfit listing
           Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
-            // ignore: use_build_context_synchronously
-            final size = MediaQuery.of(context).size;
             TourService.instance.showTipIfNeeded(
               AppTip.completeProfile,
               // ignore: use_build_context_synchronously
               context,
-              targetPosition: TargetPosition(
-                Size(size.width * 0.7, 48),
-                // Centered horizontally, in the middle of the screen vertically
-                Offset(size.width * 0.15, size.height * 0.45),
-              ),
+              // Spotlight the visible "New Outfit" FAB — avoids blank white rectangle
+              targetKey: TourService.instance.createOutfitFabKey,
             );
           });
         });
