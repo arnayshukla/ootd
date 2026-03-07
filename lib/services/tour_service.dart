@@ -85,7 +85,7 @@ class TourService {
       keyTarget: targetKey,
       targetPosition: targetPosition,
       alignSkip: Alignment.topRight,
-      enableOverlayTab: false, // disabled: was racing with button tap
+      enableOverlayTab: true,
       shape: targetKey != null ? ShapeLightFocus.RRect : ShapeLightFocus.RRect,
       radius: 12,
       contents: [
@@ -98,14 +98,9 @@ class TourService {
             body: content.body,
             buttonText: content.buttonText,
             onAction: () {
-              controller.next(); // dismiss overlay
-              if (content.onAction != null) {
-                // Wait for overlay animation to finish before navigating
-                Future.delayed(
-                  const Duration(milliseconds: 400),
-                  content.onAction!,
-                );
-              }
+              controller.next();
+              markTipSeen(tip);
+              content.onAction?.call();
             },
             isLast: true,
             showSkip: false,
@@ -180,8 +175,8 @@ class TourService {
           align: ContentAlign
               .bottom, // tooltip appears below spotlight = center screen
           onAction: () async {
-            // Capture NavigatorState directly — stable even after context goes stale
-            final navigator = Navigator.of(context);
+            final navContext = context;
+            if (!navContext.mounted) return;
             var profile = await DatabaseService.getUserProfile();
             if (profile == null) {
               profile = UserProfile(
@@ -193,15 +188,12 @@ class TourService {
               );
               await DatabaseService.saveUserProfile(profile);
             }
-            try {
-              await navigator.push(
-                MaterialPageRoute(
-                  builder: (_) => ProfileEditScreen(currentProfile: profile!),
-                ),
-              );
-            } catch (e) {
-              debugPrint('TourService: navigation failed: $e');
-            }
+            if (!navContext.mounted) return;
+            await Navigator.of(navContext).push(
+              MaterialPageRoute(
+                builder: (_) => ProfileEditScreen(currentProfile: profile!),
+              ),
+            );
           },
         );
     }
