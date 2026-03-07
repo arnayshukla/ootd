@@ -79,6 +79,8 @@ class TourService {
     _dismissActive();
 
     final content = _tipContent(tip, context);
+    bool actionTapped =
+        false; // set true when CTA tapped; navigation fires in onFinish
 
     final target = TargetFocus(
       identify: tip.name,
@@ -98,9 +100,8 @@ class TourService {
             body: content.body,
             buttonText: content.buttonText,
             onAction: () {
+              actionTapped = true;
               controller.next();
-              markTipSeen(tip);
-              content.onAction?.call();
             },
             isLast: true,
             showSkip: false,
@@ -116,7 +117,13 @@ class TourService {
       paddingFocus: 10,
       hideSkip: false,
       skipWidget: _buildSkipButton(context),
-      onFinish: () => markTipSeen(tip),
+      onFinish: () {
+        markTipSeen(tip);
+        if (actionTapped) {
+          // Overlay is fully gone — safe to navigate now
+          Future.microtask(() => content.onAction?.call());
+        }
+      },
       onSkip: () {
         markTipSeen(tip);
         return true;
