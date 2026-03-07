@@ -728,8 +728,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     flex: 2,
                     child: _buildInputField(
                       controller: _inchesController,
-                      label: '',
-                      hint: 'inches',
+                      label:
+                          '\u00A0', // non-breaking space keeps label height aligned with feet field
+                      hint: 'in',
                       icon: Icons.straighten,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -954,15 +955,34 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         DropdownButtonFormField<String>(
           // ignore: deprecated_member_use
           value: value,
-          hint: Text(hint),
+          hint: Text(
+            hint,
+            style: AppTypography.bodyLarge.copyWith(
+              color: context.colors.textTertiary,
+            ),
+          ),
           items: items.map((item) {
-            return DropdownMenuItem(value: item, child: Text(item));
+            return DropdownMenuItem(
+              value: item,
+              child: Text(
+                item,
+                style: AppTypography.bodyLarge.copyWith(
+                  color: context.colors.textPrimary,
+                ),
+              ),
+            );
           }).toList(),
           onChanged: onChanged,
           decoration: InputDecoration(
-            prefixIcon: Icon(Icons.wc_rounded, color: context.colors.textTertiary),
+            prefixIcon: Icon(
+              Icons.wc_rounded,
+              color: context.colors.textTertiary,
+            ),
           ),
-          style: AppTypography.bodyLarge,
+          style: AppTypography.bodyLarge.copyWith(
+            color: context.colors.textPrimary,
+          ),
+          dropdownColor: context.colors.surface,
         ),
       ],
     );

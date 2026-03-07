@@ -366,8 +366,8 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
         .then((_) {
           if (!mounted) return;
           setState(() {});
-          // Fire completeProfile tip 300ms after returning to the outfit listing
-          Future.delayed(const Duration(milliseconds: 300), () {
+          // Fire completeProfile tip 600ms after returning to the outfit listing
+          Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
             // ignore: use_build_context_synchronously
             final size = MediaQuery.of(context).size;
@@ -376,8 +376,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
               // ignore: use_build_context_synchronously
               context,
               targetPosition: TargetPosition(
-                Size(size.width * 0.7, 60),
-                Offset(size.width * 0.15, size.height * 0.08),
+                Size(size.width * 0.7, 48),
+                // Centered horizontally, in the middle of the screen vertically
+                Offset(size.width * 0.15, size.height * 0.45),
               ),
             );
           });

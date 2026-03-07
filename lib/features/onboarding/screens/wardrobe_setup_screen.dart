@@ -179,13 +179,16 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.accent : context.colors.surfaceLight,
+                color: isSelected
+                    ? AppColors.accent
+                    : context.colors.surfaceLight,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 icon,
                 color: isSelected
-                    ? context.colors.textPrimary
+                    ? Colors
+                          .white // always white — sits on purple bg when selected
                     : context.colors.textSecondary,
                 size: 28,
               ),

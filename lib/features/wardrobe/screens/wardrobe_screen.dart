@@ -144,6 +144,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                     ),
                     label: const Text('Favorites'),
                     selected: _showFavoritesOnly,
+                    showCheckmark: false, // prevent tick overlapping heart icon
                     onSelected: (_) => setState(
                       () => _showFavoritesOnly = !_showFavoritesOnly,
                     ),
@@ -273,7 +274,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         selectedColor: AppColors.accent,
         backgroundColor: context.colors.surface,
         labelStyle: AppTypography.labelMedium.copyWith(
-          color: isSelected ? context.colors.textPrimary : context.colors.textSecondary,
+          color: isSelected
+              ? context.colors.textPrimary
+              : context.colors.textSecondary,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),

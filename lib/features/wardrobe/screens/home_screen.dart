@@ -72,8 +72,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             AppTip.laundryTracking,
             context,
             targetPosition: TargetPosition(
-              Size(tabWidth, 56),
-              Offset(tabWidth * 2, size.height - 80),
+              // Shrink width slightly and nudge inward so ripple stays on-screen
+              Size(tabWidth - 24, 56),
+              Offset(tabWidth * 2 + 12, size.height - 80),
             ),
           );
       }

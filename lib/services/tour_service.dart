@@ -288,6 +288,7 @@ class TourService {
 
   Widget _buildSkipButton(BuildContext context) {
     return Container(
+      margin: const EdgeInsets.only(right: 16), // keep away from screen edge
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: context.colors.surface,

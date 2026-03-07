@@ -40,7 +40,7 @@ class WelcomeScreen extends StatelessWidget {
                     child: Icon(
                       Icons.checkroom_rounded,
                       size: 60,
-                      color: context.colors.textPrimary,
+                      color: Colors.white, // always white — sits on purple bg
                     ),
                   )
                   .animate()
