@@ -132,13 +132,30 @@ class LLMOutfitService {
 
     if (response.statusCode != 200) {
       AppLogger.w('Backend Error: ${response.body}');
-      throw Exception('Backend API error: ${response.statusCode}');
+      // Parse the body to surface the real validation message to the user
+      try {
+        final errData = jsonDecode(response.body) as Map<String, dynamic>;
+        final details = errData['details'] as List<dynamic>?;
+        if (details != null && details.isNotEmpty) {
+          // e.g. [{"field":"age","message":"\"age\" must be >= 13"}]
+          final msgs = details
+              .map((d) => (d as Map)['message']?.toString() ?? '')
+              .where((m) => m.isNotEmpty)
+              .join('. ');
+          throw Exception(msgs);
+        }
+        final msg = errData['error']?.toString() ?? 'Request failed';
+        throw Exception(msg);
+      } catch (parseErr) {
+        if (parseErr is Exception) rethrow;
+        throw Exception('Request failed (${response.statusCode})');
+      }
     }
 
     final data = jsonDecode(response.body);
 
     if (data['success'] != true) {
-      throw Exception('Backend returned error: ${data['error']}');
+      throw Exception(data['error']?.toString() ?? 'Unknown error from server');
     }
 
     final outfitData = data['data'];
