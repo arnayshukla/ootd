@@ -25,13 +25,11 @@ class WelcomeScreen extends StatelessWidget {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                      color: const Color(
-                        0xFF8B5CF6,
-                      ), // Flat purple to match app icon
+                      color: context.accentColor,
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.3),
+                          color: context.accentColor.withValues(alpha: 0.3),
                           blurRadius: 30,
                           offset: const Offset(0, 10),
                         ),
@@ -192,7 +190,7 @@ class WelcomeScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: context.colors.surfaceBorder),
           ),
-          child: Icon(icon, color: AppColors.accent, size: 22),
+          child: Icon(icon, color: context.accentColor, size: 22),
         ),
         const SizedBox(width: 16),
         Expanded(

@@ -60,7 +60,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
               child: Text(
                 'Done',
                 style: AppTypography.labelLarge.copyWith(
-                  color: AppColors.accent,
+                  color: context.accentColor,
                 ),
               ),
             ),
@@ -115,7 +115,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                                 valueColor: AlwaysStoppedAnimation<Color>(
                                   canComplete
                                       ? AppColors.success
-                                      : AppColors.accent,
+                                      : context.accentColor,
                                 ),
                                 minHeight: 6,
                               ),
@@ -262,7 +262,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
               child: Icon(
                 Icons.person_outline_rounded,
                 size: 80,
-                color: AppColors.accent,
+                color: context.accentColor,
               ),
             ),
             const SizedBox(height: 32),
@@ -368,9 +368,9 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                     color: context.colors.surfaceLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.camera_alt_outlined,
-                    color: AppColors.accent,
+                    color: context.accentColor,
                   ),
                 ),
                 title: const Text('Take Photo'),
@@ -388,9 +388,9 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                     color: context.colors.surfaceLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.photo_library_outlined,
-                    color: AppColors.accent,
+                    color: context.accentColor,
                   ),
                 ),
                 title: const Text('Choose from Gallery'),
@@ -706,7 +706,7 @@ class _CropDialogState extends State<_CropDialog> {
                       child: Text(
                         'Done',
                         style: AppTypography.labelLarge.copyWith(
-                          color: AppColors.accent,
+                          color: context.accentColor,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -737,11 +737,11 @@ class _CropDialogState extends State<_CropDialog> {
                   baseColor: Colors.black,
                   maskColor: Colors.black.withValues(alpha: 0.5),
                   cornerDotBuilder: (size, edgeAlignment) =>
-                      const DotControl(color: AppColors.accent),
-                  progressIndicator: const Center(
+                      DotControl(color: context.accentColor),
+                  progressIndicator: Center(
                     child: CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.accent,
+                        context.accentColor,
                       ),
                     ),
                   ),
@@ -760,7 +760,7 @@ class _CropDialogState extends State<_CropDialog> {
                       onPressed: null,
                       icon: const Icon(Icons.rotate_right),
                       iconSize: 32,
-                      color: AppColors.accent,
+                      color: context.accentColor,
                       tooltip: 'Rotate',
                     ),
                   ],

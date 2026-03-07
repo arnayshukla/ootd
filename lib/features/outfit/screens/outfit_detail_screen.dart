@@ -107,7 +107,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                   // Tags row
                   Row(
                     children: [
-                      _buildTag(_outfit.occasion.label, AppColors.accent),
+                      _buildTag(_outfit.occasion.label, context.accentColor),
                       const SizedBox(width: 8),
                       _buildTag(
                         _outfit.timeOfDay.label,
@@ -215,13 +215,13 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            AppColors.accent.withValues(alpha: 0.1),
+                            context.accentColor.withValues(alpha: 0.1),
                             AppColors.accentDark.withValues(alpha: 0.05),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.3),
+                          color: context.accentColor.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Column(
@@ -232,7 +232,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                               Text(
                                 'Styling Notes',
                                 style: AppTypography.labelLarge.copyWith(
-                                  color: AppColors.accent,
+                                  color: context.accentColor,
                                 ),
                               ),
                             ],
@@ -409,7 +409,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
           Text(
             text,
             style: AppTypography.labelMedium.copyWith(
-              color: backgroundColor == AppColors.accent
+              color: backgroundColor == context.accentColor
                   ? Colors.white
                   : context.colors.textPrimary,
             ),

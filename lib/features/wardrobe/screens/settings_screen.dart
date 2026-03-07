@@ -66,7 +66,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Navigator.pop(ctx);
               await SyncService.markBackupPromptShown();
             },
-            style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+            style: TextButton.styleFrom(foregroundColor: context.accentColor),
             child: const Text('Got it'),
           ),
         ],
@@ -287,7 +287,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'Helps us improve the app. No personal or photo data is ever sent.',
               ),
               value: _analyticsEnabled,
-              activeThumbColor: AppColors.accent,
+              activeThumbColor: context.accentColor,
               onChanged: (value) async {
                 setState(() => _analyticsEnabled = value);
                 await SyncService.setAnalyticsEnabled(value);
@@ -333,7 +333,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _cloudSyncEnabled
-              ? AppColors.accent.withValues(alpha: 0.3)
+              ? context.accentColor.withValues(alpha: 0.3)
               : context.colors.surfaceBorder,
         ),
       ),
@@ -365,7 +365,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     }
                   }
                 : null,
-            activeThumbColor: AppColors.accent,
+            activeThumbColor: context.accentColor,
           ),
 
           if (_cloudSyncEnabled) ...[
@@ -384,7 +384,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 setState(() => _imageBackupEnabled = value);
                 await SyncService.setImageBackupEnabled(value);
               },
-              activeThumbColor: AppColors.accent,
+              activeThumbColor: context.accentColor,
             ),
 
             if (lastSync != null) ...[
@@ -452,7 +452,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           color: context.colors.surfaceLight,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, color: AppColors.accent, size: 24),
+        child: Icon(icon, color: context.accentColor, size: 24),
       ),
       title: Text(title, style: AppTypography.titleMedium),
       subtitle: Text(subtitle, style: AppTypography.bodySmall),
@@ -595,7 +595,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Text(
                     email,
                     style: AppTypography.labelLarge.copyWith(
-                      color: AppColors.accent,
+                      color: context.accentColor,
                     ),
                   ),
                   if (isSending) ...[
@@ -973,7 +973,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildResultRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.accent),
+        Icon(icon, size: 20, color: context.accentColor),
         const SizedBox(width: 8),
         Text(text, style: AppTypography.bodyMedium),
       ],

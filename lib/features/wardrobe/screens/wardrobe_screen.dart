@@ -255,7 +255,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                 onPressed: _addNewItem,
                 icon: const Icon(Icons.add_rounded),
                 label: const Text('Add Item'),
-                backgroundColor: AppColors.accent,
+                backgroundColor: context.accentColor,
               )
               .animate()
               .fadeIn(delay: 300.ms)
@@ -271,17 +271,19 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         label: Text(label),
         selected: isSelected,
         onSelected: (_) => setState(() => _selectedCategory = category),
-        selectedColor: AppColors.accent,
+        selectedColor: context.accentColor,
         backgroundColor: context.colors.surface,
+        showCheckmark: true,
+        checkmarkColor: Colors.white,
         labelStyle: AppTypography.labelMedium.copyWith(
-          color: isSelected
-              ? context.colors.textPrimary
-              : context.colors.textSecondary,
+          color: isSelected ? Colors.white : context.colors.textSecondary,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isSelected ? AppColors.accent : context.colors.surfaceBorder,
+            color: isSelected
+                ? context.accentColor
+                : context.colors.surfaceBorder,
           ),
         ),
       ),

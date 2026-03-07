@@ -346,7 +346,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             width: active ? 24 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: active ? AppColors.accent : context.colors.surfaceBorder,
+              color: active ? context.accentColor : context.colors.surfaceBorder,
               borderRadius: BorderRadius.circular(4),
             ),
           );
@@ -565,7 +565,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         child: Text(
                           'Resend code',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.accent,
+                            color: context.accentColor,
                           ),
                         ),
                       ),
@@ -748,10 +748,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     onPressed: (_) => _toggleHeightUnit(),
                     borderRadius: BorderRadius.circular(8),
                     selectedColor: context.colors.textPrimary,
-                    fillColor: AppColors.accent,
+                    fillColor: context.accentColor,
                     color: context.colors.textSecondary,
                     borderColor: context.colors.surfaceBorder,
-                    selectedBorderColor: AppColors.accent,
+                    selectedBorderColor: context.accentColor,
                     constraints: const BoxConstraints(
                       minWidth: 35,
                       minHeight: 40,
@@ -810,10 +810,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             // BMI nudge
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.info_outline_rounded,
                   size: 14,
-                  color: AppColors.accent,
+                  color: context.accentColor,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -839,9 +839,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.shield_outlined,
-                    color: AppColors.accent,
+                    color: context.accentColor,
                     size: 22,
                   ),
                   const SizedBox(width: 12),

@@ -255,7 +255,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   Future<void> _showColorPicker() async {
     Color pickerColor = _dominantColor != null
         ? Color(int.parse(_dominantColor!.replaceAll('#', '0xFF')))
-        : AppColors.accent;
+        : context.accentColor;
 
     await showDialog(
       context: context,
@@ -652,7 +652,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.accent.withValues(alpha: 0.95),
+                    context.accentColor.withValues(alpha: 0.95),
                     AppColors.accentLight.withValues(alpha: 0.85),
                   ],
                 ),
@@ -701,7 +701,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.crop, color: AppColors.accent, size: 18),
+                      Icon(Icons.crop, color: context.accentColor, size: 18),
                       const SizedBox(width: 6),
                       Text(
                         'Crop',
@@ -759,7 +759,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                 Icons.palette_outlined,
                 size: 20,
                 color: _dominantColor != null
-                    ? AppColors.accent
+                    ? context.accentColor
                     : context.colors.textTertiary,
               ),
               const SizedBox(width: 10),
@@ -802,14 +802,14 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isSelected
-                          ? AppColors.accent
+                          ? context.accentColor
                           : context.colors.surfaceBorder,
                       width: isSelected ? 3 : 1,
                     ),
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: AppColors.accent.withValues(alpha: 0.3),
+                              color: context.accentColor.withValues(alpha: 0.3),
                               blurRadius: 8,
                             ),
                           ]
@@ -886,7 +886,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: hasSelection
-              ? AppColors.accent.withValues(alpha: 0.3)
+              ? context.accentColor.withValues(alpha: 0.3)
               : context.colors.surfaceBorder,
           width: 1,
         ),
@@ -895,7 +895,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         leading: Icon(
           icon,
           size: 20,
-          color: hasSelection ? AppColors.accent : context.colors.textTertiary,
+          color: hasSelection ? context.accentColor : context.colors.textTertiary,
         ),
         title: Text(
           title,
@@ -915,13 +915,13 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.15),
+                  color: context.accentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   selectedValue,
                   style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.accent,
+                    color: context.accentColor,
                   ),
                 ),
               ),
@@ -953,7 +953,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   label: Text(option),
                   selected: isSelected,
                   onSelected: (_) => onSelected(isSelected ? null : option),
-                  selectedColor: AppColors.accent,
+                  selectedColor: context.accentColor,
                   backgroundColor: context.colors.surfaceLight,
                   labelStyle: AppTypography.labelMedium.copyWith(
                     color: isSelected ? Colors.white : context.colors.textSecondary,
@@ -963,7 +963,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   ),
                   side: BorderSide(
                     color: isSelected
-                        ? AppColors.accent
+                        ? context.accentColor
                         : context.colors.surfaceBorder,
                     width: 1,
                   ),
@@ -1137,7 +1137,7 @@ class _CropDialogState extends State<_CropDialog> {
                       child: Text(
                         'Done',
                         style: AppTypography.labelLarge.copyWith(
-                          color: AppColors.accent,
+                          color: context.accentColor,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1168,11 +1168,11 @@ class _CropDialogState extends State<_CropDialog> {
                   baseColor: Colors.black,
                   maskColor: Colors.black.withValues(alpha: 0.5),
                   cornerDotBuilder: (size, edgeAlignment) =>
-                      const DotControl(color: AppColors.accent),
-                  progressIndicator: const Center(
+                      DotControl(color: context.accentColor),
+                  progressIndicator: Center(
                     child: CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.accent,
+                        context.accentColor,
                       ),
                     ),
                   ),

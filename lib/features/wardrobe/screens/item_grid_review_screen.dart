@@ -493,7 +493,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
             color: isSaved
                 ? AppColors.success
                 : isSelected
-                ? AppColors.accent
+                ? context.accentColor
                 : context.colors.surfaceBorder,
             width: isSaved || isSelected ? 2 : 1,
           ),
@@ -600,12 +600,12 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                       height: 28,
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.accent
+                            ? context.accentColor
                             : Colors.black.withValues(alpha: 0.5),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.accent
+                              ? context.accentColor
                               : Colors.white.withValues(alpha: 0.5),
                           width: 2,
                         ),

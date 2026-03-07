@@ -356,10 +356,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             },
                             borderRadius: BorderRadius.circular(8),
                             selectedColor: context.colors.textPrimary,
-                            fillColor: AppColors.accent,
+                            fillColor: context.accentColor,
                             color: context.colors.textSecondary,
                             borderColor: context.colors.surfaceBorder,
-                            selectedBorderColor: AppColors.accent,
+                            selectedBorderColor: context.accentColor,
                             constraints: const BoxConstraints(
                               minWidth: 35,
                               minHeight: 40,
@@ -435,7 +435,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     children: [
                       Icon(
                         Icons.shield_outlined,
-                        color: AppColors.accent,
+                        color: context.accentColor,
                         size: 24,
                       ),
                       const SizedBox(width: 12),

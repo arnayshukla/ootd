@@ -142,13 +142,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.2),
+                          color: context.accentColor.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           _item.category.label,
                           style: AppTypography.labelMedium.copyWith(
-                            color: AppColors.accent,
+                            color: context.accentColor,
                           ),
                         ),
                       ),
@@ -365,8 +365,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               icon: const Icon(Icons.history, size: 18),
               label: const Text('View History'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.accent,
-                side: const BorderSide(color: AppColors.accent),
+                foregroundColor: context.accentColor,
+                side: BorderSide(color: context.accentColor),
               ),
             ),
           ),
@@ -440,7 +440,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   Widget _buildStatItem(String value, String label, IconData icon) {
     return Column(
       children: [
-        Icon(icon, color: AppColors.accent, size: 24),
+        Icon(icon, color: context.accentColor, size: 24),
         const SizedBox(height: 8),
         Text(value, style: AppTypography.titleLarge),
         const SizedBox(height: 4),

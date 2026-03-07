@@ -43,7 +43,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 onPressed: () => _showGenerateSheet(context),
                 icon: const Icon(Symbols.apparel),
                 label: const Text('New Outfit'),
-                backgroundColor: AppColors.accent,
+                backgroundColor: context.accentColor,
               )
               .animate()
               .fadeIn(delay: 300.ms)
@@ -65,7 +65,11 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.colors.surfaceBorder),
               ),
-              child: Icon(Symbols.apparel, size: 64, color: AppColors.accent),
+              child: Icon(
+                Symbols.apparel,
+                size: 64,
+                color: context.accentColor,
+              ),
             ),
             const SizedBox(height: 24),
             Text('No Outfits Yet', style: AppTypography.headlineMedium),
@@ -201,7 +205,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.accent.withValues(alpha: 0.8),
+                                color: context.accentColor.withValues(
+                                  alpha: 0.8,
+                                ),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(

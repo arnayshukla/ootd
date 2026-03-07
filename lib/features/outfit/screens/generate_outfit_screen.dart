@@ -238,7 +238,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
         backgroundColor: context.colors.background,
         title: Row(
           children: [
-            Icon(Symbols.apparel, color: AppColors.accent, size: 22),
+            Icon(Symbols.apparel, color: context.accentColor, size: 22),
             const SizedBox(width: 8),
             Text('Generate Outfit', style: AppTypography.headlineMedium),
           ],
@@ -329,7 +329,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                   ),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: AppColors.accent,
+                    backgroundColor: context.accentColor,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

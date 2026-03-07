@@ -235,10 +235,10 @@ class TourService {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.15),
+                  color: context.accentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: AppColors.accent, size: 22),
+                child: Icon(icon, color: context.accentColor, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(title, style: AppTypography.titleLarge)),
@@ -270,7 +270,7 @@ class TourService {
               ElevatedButton(
                 onPressed: onAction,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accent,
+                  backgroundColor: context.accentColor,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
