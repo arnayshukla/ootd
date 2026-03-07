@@ -289,18 +289,21 @@ class TourService {
   }
 
   Widget _buildSkipButton(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(right: 16), // keep away from screen edge
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.colors.surfaceBorder),
-      ),
-      child: Text(
-        'Dismiss',
-        style: AppTypography.bodyMedium.copyWith(
-          color: context.colors.textSecondary,
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Container(
+        margin: const EdgeInsets.only(left: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: context.colors.surfaceBorder),
+        ),
+        child: Text(
+          'Dismiss',
+          style: AppTypography.bodyMedium.copyWith(
+            color: context.colors.textSecondary,
+          ),
         ),
       ),
     );
