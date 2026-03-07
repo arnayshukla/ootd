@@ -171,7 +171,7 @@ class TourService {
           body:
               'Add your name, age & measurements — we use them to suggest outfits that actually fit your style.',
           buttonText: 'Edit Profile',
-          align: ContentAlign.bottom,
+          align: ContentAlign.top,
           onAction: () async {
             // Navigate to ProfileEditScreen from the stored context
             final navContext = context;
