@@ -99,7 +99,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                       child: Text(
                         'All image processing happens on your device. No data is sent to the cloud.',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ),
@@ -138,7 +138,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                   child: Text(
                     'Skip for now',
                     style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                     ),
                   ),
                 ),
@@ -167,10 +167,10 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.accent.withValues(alpha: 0.1)
-              : AppColors.surface,
+              : context.colors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.surfaceBorder,
+            color: isSelected ? AppColors.accent : context.colors.surfaceBorder,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -179,14 +179,14 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.accent : AppColors.surfaceLight,
+                color: isSelected ? AppColors.accent : context.colors.surfaceLight,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 icon,
                 color: isSelected
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
+                    ? context.colors.textPrimary
+                    : context.colors.textSecondary,
                 size: 28,
               ),
             ),

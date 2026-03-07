@@ -233,9 +233,9 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.colors.background,
         title: Row(
           children: [
             Icon(Symbols.apparel, color: AppColors.accent, size: 22),
@@ -352,13 +352,13 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Row(
         children: [
-          Icon(Icons.checkroom, color: AppColors.textSecondary, size: 20),
+          Icon(Icons.checkroom, color: context.colors.textSecondary, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -372,7 +372,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                   Text(
                     '$inLaundry items in laundry',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                     ),
                   ),
               ],

@@ -25,6 +25,7 @@ class SyncPreferences {
   final DateTime? lastOutfitSyncAt;
 
   final bool hasViewedWelcome;
+  final String themeMode; // 'light' | 'dark' — default: 'light'
 
   SyncPreferences({
     required this.deviceId,
@@ -37,6 +38,7 @@ class SyncPreferences {
     this.lastWardrobeSyncAt,
     this.lastOutfitSyncAt,
     this.hasViewedWelcome = false,
+    this.themeMode = 'light',
   });
 
   Map<String, dynamic> toJson() => {
@@ -50,6 +52,7 @@ class SyncPreferences {
     'lastWardrobeSyncAt': lastWardrobeSyncAt?.toIso8601String(),
     'lastOutfitSyncAt': lastOutfitSyncAt?.toIso8601String(),
     'hasViewedWelcome': hasViewedWelcome,
+    'themeMode': themeMode,
   };
 
   factory SyncPreferences.fromJson(Map<String, dynamic> json) =>
@@ -61,6 +64,7 @@ class SyncPreferences {
         backupPromptShown: json['backupPromptShown'] as bool? ?? false,
         analyticsEnabled: json['analyticsEnabled'] as bool? ?? true,
         hasViewedWelcome: json['hasViewedWelcome'] as bool? ?? false,
+        themeMode: json['themeMode'] as String? ?? 'light',
         lastSyncedAt: json['lastSyncedAt'] != null
             ? DateTime.parse(json['lastSyncedAt'] as String)
             : null,
@@ -79,6 +83,7 @@ class SyncPreferences {
     bool? backupPromptShown,
     bool? analyticsEnabled,
     bool? hasViewedWelcome,
+    String? themeMode,
     DateTime? lastSyncedAt,
     DateTime? lastWardrobeSyncAt,
     DateTime? lastOutfitSyncAt,
@@ -90,6 +95,7 @@ class SyncPreferences {
     backupPromptShown: backupPromptShown ?? this.backupPromptShown,
     analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
     hasViewedWelcome: hasViewedWelcome ?? this.hasViewedWelcome,
+    themeMode: themeMode ?? this.themeMode,
     lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     lastWardrobeSyncAt: lastWardrobeSyncAt ?? this.lastWardrobeSyncAt,
     lastOutfitSyncAt: lastOutfitSyncAt ?? this.lastOutfitSyncAt,
@@ -208,6 +214,12 @@ class SyncService {
   /// Enable/disable anonymous analytics (PostHog). Persisted across launches.
   static Future<void> setAnalyticsEnabled(bool enabled) async {
     _prefs = _prefs!.copyWith(analyticsEnabled: enabled);
+    await _savePreferences();
+  }
+
+  /// Persist the user's preferred theme mode ('light' | 'dark').
+  static Future<void> setThemeMode(String mode) async {
+    _prefs = _prefs!.copyWith(themeMode: mode);
     await _savePreferences();
   }
 

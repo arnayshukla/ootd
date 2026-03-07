@@ -15,12 +15,15 @@ import 'services/database_service.dart';
 import 'services/sync_service.dart';
 import 'services/tour_service.dart';
 
+/// Drives light/dark toggle. Seeded from persisted SyncPreferences on startup.
+final themeModeProvider = StateProvider<ThemeMode>(
+  (_) => ThemeMode.light, // default — overridden in main() after prefs load
+);
+
 void main() async {
-  // Catch unhandled errors from any isolate so they appear in logs
-  // and never silently kill the app.
   PlatformDispatcher.instance.onError = (error, stack) {
     debugPrint('OOTD FATAL: $error\n$stack');
-    return false; // Don't swallow — let the error propagate so we can see it
+    return false;
   };
 
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +40,6 @@ void main() async {
   await SyncService.init();
   await TourService.instance.init();
 
-  // Fire-and-forget — analytics must never block app startup
   final analyticsEnabled = SyncService.preferences?.analyticsEnabled ?? true;
   unawaited(
     AnalyticsService.init(
@@ -45,7 +47,18 @@ void main() async {
     ).catchError((e) => debugPrint('Analytics init failed: $e')),
   );
 
-  runApp(const ProviderScope(child: OotdApp()));
+  // Read persisted theme before first frame
+  final savedTheme = SyncService.preferences?.themeMode ?? 'light';
+  final initialThemeMode = savedTheme == 'dark'
+      ? ThemeMode.dark
+      : ThemeMode.light;
+
+  runApp(
+    ProviderScope(
+      overrides: [themeModeProvider.overrideWith((_) => initialThemeMode)],
+      child: const OotdApp(),
+    ),
+  );
 }
 
 class OotdApp extends ConsumerWidget {
@@ -54,11 +67,14 @@ class OotdApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasViewedWelcome = ref.watch(hasViewedWelcomeProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
       title: 'OOTD',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
       navigatorObservers: [PosthogObserver()],
       home: hasViewedWelcome.when(
         data: (seen) => seen ? const HomeScreen() : const WelcomeScreen(),
@@ -70,11 +86,8 @@ class OotdApp extends ConsumerWidget {
   }
 }
 
-// Provider to check if welcome screen has been shown.
-// Backwards compat: treat users who already completed onboarding as having viewed welcome.
 final hasViewedWelcomeProvider = FutureProvider<bool>((ref) async {
   if (SyncService.preferences?.hasViewedWelcome == true) return true;
-  // Fallback for users upgrading from previous version
   final profile = await DatabaseService.getUserProfile();
   return profile?.onboardingComplete == true;
 });

@@ -154,7 +154,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   child: Text(
                     'Skip',
                     style: AppTypography.labelLarge.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ),
@@ -355,10 +355,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                               _toggleHeightUnit();
                             },
                             borderRadius: BorderRadius.circular(8),
-                            selectedColor: AppColors.textPrimary,
+                            selectedColor: context.colors.textPrimary,
                             fillColor: AppColors.accent,
-                            color: AppColors.textSecondary,
-                            borderColor: AppColors.surfaceBorder,
+                            color: context.colors.textSecondary,
+                            borderColor: context.colors.surfaceBorder,
                             selectedBorderColor: AppColors.accent,
                             constraints: const BoxConstraints(
                               minWidth: 35,
@@ -427,9 +427,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.colors.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(color: context.colors.surfaceBorder),
                   ),
                   child: Row(
                     children: [
@@ -443,7 +443,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                         child: Text(
                           'Profile info is stored on your device. Cloud backup is optional and can be managed in Settings.',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                         ),
                       ),
@@ -460,12 +460,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _saveAndContinue,
                         child: _isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 24,
                                 height: 24,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: AppColors.textPrimary,
+                                  color: context.colors.textPrimary,
                                 ),
                               )
                             : const Row(
@@ -513,7 +513,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           style: AppTypography.bodyLarge,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: Icon(icon, color: AppColors.textTertiary),
+            prefixIcon: Icon(icon, color: context.colors.textTertiary),
           ),
         ),
       ],
@@ -540,8 +540,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             return DropdownMenuItem(value: item, child: Text(item));
           }).toList(),
           onChanged: onChanged,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.wc_rounded, color: AppColors.textTertiary),
+          decoration: InputDecoration(
+            prefixIcon: Icon(Icons.wc_rounded, color: context.colors.textTertiary),
           ),
           style: AppTypography.bodyLarge,
         ),

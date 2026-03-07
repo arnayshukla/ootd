@@ -630,7 +630,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.surfaceBorder),
+              border: Border.all(color: context.colors.surfaceBorder),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
@@ -688,7 +688,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             bottom: 12,
             left: 12,
             child: Material(
-              color: AppColors.surface.withValues(alpha: 0.9),
+              color: context.colors.surface.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(20),
               child: InkWell(
                 onTap: _cropCurrentImage,
@@ -706,7 +706,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                       Text(
                         'Crop',
                         style: AppTypography.labelMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: context.colors.textPrimary,
                         ),
                       ),
                     ],
@@ -724,9 +724,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Row(
         children: [
@@ -746,9 +746,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -760,15 +760,15 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                 size: 20,
                 color: _dominantColor != null
                     ? AppColors.accent
-                    : AppColors.textTertiary,
+                    : context.colors.textTertiary,
               ),
               const SizedBox(width: 10),
               Text(
                 'Colors',
                 style: AppTypography.labelLarge.copyWith(
                   color: _dominantColor != null
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
+                      ? context.colors.textPrimary
+                      : context.colors.textSecondary,
                 ),
               ),
               const Spacer(),
@@ -803,7 +803,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                     border: Border.all(
                       color: isSelected
                           ? AppColors.accent
-                          : AppColors.surfaceBorder,
+                          : context.colors.surfaceBorder,
                       width: isSelected ? 3 : 1,
                     ),
                     boxShadow: isSelected
@@ -882,12 +882,12 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: hasSelection
               ? AppColors.accent.withValues(alpha: 0.3)
-              : AppColors.surfaceBorder,
+              : context.colors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -895,14 +895,14 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         leading: Icon(
           icon,
           size: 20,
-          color: hasSelection ? AppColors.accent : AppColors.textTertiary,
+          color: hasSelection ? AppColors.accent : context.colors.textTertiary,
         ),
         title: Text(
           title,
           style: AppTypography.labelLarge.copyWith(
             color: hasSelection
-                ? AppColors.textPrimary
-                : AppColors.textSecondary,
+                ? context.colors.textPrimary
+                : context.colors.textSecondary,
           ),
         ),
         trailing: Row(
@@ -926,9 +926,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                 ),
               ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_down_rounded,
-              color: AppColors.textTertiary,
+              color: context.colors.textTertiary,
             ),
           ],
         ),
@@ -941,7 +941,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         backgroundColor: Colors.transparent,
         collapsedBackgroundColor: Colors.transparent,
         children: [
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: context.colors.surfaceBorder),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Wrap(
@@ -954,9 +954,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   selected: isSelected,
                   onSelected: (_) => onSelected(isSelected ? null : option),
                   selectedColor: AppColors.accent,
-                  backgroundColor: AppColors.surfaceLight,
+                  backgroundColor: context.colors.surfaceLight,
                   labelStyle: AppTypography.labelMedium.copyWith(
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    color: isSelected ? Colors.white : context.colors.textSecondary,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
@@ -964,7 +964,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   side: BorderSide(
                     color: isSelected
                         ? AppColors.accent
-                        : AppColors.surfaceBorder,
+                        : context.colors.surfaceBorder,
                     width: 1,
                   ),
                 );
@@ -1118,7 +1118,7 @@ class _CropDialogState extends State<_CropDialog> {
                   horizontal: 16,
                   vertical: 12,
                 ),
-                color: AppColors.surface,
+                color: context.colors.surface,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1127,7 +1127,7 @@ class _CropDialogState extends State<_CropDialog> {
                       child: Text(
                         'Cancel',
                         style: AppTypography.labelLarge.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ),

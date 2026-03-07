@@ -61,9 +61,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
               child: Icon(Symbols.apparel, size: 64, color: AppColors.accent),
             ),
@@ -110,9 +110,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.colors.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(color: context.colors.surfaceBorder),
                   ),
                   child: Text(
                     '${outfits.length} outfit${outfits.length == 1 ? '' : 's'}',
@@ -158,9 +158,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       onTap: () => _openOutfitDetail(outfit),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.surfaceBorder),
+          border: Border.all(color: context.colors.surfaceBorder),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(15),
@@ -271,9 +271,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
   Widget _buildOutfitPreview(List<ClothingItem> items) {
     if (items.isEmpty) {
       return Container(
-        color: AppColors.surfaceLight,
-        child: const Center(
-          child: Icon(Symbols.apparel, color: AppColors.textTertiary),
+        color: context.colors.surfaceLight,
+        child: Center(
+          child: Icon(Symbols.apparel, color: context.colors.textTertiary),
         ),
       );
     }
@@ -337,10 +337,10 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
   Widget _buildPlaceholder() {
     return Container(
-      color: AppColors.surfaceLight,
-      child: const Icon(
+      color: context.colors.surfaceLight,
+      child: Icon(
         Icons.image_not_supported,
-        color: AppColors.textTertiary,
+        color: context.colors.textTertiary,
       ),
     );
   }

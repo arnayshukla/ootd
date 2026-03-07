@@ -54,9 +54,9 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,7 +88,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                             Text(
                               widget.item.dominantColor ?? 'No color',
                               style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
+                                color: context.colors.textSecondary,
                               ),
                             ),
                           ],
@@ -97,7 +97,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const Divider(color: AppColors.surfaceBorder),
+                  Divider(color: context.colors.surfaceBorder),
                   const SizedBox(height: 16),
 
                   // Stats Row
@@ -113,7 +113,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                       Container(
                         width: 1,
                         height: 40,
-                        color: AppColors.surfaceBorder,
+                        color: context.colors.surfaceBorder,
                       ),
                       Expanded(
                         child: _buildStatItem(
@@ -141,9 +141,9 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
               child: TableCalendar(
                 firstDay: DateTime(2020),
@@ -180,7 +180,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                   ),
                   outsideDaysVisible: false,
                   weekendTextStyle: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                   defaultTextStyle: AppTypography.bodyMedium,
                 ),
@@ -198,10 +198,10 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                 ),
                 daysOfWeekStyle: DaysOfWeekStyle(
                   weekdayStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                   weekendStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
                 eventLoader: (day) {
@@ -234,7 +234,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                     child: Text(
                       'Wear tracking helps you remember when to wash items and rotate your wardrobe.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                   ),
@@ -263,7 +263,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
         Text(
           label,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
           ),
         ),
       ],

@@ -90,7 +90,8 @@ class TourService {
       contents: [
         TargetContent(
           align: content.align,
-          builder: (_, controller) => _buildTooltipContent(
+          builder: (ctx, controller) => _buildTooltipContent(
+            context: ctx,
             icon: content.icon,
             title: content.title,
             body: content.body,
@@ -113,7 +114,7 @@ class TourService {
       opacityShadow: 0.72,
       paddingFocus: 10,
       hideSkip: false,
-      skipWidget: _buildSkipButton(),
+      skipWidget: _buildSkipButton(context),
       onFinish: () => markTipSeen(tip),
       onSkip: () {
         markTipSeen(tip);
@@ -200,6 +201,7 @@ class TourService {
   // ─── UI helpers (unchanged from original) ─────────────────────────────────
 
   Widget _buildTooltipContent({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String body,
@@ -213,9 +215,9 @@ class TourService {
       padding: const EdgeInsets.all(20),
       margin: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.3),
@@ -246,7 +248,7 @@ class TourService {
           Text(
             body,
             style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+              color: context.colors.textSecondary,
             ),
           ),
           const SizedBox(height: 16),
@@ -261,7 +263,7 @@ class TourService {
                   child: Text(
                     'Skip',
                     style: AppTypography.labelLarge.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ),
@@ -284,18 +286,18 @@ class TourService {
     );
   }
 
-  Widget _buildSkipButton() {
+  Widget _buildSkipButton(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Text(
         'Dismiss',
         style: AppTypography.bodyMedium.copyWith(
-          color: AppColors.textSecondary,
+          color: context.colors.textSecondary,
         ),
       ),
     );

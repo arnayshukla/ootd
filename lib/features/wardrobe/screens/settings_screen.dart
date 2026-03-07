@@ -9,6 +9,7 @@ import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
 import 'profile_edit_screen.dart';
+import '../../../main.dart' show themeModeProvider;
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -43,7 +44,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Auto-backup is on'),
         content: const Text(
           'We automatically back up your wardrobe so you never lose it.\n\n'
@@ -97,6 +98,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // ── Appearance ───────────────────────────────────────────────
+          Text('Appearance', style: AppTypography.headlineMedium),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: context.colors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.colors.surfaceBorder),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.brightness_6_outlined,
+                  color: context.colors.textSecondary,
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Theme',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: context.colors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      label: Text('Light'),
+                      icon: Icon(Icons.light_mode_outlined, size: 16),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      label: Text('Dark'),
+                      icon: Icon(Icons.dark_mode_outlined, size: 16),
+                    ),
+                  ],
+                  selected: {ref.watch(themeModeProvider)},
+                  onSelectionChanged: (modes) async {
+                    final mode = modes.first;
+                    ref.read(themeModeProvider.notifier).state = mode;
+                    await SyncService.setThemeMode(
+                      mode == ThemeMode.dark ? 'dark' : 'light',
+                    );
+                  },
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: context.accentColor.withValues(
+                      alpha: 0.15,
+                    ),
+                    selectedForegroundColor: context.accentColor,
+                    foregroundColor: context.colors.textSecondary,
+                    side: BorderSide(color: context.colors.surfaceBorder),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
           // Profile Settings
           Text('Profile', style: AppTypography.headlineMedium),
           const SizedBox(height: 12),
@@ -215,7 +277,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.colors.surface,
               borderRadius: BorderRadius.circular(16),
             ),
             child: SwitchListTile(
@@ -251,7 +313,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Text(
                 'Device: ${SyncService.deviceId.substring(0, 8)}...',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                  color: context.colors.textSecondary.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -267,12 +329,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
+        color: context.colors.surfaceLight,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _cloudSyncEnabled
               ? AppColors.accent.withValues(alpha: 0.3)
-              : AppColors.surfaceBorder,
+              : context.colors.surfaceBorder,
         ),
       ),
       child: Column(
@@ -387,7 +449,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight,
+          color: context.colors.surfaceLight,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, color: AppColors.accent, size: 24),
@@ -442,7 +504,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Storage Info'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -474,7 +536,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Privacy First'),
         content: Text(
           _cloudSyncEnabled
@@ -518,7 +580,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
           return AlertDialog(
-            backgroundColor: AppColors.surface,
+            backgroundColor: context.colors.surface,
             title: Text(otpSent ? 'Enter Verification Code' : 'Verify Email'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -551,7 +613,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     decoration: InputDecoration(
                       hintText: '000000',
                       filled: true,
-                      fillColor: AppColors.surfaceLight,
+                      fillColor: context.colors.surfaceLight,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -702,7 +764,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Recover Account'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -718,7 +780,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               decoration: InputDecoration(
                 hintText: 'your@email.com',
                 filled: true,
-                fillColor: AppColors.surfaceLight,
+                fillColor: context.colors.surfaceLight,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -772,7 +834,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Account Found!'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -830,7 +892,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (dialogContext) => PopScope(
         canPop: false,
         child: AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.colors.surface,
           title: const Text('Restoring Data'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -869,7 +931,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: Text(success ? 'Restore Complete!' : 'Restore Failed'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -922,7 +984,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Clear All Data?'),
         content: Text(
           _cloudSyncEnabled

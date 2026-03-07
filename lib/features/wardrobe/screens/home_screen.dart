@@ -98,7 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Text(
           '$greeting,',
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
           ),
         ),
         Text(
@@ -152,7 +152,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: AppColors.surfaceBorder, width: 1),
+            top: BorderSide(color: context.colors.surfaceBorder, width: 1),
           ),
         ),
         child: BottomNavigationBar(

@@ -105,15 +105,15 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
               style: AppTypography.bodyLarge,
               decoration: InputDecoration(
                 hintText: 'Search by brand or notes...',
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search,
-                  color: AppColors.textTertiary,
+                  color: context.colors.textTertiary,
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.clear,
-                          color: AppColors.textTertiary,
+                          color: context.colors.textTertiary,
                         ),
                         onPressed: () => setState(() => _searchQuery = ''),
                       )
@@ -148,18 +148,18 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                       () => _showFavoritesOnly = !_showFavoritesOnly,
                     ),
                     selectedColor: AppColors.error,
-                    backgroundColor: AppColors.surface,
+                    backgroundColor: context.colors.surface,
                     labelStyle: AppTypography.labelMedium.copyWith(
                       color: _showFavoritesOnly
                           ? Colors.white
-                          : AppColors.textSecondary,
+                          : context.colors.textSecondary,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
                         color: _showFavoritesOnly
                             ? AppColors.error
-                            : AppColors.surfaceBorder,
+                            : context.colors.surfaceBorder,
                       ),
                     ),
                   ),
@@ -203,10 +203,10 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                   ],
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.sort,
                         size: 18,
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -271,14 +271,14 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         selected: isSelected,
         onSelected: (_) => setState(() => _selectedCategory = category),
         selectedColor: AppColors.accent,
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         labelStyle: AppTypography.labelMedium.copyWith(
-          color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+          color: isSelected ? context.colors.textPrimary : context.colors.textSecondary,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(
-            color: isSelected ? AppColors.accent : AppColors.surfaceBorder,
+            color: isSelected ? AppColors.accent : context.colors.surfaceBorder,
           ),
         ),
       ),
@@ -293,7 +293,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
           Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.surfaceBorder),
+                  border: Border.all(color: context.colors.surfaceBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,10 +312,10 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stack) =>
                                   Container(
-                                    color: AppColors.surface,
-                                    child: const Icon(
+                                    color: context.colors.surface,
+                                    child: Icon(
                                       Icons.broken_image,
-                                      color: AppColors.textTertiary,
+                                      color: context.colors.textTertiary,
                                     ),
                                   ),
                             ),
@@ -411,7 +411,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                                     color: _hexToColor(item.dominantColor!),
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: AppColors.surfaceBorder,
+                                      color: context.colors.surfaceBorder,
                                     ),
                                   ),
                                 ),
@@ -455,13 +455,13 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.colors.surface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.checkroom_outlined,
               size: 64,
-              color: AppColors.textTertiary,
+              color: context.colors.textTertiary,
             ),
           ),
           const SizedBox(height: 24),

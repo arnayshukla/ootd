@@ -142,9 +142,9 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
           Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.colors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.surfaceBorder),
+                  border: Border.all(color: context.colors.surfaceBorder),
                 ),
                 child: Row(
                   children: [
@@ -160,7 +160,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
                           File(item.imagePath),
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
-                            color: AppColors.surfaceLight,
+                            color: context.colors.surfaceLight,
                             child: const Icon(Icons.broken_image),
                           ),
                         ),
@@ -183,7 +183,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
                                 Icon(
                                   Icons.repeat,
                                   size: 14,
-                                  color: AppColors.textTertiary,
+                                  color: context.colors.textTertiary,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -276,7 +276,7 @@ class _LaundryScreenState extends ConsumerState<LaundryScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Reset All Laundry'),
         content: const Text(
           'Mark all items as clean? This will reset wear counts and return them to your wardrobe.',

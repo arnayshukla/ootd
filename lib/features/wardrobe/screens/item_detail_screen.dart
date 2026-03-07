@@ -101,11 +101,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 File(_item.imagePath),
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stack) => Container(
-                  color: AppColors.surface,
-                  child: const Icon(
+                  color: context.colors.surface,
+                  child: Icon(
                     Icons.broken_image,
                     size: 64,
-                    color: AppColors.textTertiary,
+                    color: context.colors.textTertiary,
                   ),
                 ),
               ),
@@ -131,7 +131,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             color: _hexToColor(_item.dominantColor!),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.surfaceBorder,
+                              color: context.colors.surfaceBorder,
                               width: 2,
                             ),
                           ),
@@ -209,9 +209,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppColors.surface,
+                        color: context.colors.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.surfaceBorder),
+                        border: Border.all(color: context.colors.surfaceBorder),
                       ),
                       child: Text(
                         _item.notes!,
@@ -260,14 +260,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          Icon(icon, size: 16, color: context.colors.textSecondary),
           const SizedBox(width: 8),
           Text(label, style: AppTypography.labelMedium),
         ],
@@ -279,9 +279,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -341,7 +341,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       vertical: 12,
                       horizontal: 16,
                     ),
-                    side: const BorderSide(color: AppColors.surfaceBorder),
+                    side: BorderSide(color: context.colors.surfaceBorder),
                   ),
                   child: const Icon(Icons.undo, size: 18),
                 ),
@@ -400,7 +400,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Undo Last Wear?'),
         content: const Text('This will decrease the wear count by 1.'),
         actions: [
@@ -457,13 +457,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.repeat, color: AppColors.textSecondary),
+          Icon(Icons.repeat, color: context.colors.textSecondary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -480,9 +480,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           Row(
             children: [
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.remove_circle_outline,
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
                 onPressed: _item.laundryThreshold > 1
                     ? () => _updateLaundryThreshold(_item.laundryThreshold - 1)
@@ -493,9 +493,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 style: AppTypography.titleMedium,
               ),
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.add_circle_outline,
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
                 onPressed: () =>
                     _updateLaundryThreshold(_item.laundryThreshold + 1),
@@ -553,7 +553,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Delete Item'),
         content: const Text(
           'Are you sure you want to remove this item from your wardrobe?',
