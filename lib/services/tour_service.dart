@@ -85,7 +85,7 @@ class TourService {
       keyTarget: targetKey,
       targetPosition: targetPosition,
       alignSkip: Alignment.topRight,
-      enableOverlayTab: true,
+      enableOverlayTab: false,
       shape: targetKey != null ? ShapeLightFocus.RRect : ShapeLightFocus.RRect,
       radius: 12,
       contents: [
