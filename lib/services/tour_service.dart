@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -81,14 +80,14 @@ class TourService {
 
     final content = _tipContent(tip, context);
 
-    // The action fires after the overlay is removed. With unFocusAnimationDuration
-    // set to zero the removal is immediate — Future.delayed(zero) fires on the
-    // next event-loop cycle once the overlay entry has been disposed.
-    void schedulePostCloseAction() {
+    // Invoke the spotlighted widget's action directly via its onPressed property.
+    // This bypasses Flutter hit-testing entirely — no delay needed even though
+    // the overlay is still on screen when onClickTarget fires.
+    void fireAction() {
       if (content.simulateTapOnDismiss && targetKey != null) {
-        Future.delayed(Duration.zero, () => _simulateTap(targetKey));
-      } else if (content.onTargetTap != null) {
-        Future.delayed(Duration.zero, content.onTargetTap!);
+        _invokeTap(targetKey);
+      } else {
+        content.onTargetTap?.call();
       }
     }
 
@@ -131,7 +130,7 @@ class TourService {
       skipWidget: _buildSkipButton(context),
       // Tapping the spotlight fires onClickTarget BEFORE tutorial advances.
       // We schedule the real action after the close animation (~800ms).
-      onClickTarget: (t) async => schedulePostCloseAction(),
+      onClickTarget: (t) async => fireAction(),
       onFinish: () => markTipSeen(tip),
       onSkip: () {
         markTipSeen(tip);
@@ -140,21 +139,20 @@ class TourService {
     )..show(context: context);
   }
 
-  /// Simulate a tap at the centre of the widget with [key].
-  /// Used to replay a spotlight widget's onPressed after the tutorial overlay
-  /// has been removed.
-  void _simulateTap(GlobalKey key) {
-    final ctx = key.currentContext;
-    if (ctx == null) return;
-    final box = ctx.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached) return;
-    final center = box.localToGlobal(box.size.center(Offset.zero));
-    GestureBinding.instance.handlePointerEvent(
-      PointerDownEvent(position: center, pointer: 1),
-    );
-    GestureBinding.instance.handlePointerEvent(
-      PointerUpEvent(position: center, pointer: 1),
-    );
+  /// Invoke the spotlighted widget's onPressed directly via its GlobalKey.
+  /// Because this calls the callback reference rather than simulating a pointer
+  /// event, it works even while the tutorial overlay is still on screen.
+  void _invokeTap(GlobalKey key) {
+    final w = key.currentWidget;
+    if (w is FloatingActionButton) {
+      w.onPressed?.call();
+    } else if (w is IconButton) {
+      w.onPressed?.call();
+    } else if (w is ElevatedButton) {
+      w.onPressed?.call();
+    } else if (w is TextButton) {
+      w.onPressed?.call();
+    }
   }
 
   void _dismissActive() {
