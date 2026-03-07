@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
+import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 
 /// Displays up to 3 ranked AI-generated outfit suggestions in a page-view carousel.
@@ -67,6 +68,10 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
     );
 
     await DatabaseService.saveOutfit(outfit);
+    await AnalyticsService.trackOutfitSaved(
+      occasion: widget.occasion.label,
+      itemCount: items.length,
+    );
 
     if (mounted) {
       context.showSnackBarNow(
@@ -236,7 +241,9 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                           margin: const EdgeInsets.only(right: 10),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: context.colors.surfaceBorder),
+                            border: Border.all(
+                              color: context.colors.surfaceBorder,
+                            ),
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(11),
@@ -365,7 +372,9 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
       height: 44,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: (colors[rank] ?? context.colors.textTertiary).withValues(alpha: 0.15),
+        color: (colors[rank] ?? context.colors.textTertiary).withValues(
+          alpha: 0.15,
+        ),
         border: Border.all(
           color: (colors[rank] ?? context.colors.textTertiary).withValues(
             alpha: 0.4,

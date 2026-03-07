@@ -147,6 +147,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 MaterialPageRoute(builder: (_) => const SettingsScreen()),
               );
               _loadUserProfile();
+              // Re-evaluate tips in case user reset them in settings
+              Future.delayed(const Duration(milliseconds: 600), () {
+                if (mounted) _showTipForTab(_currentIndex);
+              });
             },
             tooltip: 'Settings',
           ),

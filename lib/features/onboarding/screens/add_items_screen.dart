@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:crop_your_image/crop_your_image.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../../services/ml_service.dart';
 import '../../wardrobe/screens/home_screen.dart';
@@ -602,12 +603,15 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
   void _finishAndNavigateToWardrobe() async {
     if (mounted) {
-      // Navigate to home screen with wardrobe tab selected
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const HomeScreen(initialTab: 0), // 0 = Wardrobe tab
+      unawaited(
+        AnalyticsService.trackOnboardingCompleted(
+          itemsAdded: DatabaseService.getClothingItemsCount(),
+          totalDurationMs: 0,
         ),
-        (route) => false, // Remove all previous routes
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const HomeScreen(initialTab: 0)),
+        (route) => false,
       );
     }
   }
@@ -638,6 +642,12 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
   Future<void> _completeOnboarding() async {
     if (mounted) {
+      unawaited(
+        AnalyticsService.trackOnboardingCompleted(
+          itemsAdded: DatabaseService.getClothingItemsCount(),
+          totalDurationMs: 0,
+        ),
+      );
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) =>
