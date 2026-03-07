@@ -119,9 +119,12 @@ class TourService {
       skipWidget: _buildSkipButton(context),
       onFinish: () {
         markTipSeen(tip);
+        debugPrint('TourService: onFinish fired, actionTapped=$actionTapped');
         if (actionTapped) {
-          // Overlay is fully gone — safe to navigate now
-          Future.microtask(() => content.onAction?.call());
+          Future.microtask(() {
+            debugPrint('TourService: microtask firing content.onAction');
+            content.onAction?.call();
+          });
         }
       },
       onSkip: () {
@@ -183,10 +186,14 @@ class TourService {
               .bottom, // tooltip appears below spotlight = center screen
           onAction: () async {
             final navContext = context;
-            // Wait for the tutorial overlay to fully dismiss before navigating
-            await Future.delayed(const Duration(milliseconds: 300));
-            if (!navContext.mounted) return;
+            debugPrint(
+              'TourService: onAction called, mounted=${navContext.mounted}',
+            );
             var profile = await DatabaseService.getUserProfile();
+            debugPrint(
+              'TourService: profile fetched, mounted=${navContext.mounted}',
+            );
+            if (!navContext.mounted) return;
             if (profile == null) {
               profile = UserProfile(
                 name: '',
@@ -197,6 +204,7 @@ class TourService {
               );
               await DatabaseService.saveUserProfile(profile);
             }
+            debugPrint('TourService: about to push ProfileEditScreen');
             if (!navContext.mounted) return;
             await Navigator.of(navContext).push(
               MaterialPageRoute(
