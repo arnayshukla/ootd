@@ -175,8 +175,9 @@ class TourService {
           align: ContentAlign
               .bottom, // tooltip appears below spotlight = center screen
           onAction: () async {
-            // Navigate to ProfileEditScreen from the stored context
             final navContext = context;
+            // Wait for the tutorial overlay to fully dismiss before navigating
+            await Future.delayed(const Duration(milliseconds: 300));
             if (!navContext.mounted) return;
             var profile = await DatabaseService.getUserProfile();
             if (profile == null) {
