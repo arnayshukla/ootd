@@ -88,7 +88,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
           weight: profile?.weight,
           gender: profile?.gender?.label,
           timeOfDay: _selectedTime.label,
-          age: profile?.age,
+          age: (profile?.age ?? 0) > 0 ? profile!.age : null,
           customInstructions: _customInstructions.trim().isNotEmpty
               ? _customInstructions.trim()
               : null,
@@ -216,11 +216,21 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
     } catch (e) {
       debugPrint('Generation error: $e');
       if (mounted) {
+        // Extract a human-readable message from backend validation errors
+        String message = 'Could not generate outfit. Please try again.';
+        final raw = e.toString();
+        if (raw.contains('VALIDATION_ERROR') || raw.contains('400')) {
+          message =
+              'Some of your profile details are invalid. Please update your profile and try again.';
+        } else if (raw.contains('401') || raw.contains('auth')) {
+          message = 'Session expired. Please restart the app.';
+        } else if (raw.contains('500') ||
+            raw.contains('502') ||
+            raw.contains('503')) {
+          message = 'Server error. Please try again in a moment.';
+        }
         context.showSnackBarNow(
-          SnackBar(
-            content: Text('Failed to generate: $e'),
-            backgroundColor: AppColors.error,
-          ),
+          SnackBar(content: Text(message), backgroundColor: AppColors.error),
         );
       }
     } finally {

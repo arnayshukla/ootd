@@ -137,6 +137,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: _buildTitle(),
         actions: [
           IconButton(
+            key: TourService
+                .instance
+                .settingsIconKey, // used by completeProfile tip
             icon: const Icon(Icons.settings_outlined),
             onPressed: () async {
               await Navigator.push(

@@ -27,15 +27,16 @@ class TourService {
   Box? _box;
   TutorialCoachMark? _activeTip;
 
-  // GlobalKeys for tip target FABs — managed here so HomeScreen can
-  // fire tips centrally once the user switches to a tab.
+  // GlobalKeys for tip targets — managed here so screens can fire tips centrally.
   GlobalKey addItemFabKey = GlobalKey();
   GlobalKey createOutfitFabKey = GlobalKey();
+  GlobalKey settingsIconKey = GlobalKey(); // completeProfile tip targets this
 
   /// Must be called in HomeScreen.initState() so keys are fresh per instance.
   void refreshKeys() {
     addItemFabKey = GlobalKey();
     createOutfitFabKey = GlobalKey();
+    settingsIconKey = GlobalKey();
   }
 
   // ─── Init ─────────────────────────────────────────────────────────────────
@@ -171,7 +172,8 @@ class TourService {
           body:
               'Add your name, age & measurements — we use them to suggest outfits that actually fit your style.',
           buttonText: 'Edit Profile',
-          align: ContentAlign.top,
+          align: ContentAlign
+              .bottom, // tooltip appears below spotlight = center screen
           onAction: () async {
             // Navigate to ProfileEditScreen from the stored context
             final navContext = context;

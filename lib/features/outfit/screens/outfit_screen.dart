@@ -8,9 +8,6 @@ import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/tour_service.dart';
-import '../../../services/database_service.dart' show DatabaseService;
-import '../../../models/user_profile.dart';
-import '../../wardrobe/screens/profile_edit_screen.dart';
 import 'generate_outfit_screen.dart';
 import 'outfit_detail_screen.dart';
 
@@ -374,91 +371,17 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
         .then((_) {
           if (!mounted) return;
           setState(() {}); // refresh list
-          // Show completeProfile prompt once, 600ms after returning
+          // Show completeProfile tip once, 600ms after returning
           Future.delayed(const Duration(milliseconds: 600), () {
             if (!mounted) return;
             if (ModalRoute.of(context)?.isCurrent != true) return;
-            // Only show if not already seen
-            if (TourService.instance.hasSeen(AppTip.completeProfile)) return;
-            TourService.instance.markTipSeen(AppTip.completeProfile);
-            // ignore: use_build_context_synchronously
-            _showCompleteProfileDialog(context);
+            TourService.instance.showTipIfNeeded(
+              AppTip.completeProfile,
+              // ignore: use_build_context_synchronously
+              context,
+              targetKey: TourService.instance.settingsIconKey,
+            );
           });
         });
-  }
-
-  Future<void> _showCompleteProfileDialog(BuildContext context) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        backgroundColor: context.colors.surface,
-        contentPadding: const EdgeInsets.all(24),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: context.accentColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.edit_outlined,
-                    color: context.accentColor,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Complete Your Profile',
-                  style: AppTypography.headlineMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Add your name, age \u0026 measurements \u2014 we use them to suggest outfits that actually fit your style.',
-              style: AppTypography.bodyMedium.copyWith(
-                color: context.colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Edit Profile'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result == true && mounted) {
-      var profile = await DatabaseService.getUserProfile();
-      if (profile == null) {
-        profile = UserProfile(
-          name: '',
-          age: 0,
-          height: 0,
-          weight: 0,
-          onboardingComplete: true,
-        );
-        await DatabaseService.saveUserProfile(profile);
-      }
-      if (!mounted) return;
-      // ignore: use_build_context_synchronously
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => ProfileEditScreen(currentProfile: profile!),
-        ),
-      );
-    }
   }
 }
