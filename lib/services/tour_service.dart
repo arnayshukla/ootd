@@ -79,15 +79,13 @@ class TourService {
     _dismissActive();
 
     final content = _tipContent(tip, context);
-    bool actionTapped =
-        false; // set true when CTA tapped; navigation fires in onFinish
 
     final target = TargetFocus(
       identify: tip.name,
       keyTarget: targetKey,
       targetPosition: targetPosition,
       alignSkip: Alignment.topRight,
-      enableOverlayTab: true,
+      enableOverlayTab: false, // disabled: was racing with button tap
       shape: targetKey != null ? ShapeLightFocus.RRect : ShapeLightFocus.RRect,
       radius: 12,
       contents: [
@@ -100,8 +98,14 @@ class TourService {
             body: content.body,
             buttonText: content.buttonText,
             onAction: () {
-              actionTapped = true;
-              controller.next();
+              controller.next(); // dismiss overlay
+              if (content.onAction != null) {
+                // Wait for overlay animation to finish before navigating
+                Future.delayed(
+                  const Duration(milliseconds: 400),
+                  content.onAction!,
+                );
+              }
             },
             isLast: true,
             showSkip: false,
@@ -117,16 +121,7 @@ class TourService {
       paddingFocus: 10,
       hideSkip: false,
       skipWidget: _buildSkipButton(context),
-      onFinish: () {
-        markTipSeen(tip);
-        debugPrint('TourService: onFinish fired, actionTapped=$actionTapped');
-        if (actionTapped) {
-          Future.microtask(() {
-            debugPrint('TourService: microtask firing content.onAction');
-            content.onAction?.call();
-          });
-        }
-      },
+      onFinish: () => markTipSeen(tip),
       onSkip: () {
         markTipSeen(tip);
         return true;
