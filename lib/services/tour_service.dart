@@ -180,15 +180,9 @@ class TourService {
           align: ContentAlign
               .bottom, // tooltip appears below spotlight = center screen
           onAction: () async {
-            final navContext = context;
-            debugPrint(
-              'TourService: onAction called, mounted=${navContext.mounted}',
-            );
+            // Capture NavigatorState directly — stable even after context goes stale
+            final navigator = Navigator.of(context);
             var profile = await DatabaseService.getUserProfile();
-            debugPrint(
-              'TourService: profile fetched, mounted=${navContext.mounted}',
-            );
-            if (!navContext.mounted) return;
             if (profile == null) {
               profile = UserProfile(
                 name: '',
@@ -199,13 +193,15 @@ class TourService {
               );
               await DatabaseService.saveUserProfile(profile);
             }
-            debugPrint('TourService: about to push ProfileEditScreen');
-            if (!navContext.mounted) return;
-            await Navigator.of(navContext).push(
-              MaterialPageRoute(
-                builder: (_) => ProfileEditScreen(currentProfile: profile!),
-              ),
-            );
+            try {
+              await navigator.push(
+                MaterialPageRoute(
+                  builder: (_) => ProfileEditScreen(currentProfile: profile!),
+                ),
+              );
+            } catch (e) {
+              debugPrint('TourService: navigation failed: $e');
+            }
           },
         );
     }
