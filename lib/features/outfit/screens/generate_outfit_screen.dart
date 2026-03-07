@@ -83,9 +83,9 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
         final llmOutfits = await LLMOutfitService.generateOutfits(
           occasion: _selectedOccasion.label,
           wardrobe: availableItems,
-          bmi: profile?.bmi,
-          height: profile?.height,
-          weight: profile?.weight,
+          bmi: profile?.bmi, // already null when height/weight <= 0
+          height: (profile?.height ?? 0) > 0 ? profile!.height : null,
+          weight: (profile?.weight ?? 0) > 0 ? profile!.weight : null,
           gender: profile?.gender?.label,
           timeOfDay: _selectedTime.label,
           age: (profile?.age ?? 0) > 0 ? profile!.age : null,
