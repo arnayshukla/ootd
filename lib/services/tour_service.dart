@@ -3,9 +3,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../core/theme/app_theme.dart';
-import '../features/wardrobe/screens/profile_edit_screen.dart';
-import '../models/user_profile.dart';
-import 'database_service.dart';
 
 /// Identifies each contextual tip — fully independent, no chaining.
 enum AppTip { addFirstItem, createOutfit, laundryTracking, completeProfile }
@@ -100,7 +97,6 @@ class TourService {
             onAction: () {
               controller.next();
               markTipSeen(tip);
-              content.onAction?.call();
             },
             isLast: true,
             showSkip: false,
@@ -171,30 +167,9 @@ class TourService {
           title: 'Complete Your Profile',
           body:
               'Add your name, age & measurements — we use them to suggest outfits that actually fit your style.',
-          buttonText: 'Edit Profile',
+          buttonText: 'Got it',
           align: ContentAlign
               .bottom, // tooltip appears below spotlight = center screen
-          onAction: () async {
-            final navContext = context;
-            if (!navContext.mounted) return;
-            var profile = await DatabaseService.getUserProfile();
-            if (profile == null) {
-              profile = UserProfile(
-                name: '',
-                age: 0,
-                height: 0,
-                weight: 0,
-                onboardingComplete: true,
-              );
-              await DatabaseService.saveUserProfile(profile);
-            }
-            if (!navContext.mounted) return;
-            await Navigator.of(navContext).push(
-              MaterialPageRoute(
-                builder: (_) => ProfileEditScreen(currentProfile: profile!),
-              ),
-            );
-          },
         );
     }
   }
@@ -316,7 +291,6 @@ class _TipContent {
   final String body;
   final String buttonText;
   final ContentAlign align;
-  final Future<void> Function()? onAction;
 
   const _TipContent({
     required this.icon,
@@ -324,6 +298,5 @@ class _TipContent {
     required this.body,
     required this.buttonText,
     required this.align,
-    this.onAction,
   });
 }
