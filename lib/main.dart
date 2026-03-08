@@ -76,6 +76,32 @@ class OotdApp extends ConsumerWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       navigatorObservers: [PosthogObserver()],
+      builder: (context, child) {
+        final brightness = Theme.of(context).brightness;
+        final isDark = brightness == Brightness.dark;
+
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: isDark ? const [0.0, 0.5, 1.0] : const [0.0, 0.45, 1.0],
+              colors: isDark
+                  ? const [
+                      Color(0xFF06081A),
+                      Color(0xFF0B1024),
+                      Color(0xFF06081A),
+                    ]
+                  : const [
+                      Color(0xFFFEFEFF), // almost white
+                      Color(0xFFF8F2FF), // softer lavender
+                      Color(0xFFFEFEFF),
+                    ],
+            ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: hasViewedWelcome.when(
         data: (seen) => seen ? const HomeScreen() : const WelcomeScreen(),
         loading: () =>
