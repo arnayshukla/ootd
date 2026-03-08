@@ -177,10 +177,10 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hasSelection ? AppColors.accent.withValues(alpha: 0.3) : AppColors.surfaceBorder,
+          color: hasSelection ? context.accentColor.withValues(alpha: 0.3) : context.colors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -200,7 +200,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                     Icon(
                       widget.icon,
                       size: 20,
-                      color: hasSelection ? AppColors.accent : AppColors.textTertiary,
+                      color: hasSelection ? context.accentColor : context.colors.textTertiary,
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -212,7 +212,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                         Text(
                           widget.title,
                           style: AppTypography.labelLarge.copyWith(
-                            color: hasSelection ? AppColors.textPrimary : AppColors.textSecondary,
+                            color: hasSelection ? context.colors.textPrimary : context.colors.textSecondary,
                           ),
                         ),
                         if (widget.isRequired)
@@ -232,14 +232,14 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: hasSelection 
-                            ? AppColors.accent.withValues(alpha: 0.15) 
-                            : AppColors.surfaceLight,
+                            ? context.accentColor.withValues(alpha: 0.15) 
+                            : context.colors.surfaceLight,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
                         _getSelectionSummary(),
                         style: AppTypography.labelMedium.copyWith(
-                          color: hasSelection ? AppColors.accent : AppColors.textTertiary,
+                          color: hasSelection ? context.accentColor : context.colors.textTertiary,
                         ),
                       ),
                     ),
@@ -251,7 +251,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                     turns: _rotationAnimation,
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                       size: 24,
                     ),
                   ),
@@ -266,7 +266,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: context.colors.surfaceBorder),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: Wrap(
@@ -278,16 +278,16 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                         label: Text(widget.labelBuilder(option)),
                         selected: isSelected,
                         onSelected: (_) => _handleChipTap(option),
-                        selectedColor: AppColors.accent,
-                        backgroundColor: AppColors.surfaceLight,
+                        selectedColor: context.accentColor,
+                        backgroundColor: context.colors.surfaceLight,
                         labelStyle: AppTypography.labelMedium.copyWith(
-                          color: isSelected ? Colors.white : AppColors.textSecondary,
+                          color: isSelected ? Colors.white : context.colors.textSecondary,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
                         side: BorderSide(
-                          color: isSelected ? AppColors.accent : AppColors.surfaceBorder,
+                          color: isSelected ? context.accentColor : context.colors.surfaceBorder,
                           width: 1,
                         ),
                       );
@@ -304,10 +304,10 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                       decoration: InputDecoration(
                         hintText: 'Specify ${widget.title.toLowerCase()}...',
                         hintStyle: AppTypography.bodyMedium.copyWith(
-                          color: AppColors.textTertiary,
+                          color: context.colors.textTertiary,
                         ),
                         filled: true,
-                        fillColor: AppColors.surfaceLight,
+                        fillColor: context.colors.surfaceLight,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,
@@ -318,14 +318,14 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(
-                            color: AppColors.accent,
+                          borderSide: BorderSide(
+                            color: context.accentColor,
                             width: 1,
                           ),
                         ),
                       ),
                       style: AppTypography.bodyMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: context.colors.textPrimary,
                       ),
                       onChanged: widget.onCustomValueChanged,
                     ),
@@ -420,10 +420,10 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hasValue ? AppColors.accent.withValues(alpha: 0.3) : AppColors.surfaceBorder,
+          color: hasValue ? context.accentColor.withValues(alpha: 0.3) : context.colors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -442,7 +442,7 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                     Icon(
                       widget.icon,
                       size: 20,
-                      color: hasValue ? AppColors.accent : AppColors.textTertiary,
+                      color: hasValue ? context.accentColor : context.colors.textTertiary,
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -450,7 +450,7 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                     child: Text(
                       widget.title,
                       style: AppTypography.labelLarge.copyWith(
-                        color: hasValue ? AppColors.textPrimary : AppColors.textSecondary,
+                        color: hasValue ? context.colors.textPrimary : context.colors.textSecondary,
                       ),
                     ),
                   ),
@@ -459,13 +459,13 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                       constraints: const BoxConstraints(maxWidth: 150),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppColors.accent.withValues(alpha: 0.15),
+                        color: context.accentColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
                         widget.value!,
                         style: AppTypography.labelMedium.copyWith(
-                          color: AppColors.accent,
+                          color: context.accentColor,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -476,7 +476,7 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                     turns: _rotationAnimation,
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                       size: 24,
                     ),
                   ),
@@ -490,7 +490,7 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
             sizeFactor: _expandAnimation,
             child: Column(
               children: [
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: context.colors.surfaceBorder),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: TextFormField(
@@ -498,10 +498,10 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                     decoration: InputDecoration(
                       hintText: widget.hintText,
                       hintStyle: AppTypography.bodyMedium.copyWith(
-                        color: AppColors.textTertiary,
+                        color: context.colors.textTertiary,
                       ),
                       filled: true,
-                      fillColor: AppColors.surfaceLight,
+                      fillColor: context.colors.surfaceLight,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
@@ -512,14 +512,14 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(
-                          color: AppColors.accent,
+                        borderSide: BorderSide(
+                          color: context.accentColor,
                           width: 1,
                         ),
                       ),
                     ),
                     style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                     maxLines: widget.maxLines,
                     onChanged: widget.onChanged,
@@ -603,9 +603,9 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder, width: 1),
+        border: Border.all(color: context.colors.surfaceBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,7 +622,7 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
                     Icon(
                       widget.icon,
                       size: 20,
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -630,7 +630,7 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
                     child: Text(
                       widget.title,
                       style: AppTypography.labelLarge.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                   ),
@@ -638,7 +638,7 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
                     turns: _rotationAnimation,
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                       size: 24,
                     ),
                   ),
@@ -652,7 +652,7 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
             sizeFactor: _expandAnimation,
             child: Column(
               children: [
-                const Divider(height: 1, color: AppColors.surfaceBorder),
+                Divider(height: 1, color: context.colors.surfaceBorder),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(

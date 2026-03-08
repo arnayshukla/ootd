@@ -81,17 +81,17 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.1),
+                  color: context.accentColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColors.accent.withValues(alpha: 0.3),
+                    color: context.accentColor.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.lightbulb_outline_rounded,
-                      color: AppColors.accent,
+                      color: context.accentColor,
                       size: 24,
                     ),
                     const SizedBox(width: 12),
@@ -99,7 +99,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                       child: Text(
                         'All image processing happens on your device. No data is sent to the cloud.',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ),
@@ -138,7 +138,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
                   child: Text(
                     'Skip for now',
                     style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                     ),
                   ),
                 ),
@@ -166,11 +166,13 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.accent.withValues(alpha: 0.1)
-              : AppColors.surface,
+              ? context.accentColor.withValues(alpha: 0.1)
+              : context.colors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.surfaceBorder,
+            color: isSelected
+                ? context.accentColor
+                : context.colors.surfaceBorder,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -179,14 +181,17 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.accent : AppColors.surfaceLight,
+                color: isSelected
+                    ? context.accentColor
+                    : context.colors.surfaceLight,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 icon,
                 color: isSelected
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
+                    ? Colors
+                          .white // always white — sits on purple bg when selected
+                    : context.colors.textSecondary,
                 size: 28,
               ),
             ),
@@ -233,7 +238,7 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
               groupValue: _selectedOption,
               // ignore: deprecated_member_use
               onChanged: (value) => setState(() => _selectedOption = value!),
-              activeColor: AppColors.accent,
+              activeColor: context.accentColor,
             ),
           ],
         ),

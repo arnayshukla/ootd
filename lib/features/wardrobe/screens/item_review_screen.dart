@@ -255,7 +255,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   Future<void> _showColorPicker() async {
     Color pickerColor = _dominantColor != null
         ? Color(int.parse(_dominantColor!.replaceAll('#', '0xFF')))
-        : AppColors.accent;
+        : context.accentColor;
 
     await showDialog(
       context: context,
@@ -630,7 +630,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.surfaceBorder),
+              border: Border.all(color: context.colors.surfaceBorder),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
@@ -652,7 +652,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.accent.withValues(alpha: 0.95),
+                    context.accentColor.withValues(alpha: 0.95),
                     AppColors.accentLight.withValues(alpha: 0.85),
                   ],
                 ),
@@ -688,7 +688,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
             bottom: 12,
             left: 12,
             child: Material(
-              color: AppColors.surface.withValues(alpha: 0.9),
+              color: context.colors.surface.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(20),
               child: InkWell(
                 onTap: _cropCurrentImage,
@@ -701,12 +701,12 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.crop, color: AppColors.accent, size: 18),
+                      Icon(Icons.crop, color: context.accentColor, size: 18),
                       const SizedBox(width: 6),
                       Text(
                         'Crop',
                         style: AppTypography.labelMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: context.colors.textPrimary,
                         ),
                       ),
                     ],
@@ -724,9 +724,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Row(
         children: [
@@ -746,9 +746,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -759,16 +759,16 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                 Icons.palette_outlined,
                 size: 20,
                 color: _dominantColor != null
-                    ? AppColors.accent
-                    : AppColors.textTertiary,
+                    ? context.accentColor
+                    : context.colors.textTertiary,
               ),
               const SizedBox(width: 10),
               Text(
                 'Colors',
                 style: AppTypography.labelLarge.copyWith(
                   color: _dominantColor != null
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
+                      ? context.colors.textPrimary
+                      : context.colors.textSecondary,
                 ),
               ),
               const Spacer(),
@@ -802,14 +802,14 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isSelected
-                          ? AppColors.accent
-                          : AppColors.surfaceBorder,
+                          ? context.accentColor
+                          : context.colors.surfaceBorder,
                       width: isSelected ? 3 : 1,
                     ),
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: AppColors.accent.withValues(alpha: 0.3),
+                              color: context.accentColor.withValues(alpha: 0.3),
                               blurRadius: 8,
                             ),
                           ]
@@ -882,12 +882,12 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: hasSelection
-              ? AppColors.accent.withValues(alpha: 0.3)
-              : AppColors.surfaceBorder,
+              ? context.accentColor.withValues(alpha: 0.3)
+              : context.colors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -895,14 +895,14 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         leading: Icon(
           icon,
           size: 20,
-          color: hasSelection ? AppColors.accent : AppColors.textTertiary,
+          color: hasSelection ? context.accentColor : context.colors.textTertiary,
         ),
         title: Text(
           title,
           style: AppTypography.labelLarge.copyWith(
             color: hasSelection
-                ? AppColors.textPrimary
-                : AppColors.textSecondary,
+                ? context.colors.textPrimary
+                : context.colors.textSecondary,
           ),
         ),
         trailing: Row(
@@ -915,20 +915,20 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.15),
+                  color: context.accentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   selectedValue,
                   style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.accent,
+                    color: context.accentColor,
                   ),
                 ),
               ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_down_rounded,
-              color: AppColors.textTertiary,
+              color: context.colors.textTertiary,
             ),
           ],
         ),
@@ -941,7 +941,7 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         backgroundColor: Colors.transparent,
         collapsedBackgroundColor: Colors.transparent,
         children: [
-          const Divider(height: 1, color: AppColors.surfaceBorder),
+          Divider(height: 1, color: context.colors.surfaceBorder),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Wrap(
@@ -953,18 +953,18 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   label: Text(option),
                   selected: isSelected,
                   onSelected: (_) => onSelected(isSelected ? null : option),
-                  selectedColor: AppColors.accent,
-                  backgroundColor: AppColors.surfaceLight,
+                  selectedColor: context.accentColor,
+                  backgroundColor: context.colors.surfaceLight,
                   labelStyle: AppTypography.labelMedium.copyWith(
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    color: isSelected ? Colors.white : context.colors.textSecondary,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
                   side: BorderSide(
                     color: isSelected
-                        ? AppColors.accent
-                        : AppColors.surfaceBorder,
+                        ? context.accentColor
+                        : context.colors.surfaceBorder,
                     width: 1,
                   ),
                 );
@@ -1118,7 +1118,7 @@ class _CropDialogState extends State<_CropDialog> {
                   horizontal: 16,
                   vertical: 12,
                 ),
-                color: AppColors.surface,
+                color: context.colors.surface,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1127,7 +1127,7 @@ class _CropDialogState extends State<_CropDialog> {
                       child: Text(
                         'Cancel',
                         style: AppTypography.labelLarge.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ),
@@ -1137,7 +1137,7 @@ class _CropDialogState extends State<_CropDialog> {
                       child: Text(
                         'Done',
                         style: AppTypography.labelLarge.copyWith(
-                          color: AppColors.accent,
+                          color: context.accentColor,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1168,11 +1168,11 @@ class _CropDialogState extends State<_CropDialog> {
                   baseColor: Colors.black,
                   maskColor: Colors.black.withValues(alpha: 0.5),
                   cornerDotBuilder: (size, edgeAlignment) =>
-                      const DotControl(color: AppColors.accent),
-                  progressIndicator: const Center(
+                      DotControl(color: context.accentColor),
+                  progressIndicator: Center(
                     child: CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.accent,
+                        context.accentColor,
                       ),
                     ),
                   ),

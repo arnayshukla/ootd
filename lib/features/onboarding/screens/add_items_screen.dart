@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:crop_your_image/crop_your_image.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../../services/ml_service.dart';
 import '../../wardrobe/screens/home_screen.dart';
@@ -60,7 +61,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
               child: Text(
                 'Done',
                 style: AppTypography.labelLarge.copyWith(
-                  color: AppColors.accent,
+                  color: context.accentColor,
                 ),
               ),
             ),
@@ -92,7 +93,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
                 return Container(
                   padding: const EdgeInsets.all(16),
-                  color: AppColors.surface,
+                  color: context.colors.surface,
                   child: Row(
                     children: [
                       Expanded(
@@ -111,11 +112,11 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                                   0.0,
                                   1.0,
                                 ),
-                                backgroundColor: AppColors.surfaceLight,
+                                backgroundColor: context.colors.surfaceLight,
                                 valueColor: AlwaysStoppedAnimation<Color>(
                                   canComplete
                                       ? AppColors.success
-                                      : AppColors.accent,
+                                      : context.accentColor,
                                 ),
                                 minHeight: 6,
                               ),
@@ -166,13 +167,13 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.add_photo_alternate_outlined,
                 size: 64,
-                color: AppColors.textTertiary,
+                color: context.colors.textTertiary,
               ),
             ),
             const SizedBox(height: 24),
@@ -208,7 +209,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
           Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.surfaceBorder),
+                  border: Border.all(color: context.colors.surfaceBorder),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(11),
@@ -255,14 +256,14 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
             Container(
               padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
               child: Icon(
                 Icons.person_outline_rounded,
                 size: 80,
-                color: AppColors.accent,
+                color: context.accentColor,
               ),
             ),
             const SizedBox(height: 32),
@@ -340,7 +341,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
   Future<void> _addItem() async {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -354,7 +355,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceBorder,
+                  color: context.colors.surfaceBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -365,12 +366,12 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                 leading: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
+                    color: context.colors.surfaceLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.camera_alt_outlined,
-                    color: AppColors.accent,
+                    color: context.accentColor,
                   ),
                 ),
                 title: const Text('Take Photo'),
@@ -385,12 +386,12 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                 leading: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
+                    color: context.colors.surfaceLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.photo_library_outlined,
-                    color: AppColors.accent,
+                    color: context.accentColor,
                   ),
                 ),
                 title: const Text('Choose from Gallery'),
@@ -531,7 +532,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -602,12 +603,15 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
   void _finishAndNavigateToWardrobe() async {
     if (mounted) {
-      // Navigate to home screen with wardrobe tab selected
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const HomeScreen(initialTab: 0), // 0 = Wardrobe tab
+      unawaited(
+        AnalyticsService.trackOnboardingCompleted(
+          itemsAdded: DatabaseService.getClothingItemsCount(),
+          totalDurationMs: 0,
         ),
-        (route) => false, // Remove all previous routes
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const HomeScreen(initialTab: 0)),
+        (route) => false,
       );
     }
   }
@@ -638,6 +642,12 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
   Future<void> _completeOnboarding() async {
     if (mounted) {
+      unawaited(
+        AnalyticsService.trackOnboardingCompleted(
+          itemsAdded: DatabaseService.getClothingItemsCount(),
+          totalDurationMs: 0,
+        ),
+      );
       Navigator.of(context).pushAndRemoveUntil(
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) =>
@@ -687,7 +697,7 @@ class _CropDialogState extends State<_CropDialog> {
                   horizontal: 16,
                   vertical: 12,
                 ),
-                color: AppColors.surface,
+                color: context.colors.surface,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -696,7 +706,7 @@ class _CropDialogState extends State<_CropDialog> {
                       child: Text(
                         'Cancel',
                         style: AppTypography.labelLarge.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ),
@@ -706,7 +716,7 @@ class _CropDialogState extends State<_CropDialog> {
                       child: Text(
                         'Done',
                         style: AppTypography.labelLarge.copyWith(
-                          color: AppColors.accent,
+                          color: context.accentColor,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -737,11 +747,11 @@ class _CropDialogState extends State<_CropDialog> {
                   baseColor: Colors.black,
                   maskColor: Colors.black.withValues(alpha: 0.5),
                   cornerDotBuilder: (size, edgeAlignment) =>
-                      const DotControl(color: AppColors.accent),
-                  progressIndicator: const Center(
+                      DotControl(color: context.accentColor),
+                  progressIndicator: Center(
                     child: CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.accent,
+                        context.accentColor,
                       ),
                     ),
                   ),
@@ -751,7 +761,7 @@ class _CropDialogState extends State<_CropDialog> {
               // Bottom toolbar
               Container(
                 padding: const EdgeInsets.all(16),
-                color: AppColors.surface,
+                color: context.colors.surface,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -760,7 +770,7 @@ class _CropDialogState extends State<_CropDialog> {
                       onPressed: null,
                       icon: const Icon(Icons.rotate_right),
                       iconSize: 32,
-                      color: AppColors.accent,
+                      color: context.accentColor,
                       tooltip: 'Rotate',
                     ),
                   ],

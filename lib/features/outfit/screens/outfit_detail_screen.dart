@@ -107,11 +107,11 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                   // Tags row
                   Row(
                     children: [
-                      _buildTag(_outfit.occasion.label, AppColors.accent),
+                      _buildTag(_outfit.occasion.label, context.accentColor),
                       const SizedBox(width: 8),
                       _buildTag(
                         _outfit.timeOfDay.label,
-                        AppColors.surfaceLight,
+                        context.colors.surfaceLight,
                       ),
                     ],
                   ),
@@ -137,7 +137,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: AppColors.surfaceBorder,
+                                    color: context.colors.surfaceBorder,
                                   ),
                                 ),
                                 child: ClipRRect(
@@ -149,7 +149,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                                         File(item.imagePath),
                                         fit: BoxFit.cover,
                                         errorBuilder: (_, __, ___) => Container(
-                                          color: AppColors.surface,
+                                          color: context.colors.surface,
                                           child: const Icon(Icons.broken_image),
                                         ),
                                       ),
@@ -202,7 +202,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                         Text(
                           _outfit.aiFormula!,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                             fontStyle: FontStyle.italic,
                           ),
                         ),
@@ -215,13 +215,13 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            AppColors.accent.withValues(alpha: 0.1),
+                            context.accentColor.withValues(alpha: 0.1),
                             AppColors.accentDark.withValues(alpha: 0.05),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.3),
+                          color: context.accentColor.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Column(
@@ -232,7 +232,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                               Text(
                                 'Styling Notes',
                                 style: AppTypography.labelLarge.copyWith(
-                                  color: AppColors.accent,
+                                  color: context.accentColor,
                                 ),
                               ),
                             ],
@@ -267,7 +267,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                             Text(
                               _outfit.aiReasoning!,
                               style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
+                                color: context.colors.textSecondary,
                                 height: 1.5,
                               ),
                             ),
@@ -281,9 +281,9 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: context.colors.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.surfaceBorder),
+                      border: Border.all(color: context.colors.surfaceBorder),
                     ),
                     child: Column(
                       children: [
@@ -292,8 +292,8 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                           'Worn',
                           '${_outfit.wearCount} time${_outfit.wearCount == 1 ? '' : 's'}',
                         ),
-                        const Divider(
-                          color: AppColors.surfaceBorder,
+                        Divider(
+                          color: context.colors.surfaceBorder,
                           height: 24,
                         ),
                         _buildDetailRow(
@@ -302,8 +302,8 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                           _formatDate(_outfit.createdAt),
                         ),
                         if (_outfit.lastWornAt != null) ...[
-                          const Divider(
-                            color: AppColors.surfaceBorder,
+                          Divider(
+                            color: context.colors.surfaceBorder,
                             height: 24,
                           ),
                           _buildDetailRow(
@@ -357,16 +357,16 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
   Widget _buildOutfitPreview() {
     if (_items.isEmpty) {
       return Container(
-        color: AppColors.surfaceLight,
-        child: const Center(
-          child: Icon(Symbols.apparel, size: 64, color: AppColors.textTertiary),
+        color: context.colors.surfaceLight,
+        child: Center(
+          child: Icon(Symbols.apparel, size: 64, color: context.colors.textTertiary),
         ),
       );
     }
 
     // Create a grid preview of items
     return Container(
-      color: AppColors.surfaceLight,
+      color: context.colors.surfaceLight,
       child: GridView.count(
         crossAxisCount: 2,
         physics: const NeverScrollableScrollPhysics(),
@@ -376,12 +376,12 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
               File(_items[i].imagePath),
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 child: const Icon(Icons.broken_image),
               ),
             );
           }
-          return Container(color: AppColors.surface);
+          return Container(color: context.colors.surface);
         }),
       ),
     );
@@ -403,15 +403,15 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: iconColor ?? AppColors.textPrimary),
+            Icon(icon, size: 14, color: iconColor ?? context.colors.textPrimary),
             const SizedBox(width: 4),
           ],
           Text(
             text,
             style: AppTypography.labelMedium.copyWith(
-              color: backgroundColor == AppColors.accent
+              color: backgroundColor == context.accentColor
                   ? Colors.white
-                  : AppColors.textPrimary,
+                  : context.colors.textPrimary,
             ),
           ),
         ],
@@ -422,14 +422,14 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
   Widget _buildDetailRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.textTertiary),
+        Icon(icon, size: 20, color: context.colors.textTertiary),
         const SizedBox(width: 12),
         Text(label, style: AppTypography.bodyMedium),
         const Spacer(),
         Text(
           value,
           style: AppTypography.bodyMedium.copyWith(
-            color: AppColors.textPrimary,
+            color: context.colors.textPrimary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -450,7 +450,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          Icon(icon, size: 16, color: context.colors.textSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -459,7 +459,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                 Text(
                   label,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -467,7 +467,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                 Text(
                   text,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -526,7 +526,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Undo Last Wear?'),
         content: const Text(
           'This will decrease the wear count for this outfit and all items in it.',
@@ -619,7 +619,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Delete Outfit?'),
         content: const Text(
           'This will permanently delete this outfit. The clothing items will not be affected.',

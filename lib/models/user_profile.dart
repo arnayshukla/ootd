@@ -93,8 +93,12 @@ class UserProfile extends HiveObject {
   // Weight in lbs (optional)
   double get weightInLbs => weight * 2.20462;
 
-  // BMI calculation
-  double get bmi => weight / ((height / 100) * (height / 100));
+  // BMI calculation — returns null if height/weight not set to avoid NaN in JSON
+  double? get bmi {
+    if (height <= 0 || weight <= 0) return null;
+    final h = height / 100;
+    return weight / (h * h);
+  }
 
   // Gender getter
   Gender? get gender =>

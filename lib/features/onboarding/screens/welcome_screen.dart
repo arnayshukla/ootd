@@ -25,22 +25,20 @@ class WelcomeScreen extends StatelessWidget {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                      color: const Color(
-                        0xFF8B5CF6,
-                      ), // Flat purple to match app icon
+                      color: context.accentColor,
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.3),
+                          color: context.accentColor.withValues(alpha: 0.3),
                           blurRadius: 30,
                           offset: const Offset(0, 10),
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.checkroom_rounded,
                       size: 60,
-                      color: AppColors.textPrimary,
+                      color: Colors.white, // always white — sits on purple bg
                     ),
                   )
                   .animate()
@@ -67,7 +65,7 @@ class WelcomeScreen extends StatelessWidget {
               Text(
                 'Outfit of the Day',
                 style: AppTypography.titleMedium.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                   letterSpacing: 2,
                 ),
               ).animate().fadeIn(delay: 500.ms, duration: 600.ms),
@@ -81,7 +79,7 @@ class WelcomeScreen extends StatelessWidget {
                   'Your personal wardrobe assistant.\nPrivate. Smart. Always improving.',
                   textAlign: TextAlign.center,
                   style: AppTypography.bodyLarge.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                     height: 1.6,
                   ),
                 ),
@@ -91,6 +89,7 @@ class WelcomeScreen extends StatelessWidget {
 
               // Features List
               _buildFeatureRow(
+                    context,
                     Icons.lock_outline,
                     'Privacy First',
                     'Your wardrobe stays private',
@@ -100,6 +99,7 @@ class WelcomeScreen extends StatelessWidget {
                   .slideX(begin: -0.2, end: 0),
               const SizedBox(height: 16),
               _buildFeatureRow(
+                    context,
                     Symbols.apparel,
                     'Smart Outfits',
                     'Smart outfit suggestions',
@@ -109,6 +109,7 @@ class WelcomeScreen extends StatelessWidget {
                   .slideX(begin: -0.2, end: 0),
               const SizedBox(height: 16),
               _buildFeatureRow(
+                    context,
                     Icons.inventory_2_outlined,
                     'Easy Cataloging',
                     'Organize your wardrobe',
@@ -174,17 +175,22 @@ class WelcomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureRow(IconData icon, String title, String subtitle) {
+  Widget _buildFeatureRow(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String subtitle,
+  ) {
     return Row(
       children: [
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.surfaceBorder),
+            border: Border.all(color: context.colors.surfaceBorder),
           ),
-          child: Icon(icon, color: AppColors.accent, size: 22),
+          child: Icon(icon, color: context.accentColor, size: 22),
         ),
         const SizedBox(width: 16),
         Expanded(

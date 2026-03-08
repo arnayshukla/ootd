@@ -54,9 +54,9 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,12 +66,12 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.1),
+                          color: context.accentColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.checkroom,
-                          color: AppColors.accent,
+                          color: context.accentColor,
                           size: 24,
                         ),
                       ),
@@ -88,7 +88,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                             Text(
                               widget.item.dominantColor ?? 'No color',
                               style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
+                                color: context.colors.textSecondary,
                               ),
                             ),
                           ],
@@ -97,7 +97,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const Divider(color: AppColors.surfaceBorder),
+                  Divider(color: context.colors.surfaceBorder),
                   const SizedBox(height: 16),
 
                   // Stats Row
@@ -113,7 +113,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                       Container(
                         width: 1,
                         height: 40,
-                        color: AppColors.surfaceBorder,
+                        color: context.colors.surfaceBorder,
                       ),
                       Expanded(
                         child: _buildStatItem(
@@ -141,9 +141,9 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
               child: TableCalendar(
                 firstDay: DateTime(2020),
@@ -167,20 +167,20 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                 },
                 calendarStyle: CalendarStyle(
                   todayDecoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.3),
+                    color: context.accentColor.withValues(alpha: 0.3),
                     shape: BoxShape.circle,
                   ),
-                  selectedDecoration: const BoxDecoration(
-                    color: AppColors.accent,
+                  selectedDecoration: BoxDecoration(
+                    color: context.accentColor,
                     shape: BoxShape.circle,
                   ),
-                  markerDecoration: const BoxDecoration(
-                    color: AppColors.accent,
+                  markerDecoration: BoxDecoration(
+                    color: context.accentColor,
                     shape: BoxShape.circle,
                   ),
                   outsideDaysVisible: false,
                   weekendTextStyle: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                   defaultTextStyle: AppTypography.bodyMedium,
                 ),
@@ -188,20 +188,20 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                   titleCentered: true,
                   formatButtonVisible: true,
                   formatButtonDecoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.1),
+                    color: context.accentColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   formatButtonTextStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColors.accent,
+                    color: context.accentColor,
                   ),
                   titleTextStyle: AppTypography.titleLarge,
                 ),
                 daysOfWeekStyle: DaysOfWeekStyle(
                   weekdayStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                   weekendStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
                 eventLoader: (day) {
@@ -222,19 +222,19 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.05),
+                color: context.accentColor.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
+                border: Border.all(color: context.accentColor.withValues(alpha: 0.2)),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: AppColors.accent, size: 20),
+                  Icon(Icons.info_outline, color: context.accentColor, size: 20),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Wear tracking helps you remember when to wash items and rotate your wardrobe.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                   ),
@@ -250,12 +250,12 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
   Widget _buildStatItem(String label, String value, IconData icon) {
     return Column(
       children: [
-        Icon(icon, color: AppColors.accent, size: 20),
+        Icon(icon, color: context.accentColor, size: 20),
         const SizedBox(height: 8),
         Text(
           value,
           style: AppTypography.titleMedium.copyWith(
-            color: AppColors.accent,
+            color: context.accentColor,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -263,7 +263,7 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
         Text(
           label,
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
           ),
         ),
       ],

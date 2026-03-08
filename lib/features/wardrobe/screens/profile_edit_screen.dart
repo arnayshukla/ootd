@@ -346,7 +346,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             width: active ? 24 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: active ? AppColors.accent : AppColors.surfaceBorder,
+              color: active ? context.accentColor : context.colors.surfaceBorder,
               borderRadius: BorderRadius.circular(4),
             ),
           );
@@ -376,7 +376,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               Text(
                 'Your name personalises your app experience',
                 style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ).animate().fadeIn(delay: 50.ms, duration: 300.ms),
 
@@ -413,12 +413,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _nextSlide,
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 24,
                           height: 24,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppColors.textPrimary,
+                            color: context.colors.textPrimary,
                           ),
                         )
                       : const Row(
@@ -441,7 +441,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   child: Text(
                     'Skip for now',
                     style: AppTypography.labelLarge.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ),
@@ -462,7 +462,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         Text(
           'This email can be used to recover your wardrobe and outfits if you change devices.',
           style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: context.colors.textSecondary,
           ),
         ),
         const SizedBox(height: 8),
@@ -476,9 +476,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           style: AppTypography.bodyLarge,
           decoration: InputDecoration(
             hintText: 'your@email.com',
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.email_outlined,
-              color: AppColors.textTertiary,
+              color: context.colors.textTertiary,
             ),
             suffixIcon: _emailVerified
                 ? const Icon(
@@ -513,7 +513,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       Text(
                         'Enter the 6-digit code sent to ${_emailController.text.trim()}',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -565,7 +565,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         child: Text(
                           'Resend code',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.accent,
+                            color: context.accentColor,
                           ),
                         ),
                       ),
@@ -620,7 +620,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             child: Text(
               'Remove email',
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: context.colors.textSecondary,
               ),
             ),
           ),
@@ -646,7 +646,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             Text(
               'All optional — the more you share, the better your outfit suggestions',
               style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: context.colors.textSecondary,
               ),
             ).animate().fadeIn(delay: 50.ms, duration: 300.ms),
 
@@ -687,7 +687,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 Text(
                   'Tailors fit and style suggestions to your preferences',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ],
@@ -728,8 +728,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     flex: 2,
                     child: _buildInputField(
                       controller: _inchesController,
-                      label: '',
-                      hint: 'inches',
+                      label:
+                          '\u00A0', // non-breaking space keeps label height aligned with feet field
+                      hint: 'in',
                       icon: Icons.straighten,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -746,11 +747,11 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     ],
                     onPressed: (_) => _toggleHeightUnit(),
                     borderRadius: BorderRadius.circular(8),
-                    selectedColor: AppColors.textPrimary,
-                    fillColor: AppColors.accent,
-                    color: AppColors.textSecondary,
-                    borderColor: AppColors.surfaceBorder,
-                    selectedBorderColor: AppColors.accent,
+                    selectedColor: context.colors.textPrimary,
+                    fillColor: context.accentColor,
+                    color: context.colors.textSecondary,
+                    borderColor: context.colors.surfaceBorder,
+                    selectedBorderColor: context.accentColor,
                     constraints: const BoxConstraints(
                       minWidth: 35,
                       minHeight: 40,
@@ -809,17 +810,17 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             // BMI nudge
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.info_outline_rounded,
                   size: 14,
-                  color: AppColors.accent,
+                  color: context.accentColor,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Height & weight help us calculate your BMI for smarter size and outfit recommendations.',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ),
@@ -832,15 +833,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.shield_outlined,
-                    color: AppColors.accent,
+                    color: context.accentColor,
                     size: 22,
                   ),
                   const SizedBox(width: 12),
@@ -848,7 +849,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     child: Text(
                       'Stored on your device only. Used locally to personalise outfit suggestions.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                   ),
@@ -865,12 +866,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _saveProfile,
                 child: _isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 24,
                         height: 24,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.textPrimary,
+                          color: context.colors.textPrimary,
                         ),
                       )
                     : const Row(
@@ -893,7 +894,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 child: Text(
                   'Skip for now',
                   style: AppTypography.labelLarge.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ),
@@ -932,7 +933,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           style: AppTypography.bodyLarge,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: Icon(icon, color: AppColors.textTertiary),
+            prefixIcon: Icon(icon, color: context.colors.textTertiary),
           ),
         ),
       ],
@@ -954,15 +955,34 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         DropdownButtonFormField<String>(
           // ignore: deprecated_member_use
           value: value,
-          hint: Text(hint),
+          hint: Text(
+            hint,
+            style: AppTypography.bodyLarge.copyWith(
+              color: context.colors.textTertiary,
+            ),
+          ),
           items: items.map((item) {
-            return DropdownMenuItem(value: item, child: Text(item));
+            return DropdownMenuItem(
+              value: item,
+              child: Text(
+                item,
+                style: AppTypography.bodyLarge.copyWith(
+                  color: context.colors.textPrimary,
+                ),
+              ),
+            );
           }).toList(),
           onChanged: onChanged,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.wc_rounded, color: AppColors.textTertiary),
+          decoration: InputDecoration(
+            prefixIcon: Icon(
+              Icons.wc_rounded,
+              color: context.colors.textTertiary,
+            ),
           ),
-          style: AppTypography.bodyLarge,
+          style: AppTypography.bodyLarge.copyWith(
+            color: context.colors.textPrimary,
+          ),
+          dropdownColor: context.colors.surface,
         ),
       ],
     );

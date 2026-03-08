@@ -83,12 +83,12 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
         final llmOutfits = await LLMOutfitService.generateOutfits(
           occasion: _selectedOccasion.label,
           wardrobe: availableItems,
-          bmi: profile?.bmi,
-          height: profile?.height,
-          weight: profile?.weight,
+          bmi: profile?.bmi, // already null when height/weight <= 0
+          height: (profile?.height ?? 0) > 0 ? profile!.height : null,
+          weight: (profile?.weight ?? 0) > 0 ? profile!.weight : null,
           gender: profile?.gender?.label,
           timeOfDay: _selectedTime.label,
-          age: profile?.age,
+          age: (profile?.age ?? 0) > 0 ? profile!.age : null,
           customInstructions: _customInstructions.trim().isNotEmpty
               ? _customInstructions.trim()
               : null,
@@ -218,7 +218,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
       if (mounted) {
         context.showSnackBarNow(
           SnackBar(
-            content: Text('Failed to generate: $e'),
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
             backgroundColor: AppColors.error,
           ),
         );
@@ -233,12 +233,12 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.colors.background,
         title: Row(
           children: [
-            Icon(Symbols.apparel, color: AppColors.accent, size: 22),
+            Icon(Symbols.apparel, color: context.accentColor, size: 22),
             const SizedBox(width: 8),
             Text('Generate Outfit', style: AppTypography.headlineMedium),
           ],
@@ -329,7 +329,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                   ),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: AppColors.accent,
+                    backgroundColor: context.accentColor,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -352,13 +352,13 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
       ),
       child: Row(
         children: [
-          Icon(Icons.checkroom, color: AppColors.textSecondary, size: 20),
+          Icon(Icons.checkroom, color: context.colors.textSecondary, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -372,7 +372,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                   Text(
                     '$inLaundry items in laundry',
                     style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textTertiary,
+                      color: context.colors.textTertiary,
                     ),
                   ),
               ],

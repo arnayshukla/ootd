@@ -3,9 +3,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../core/theme/app_theme.dart';
-import '../features/wardrobe/screens/profile_edit_screen.dart';
-import '../models/user_profile.dart';
-import 'database_service.dart';
 
 /// Identifies each contextual tip — fully independent, no chaining.
 enum AppTip { addFirstItem, createOutfit, laundryTracking, completeProfile }
@@ -27,15 +24,16 @@ class TourService {
   Box? _box;
   TutorialCoachMark? _activeTip;
 
-  // GlobalKeys for tip target FABs — managed here so HomeScreen can
-  // fire tips centrally once the user switches to a tab.
+  // GlobalKeys for tip targets — managed here so screens can fire tips centrally.
   GlobalKey addItemFabKey = GlobalKey();
   GlobalKey createOutfitFabKey = GlobalKey();
+  GlobalKey settingsIconKey = GlobalKey(); // completeProfile tip targets this
 
   /// Must be called in HomeScreen.initState() so keys are fresh per instance.
   void refreshKeys() {
     addItemFabKey = GlobalKey();
     createOutfitFabKey = GlobalKey();
+    settingsIconKey = GlobalKey();
   }
 
   // ─── Init ─────────────────────────────────────────────────────────────────
@@ -63,12 +61,16 @@ class TourService {
   ///
   /// [targetKey] — GlobalKey on the widget to spotlight. Pass null to use a
   /// position-based target (caller provides [targetPosition] instead).
+  ///
+  /// [onSpotlightTap] — optional callback fired when the user taps the
+  /// spotlighted area. The caller provides the exact action (e.g. navigate).
   void showTipIfNeeded(
     AppTip tip,
     BuildContext context, {
     GlobalKey? targetKey,
     TargetPosition? targetPosition,
     bool Function()? condition,
+    VoidCallback? onSpotlightTap,
   }) {
     if (hasSeen(tip)) return;
     if (condition != null && !condition()) return;
@@ -79,18 +81,22 @@ class TourService {
 
     final content = _tipContent(tip, context);
 
+    // Match original app tour: do NOT call _dismissActive here — let the package
+    // dismiss via its animation. Use 300ms delay before navigation (original pattern).
     final target = TargetFocus(
       identify: tip.name,
       keyTarget: targetKey,
       targetPosition: targetPosition,
       alignSkip: Alignment.topRight,
       enableOverlayTab: true,
+      enableTargetTab: true,
       shape: targetKey != null ? ShapeLightFocus.RRect : ShapeLightFocus.RRect,
       radius: 12,
       contents: [
         TargetContent(
           align: content.align,
-          builder: (_, controller) => _buildTooltipContent(
+          builder: (ctx, controller) => _buildTooltipContent(
+            context: ctx,
             icon: content.icon,
             title: content.title,
             body: content.body,
@@ -98,7 +104,12 @@ class TourService {
             onAction: () {
               controller.next();
               markTipSeen(tip);
-              content.onAction?.call();
+              if (onSpotlightTap != null) {
+                Future.delayed(
+                  const Duration(milliseconds: 300),
+                  onSpotlightTap,
+                );
+              }
             },
             isLast: true,
             showSkip: false,
@@ -112,8 +123,26 @@ class TourService {
       colorShadow: Colors.black,
       opacityShadow: 0.72,
       paddingFocus: 10,
-      hideSkip: false,
-      skipWidget: _buildSkipButton(),
+      hideSkip: onSpotlightTap != null,
+      skipWidget: onSpotlightTap != null ? null : _buildSkipButton(context),
+      onClickTarget: (_) {
+        markTipSeen(tip);
+        if (onSpotlightTap != null) {
+          Future.delayed(
+            const Duration(milliseconds: 300),
+            onSpotlightTap,
+          );
+        }
+      },
+      onClickOverlay: (_) {
+        markTipSeen(tip);
+        if (onSpotlightTap != null) {
+          Future.delayed(
+            const Duration(milliseconds: 300),
+            onSpotlightTap,
+          );
+        }
+      },
       onFinish: () => markTipSeen(tip),
       onSkip: () {
         markTipSeen(tip);
@@ -139,7 +168,7 @@ class TourService {
           title: 'Build Your Wardrobe',
           body:
               'Tap here to add your first clothing item — snap a photo and our AI will detect and catalogue it automatically.',
-          buttonText: 'Got it',
+          buttonText: 'Add item',
           align: ContentAlign.top,
         );
 
@@ -149,7 +178,7 @@ class TourService {
           title: 'Create Your First Outfit',
           body:
               'Tap here to get AI-powered outfit suggestions built from your wardrobe.',
-          buttonText: 'Got it',
+          buttonText: 'Create outfit',
           align: ContentAlign.top,
         );
 
@@ -169,30 +198,8 @@ class TourService {
           title: 'Complete Your Profile',
           body:
               'Add your name, age & measurements — we use them to suggest outfits that actually fit your style.',
-          buttonText: 'Edit Profile',
+          buttonText: 'Edit profile',
           align: ContentAlign.bottom,
-          onAction: () async {
-            // Navigate to ProfileEditScreen from the stored context
-            final navContext = context;
-            if (!navContext.mounted) return;
-            var profile = await DatabaseService.getUserProfile();
-            if (profile == null) {
-              profile = UserProfile(
-                name: '',
-                age: 0,
-                height: 0,
-                weight: 0,
-                onboardingComplete: true,
-              );
-              await DatabaseService.saveUserProfile(profile);
-            }
-            if (!navContext.mounted) return;
-            await Navigator.of(navContext).push(
-              MaterialPageRoute(
-                builder: (_) => ProfileEditScreen(currentProfile: profile!),
-              ),
-            );
-          },
         );
     }
   }
@@ -200,6 +207,7 @@ class TourService {
   // ─── UI helpers (unchanged from original) ─────────────────────────────────
 
   Widget _buildTooltipContent({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String body,
@@ -213,9 +221,9 @@ class TourService {
       padding: const EdgeInsets.all(20),
       margin: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.surfaceBorder),
+        border: Border.all(color: context.colors.surfaceBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.3),
@@ -233,10 +241,10 @@ class TourService {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.15),
+                  color: context.accentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: AppColors.accent, size: 22),
+                child: Icon(icon, color: context.accentColor, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(title, style: AppTypography.titleLarge)),
@@ -246,7 +254,7 @@ class TourService {
           Text(
             body,
             style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+              color: context.colors.textSecondary,
             ),
           ),
           const SizedBox(height: 16),
@@ -261,14 +269,14 @@ class TourService {
                   child: Text(
                     'Skip',
                     style: AppTypography.labelLarge.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ),
               ElevatedButton(
                 onPressed: onAction,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accent,
+                  backgroundColor: context.accentColor,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -284,18 +292,22 @@ class TourService {
     );
   }
 
-  Widget _buildSkipButton() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.surfaceBorder),
-      ),
-      child: Text(
-        'Dismiss',
-        style: AppTypography.bodyMedium.copyWith(
-          color: AppColors.textSecondary,
+  Widget _buildSkipButton(BuildContext context) {
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Container(
+        margin: const EdgeInsets.only(left: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: context.colors.surfaceBorder),
+        ),
+        child: Text(
+          'Dismiss',
+          style: AppTypography.bodyMedium.copyWith(
+            color: context.colors.textSecondary,
+          ),
         ),
       ),
     );
@@ -309,7 +321,6 @@ class _TipContent {
   final String body;
   final String buttonText;
   final ContentAlign align;
-  final Future<void> Function()? onAction;
 
   const _TipContent({
     required this.icon,
@@ -317,6 +328,5 @@ class _TipContent {
     required this.body,
     required this.buttonText,
     required this.align,
-    this.onAction,
   });
 }

@@ -316,7 +316,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         title: const Text('Skip remaining items?'),
         content: Text(
           '$unsavedCount item(s) have not been added to your wardrobe. Are you sure you want to skip them?',
@@ -376,7 +376,7 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
           if (_savedCount > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: AppColors.surface,
+              color: context.colors.surface,
               child: Row(
                 children: [
                   Icon(Icons.check_circle, color: AppColors.success, size: 20),
@@ -422,8 +422,8 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                 12 + MediaQuery.of(context).padding.bottom,
               ),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.surfaceBorder)),
+                color: context.colors.surface,
+                border: Border(top: BorderSide(color: context.colors.surfaceBorder)),
               ),
               child: SafeArea(
                 top: false,
@@ -493,8 +493,8 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
             color: isSaved
                 ? AppColors.success
                 : isSelected
-                ? AppColors.accent
-                : AppColors.surfaceBorder,
+                ? context.accentColor
+                : context.colors.surfaceBorder,
             width: isSaved || isSelected ? 2 : 1,
           ),
         ),
@@ -600,12 +600,12 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
                       height: 28,
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.accent
+                            ? context.accentColor
                             : Colors.black.withValues(alpha: 0.5),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.accent
+                              ? context.accentColor
                               : Colors.white.withValues(alpha: 0.5),
                           width: 2,
                         ),

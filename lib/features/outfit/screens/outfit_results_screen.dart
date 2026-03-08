@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
+import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 
 /// Displays up to 3 ranked AI-generated outfit suggestions in a page-view carousel.
@@ -67,6 +68,10 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
     );
 
     await DatabaseService.saveOutfit(outfit);
+    await AnalyticsService.trackOutfitSaved(
+      occasion: widget.occasion.label,
+      itemCount: items.length,
+    );
 
     if (mounted) {
       context.showSnackBarNow(
@@ -113,9 +118,9 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.colors.background,
         title: Text('Outfit Suggestions', style: AppTypography.headlineMedium),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded),
@@ -147,8 +152,8 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                       height: 8,
                       decoration: BoxDecoration(
                         color: _currentPage == i
-                            ? AppColors.accent
-                            : AppColors.surfaceBorder,
+                            ? context.accentColor
+                            : context.colors.surfaceBorder,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -192,9 +197,9 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.surfaceBorder),
+          border: Border.all(color: context.colors.surfaceBorder),
         ),
         child: Column(
           children: [
@@ -236,7 +241,9 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                           margin: const EdgeInsets.only(right: 10),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.surfaceBorder),
+                            border: Border.all(
+                              color: context.colors.surfaceBorder,
+                            ),
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(11),
@@ -247,10 +254,10 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                                   File(item.imagePath),
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
-                                    color: AppColors.surfaceLight,
-                                    child: const Icon(
+                                    color: context.colors.surfaceLight,
+                                    child: Icon(
                                       Icons.broken_image,
-                                      color: AppColors.textTertiary,
+                                      color: context.colors.textTertiary,
                                     ),
                                   ),
                                 ),
@@ -317,8 +324,8 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                       label: const Text('Skip'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        foregroundColor: AppColors.textSecondary,
-                        side: BorderSide(color: AppColors.surfaceBorder),
+                        foregroundColor: context.colors.textSecondary,
+                        side: BorderSide(color: context.colors.surfaceBorder),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -334,7 +341,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                       label: const Text('Save'),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        backgroundColor: AppColors.accent,
+                        backgroundColor: context.accentColor,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -353,9 +360,9 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
 
   Widget _buildRankBadge(int rank) {
     final colors = {
-      1: AppColors.accent,
+      1: context.accentColor,
       2: AppColors.accentLight,
-      3: AppColors.textSecondary,
+      3: context.colors.textSecondary,
     };
 
     final labels = {1: '1', 2: '2', 3: '3'};
@@ -365,9 +372,11 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
       height: 44,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: (colors[rank] ?? AppColors.textTertiary).withValues(alpha: 0.15),
+        color: (colors[rank] ?? context.colors.textTertiary).withValues(
+          alpha: 0.15,
+        ),
         border: Border.all(
-          color: (colors[rank] ?? AppColors.textTertiary).withValues(
+          color: (colors[rank] ?? context.colors.textTertiary).withValues(
             alpha: 0.4,
           ),
         ),
@@ -376,7 +385,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
         child: Text(
           labels[rank] ?? '#$rank',
           style: AppTypography.labelMedium.copyWith(
-            color: colors[rank] ?? AppColors.textTertiary,
+            color: colors[rank] ?? context.colors.textTertiary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -410,12 +419,12 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.accent.withValues(alpha: 0.08),
+            context.accentColor.withValues(alpha: 0.08),
             AppColors.accentDark.withValues(alpha: 0.04),
           ],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
+        border: Border.all(color: context.accentColor.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,7 +434,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
               Text(
                 'Styling Notes',
                 style: AppTypography.labelMedium.copyWith(
-                  color: AppColors.accent,
+                  color: context.accentColor,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -438,7 +447,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(s.icon, size: 16, color: AppColors.textSecondary),
+                  Icon(s.icon, size: 16, color: context.colors.textSecondary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -447,7 +456,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                         Text(
                           s.label,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -455,7 +464,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                         Text(
                           s.text,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                             height: 1.4,
                           ),
                         ),
@@ -477,17 +486,17 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.accent.withValues(alpha: 0.08),
+            context.accentColor.withValues(alpha: 0.08),
             AppColors.accentDark.withValues(alpha: 0.04),
           ],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.2)),
+        border: Border.all(color: context.accentColor.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.auto_awesome, color: AppColors.accent, size: 18),
+          Icon(Icons.auto_awesome, color: context.accentColor, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -496,7 +505,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                 Text(
                   'AI Stylist Says',
                   style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.accent,
+                    color: context.accentColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -504,7 +513,7 @@ class _OutfitResultsScreenState extends State<OutfitResultsScreen> {
                 Text(
                   reasoning,
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                     height: 1.4,
                   ),
                 ),

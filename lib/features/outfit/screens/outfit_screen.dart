@@ -1,19 +1,24 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/tour_service.dart';
+import '../../../models/user_profile.dart';
+import '../../wardrobe/screens/profile_edit_screen.dart';
 import 'generate_outfit_screen.dart';
+import 'dart:io';
 import 'outfit_detail_screen.dart';
 
 class OutfitScreen extends ConsumerStatefulWidget {
-  const OutfitScreen({super.key});
+  const OutfitScreen({super.key, this.refreshTrigger = 0});
+
+  /// When this changes, the screen rebuilds and refetches outfits.
+  /// HomeScreen increments this when returning from GenerateOutfitScreen via the tip.
+  final int refreshTrigger;
 
   @override
   ConsumerState<OutfitScreen> createState() => _OutfitScreenState();
@@ -43,7 +48,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 onPressed: () => _showGenerateSheet(context),
                 icon: const Icon(Symbols.apparel),
                 label: const Text('New Outfit'),
-                backgroundColor: AppColors.accent,
+                backgroundColor: context.accentColor,
               )
               .animate()
               .fadeIn(delay: 300.ms)
@@ -61,11 +66,15 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.colors.surface,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surfaceBorder),
+                border: Border.all(color: context.colors.surfaceBorder),
               ),
-              child: Icon(Symbols.apparel, size: 64, color: AppColors.accent),
+              child: Icon(
+                Symbols.apparel,
+                size: 64,
+                color: context.accentColor,
+              ),
             ),
             const SizedBox(height: 24),
             Text('No Outfits Yet', style: AppTypography.headlineMedium),
@@ -110,9 +119,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: context.colors.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.surfaceBorder),
+                    border: Border.all(color: context.colors.surfaceBorder),
                   ),
                   child: Text(
                     '${outfits.length} outfit${outfits.length == 1 ? '' : 's'}',
@@ -158,9 +167,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
       onTap: () => _openOutfitDetail(outfit),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.surfaceBorder),
+          border: Border.all(color: context.colors.surfaceBorder),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(15),
@@ -201,7 +210,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.accent.withValues(alpha: 0.8),
+                                color: context.accentColor.withValues(
+                                  alpha: 0.8,
+                                ),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -271,9 +282,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
   Widget _buildOutfitPreview(List<ClothingItem> items) {
     if (items.isEmpty) {
       return Container(
-        color: AppColors.surfaceLight,
-        child: const Center(
-          child: Icon(Symbols.apparel, color: AppColors.textTertiary),
+        color: context.colors.surfaceLight,
+        child: Center(
+          child: Icon(Symbols.apparel, color: context.colors.textTertiary),
         ),
       );
     }
@@ -337,10 +348,10 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
   Widget _buildPlaceholder() {
     return Container(
-      color: AppColors.surfaceLight,
-      child: const Icon(
+      color: context.colors.surfaceLight,
+      child: Icon(
         Icons.image_not_supported,
-        color: AppColors.textTertiary,
+        color: context.colors.textTertiary,
       ),
     );
   }
@@ -365,21 +376,40 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
         )
         .then((_) {
           if (!mounted) return;
-          setState(() {});
-          // Fire completeProfile tip 300ms after returning to the outfit listing
-          Future.delayed(const Duration(milliseconds: 300), () {
+          // Defer refresh and tip until after route transition settles
+          WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
-            // ignore: use_build_context_synchronously
-            final size = MediaQuery.of(context).size;
-            TourService.instance.showTipIfNeeded(
-              AppTip.completeProfile,
+            setState(() {}); // refresh list
+            // Show completeProfile tip after one more frame + delay
+            Future.delayed(const Duration(milliseconds: 400), () {
+              if (!mounted) return;
               // ignore: use_build_context_synchronously
-              context,
-              targetPosition: TargetPosition(
-                Size(size.width * 0.7, 60),
-                Offset(size.width * 0.15, size.height * 0.08),
-              ),
-            );
+              if (ModalRoute.of(context)?.isCurrent != true) return;
+              TourService.instance.showTipIfNeeded(
+                AppTip.completeProfile,
+                // ignore: use_build_context_synchronously
+                context,
+                targetKey: TourService.instance.settingsIconKey,
+                onSpotlightTap: () async {
+                  final navigator = Navigator.of(context);
+                  var profile = await DatabaseService.getUserProfile();
+                  profile ??= UserProfile(
+                    name: '',
+                    age: 0,
+                    height: 0,
+                    weight: 0,
+                    onboardingComplete: true,
+                  );
+                  // ignore: use_build_context_synchronously
+                  if (!context.mounted) return;
+                  navigator.push(
+                    MaterialPageRoute(
+                      builder: (_) => ProfileEditScreen(currentProfile: profile!),
+                    ),
+                  );
+                },
+              );
+            });
           });
         });
   }
