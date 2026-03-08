@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -11,10 +10,15 @@ import '../../../services/tour_service.dart';
 import '../../../models/user_profile.dart';
 import '../../wardrobe/screens/profile_edit_screen.dart';
 import 'generate_outfit_screen.dart';
+import 'dart:io';
 import 'outfit_detail_screen.dart';
 
 class OutfitScreen extends ConsumerStatefulWidget {
-  const OutfitScreen({super.key});
+  const OutfitScreen({super.key, this.refreshTrigger = 0});
+
+  /// When this changes, the screen rebuilds and refetches outfits.
+  /// HomeScreen increments this when returning from GenerateOutfitScreen via the tip.
+  final int refreshTrigger;
 
   @override
   ConsumerState<OutfitScreen> createState() => _OutfitScreenState();
@@ -372,35 +376,40 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
         )
         .then((_) {
           if (!mounted) return;
-          setState(() {}); // refresh list
-          // Show completeProfile tip once, 600ms after returning
-          Future.delayed(const Duration(milliseconds: 600), () {
+          // Defer refresh and tip until after route transition settles
+          WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
-            if (ModalRoute.of(context)?.isCurrent != true) return;
-            TourService.instance.showTipIfNeeded(
-              AppTip.completeProfile,
+            setState(() {}); // refresh list
+            // Show completeProfile tip after one more frame + delay
+            Future.delayed(const Duration(milliseconds: 400), () {
+              if (!mounted) return;
               // ignore: use_build_context_synchronously
-              context,
-              targetKey: TourService.instance.settingsIconKey,
-              onSpotlightTap: () async {
-                final navigator = Navigator.of(context);
-                var profile = await DatabaseService.getUserProfile();
-                profile ??= UserProfile(
-                  name: '',
-                  age: 0,
-                  height: 0,
-                  weight: 0,
-                  onboardingComplete: true,
-                );
+              if (ModalRoute.of(context)?.isCurrent != true) return;
+              TourService.instance.showTipIfNeeded(
+                AppTip.completeProfile,
                 // ignore: use_build_context_synchronously
-                if (!context.mounted) return;
-                navigator.push(
-                  MaterialPageRoute(
-                    builder: (_) => ProfileEditScreen(currentProfile: profile!),
-                  ),
-                );
-              },
-            );
+                context,
+                targetKey: TourService.instance.settingsIconKey,
+                onSpotlightTap: () async {
+                  final navigator = Navigator.of(context);
+                  var profile = await DatabaseService.getUserProfile();
+                  profile ??= UserProfile(
+                    name: '',
+                    age: 0,
+                    height: 0,
+                    weight: 0,
+                    onboardingComplete: true,
+                  );
+                  // ignore: use_build_context_synchronously
+                  if (!context.mounted) return;
+                  navigator.push(
+                    MaterialPageRoute(
+                      builder: (_) => ProfileEditScreen(currentProfile: profile!),
+                    ),
+                  );
+                },
+              );
+            });
           });
         });
   }

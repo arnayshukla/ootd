@@ -11,6 +11,7 @@ import '../../../services/tour_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../outfit/screens/generate_outfit_screen.dart';
+import 'profile_edit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
 import 'wardrobe_screen.dart';
 import 'settings_screen.dart';
@@ -27,6 +28,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late int _currentIndex;
   UserProfile? _userProfile;
+  int _outfitRefreshTrigger = 0;
 
   @override
   void initState() {
@@ -65,18 +67,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               );
             },
           );
+          break;
         case 1:
           TourService.instance.showTipIfNeeded(
             AppTip.createOutfit,
             context,
             targetKey: TourService.instance.createOutfitFabKey,
             condition: () => DatabaseService.getClothingItemsCount() > 0,
-            onSpotlightTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const GenerateOutfitScreen()),
-              );
-            },
+            onSpotlightTap: () => _navigateToGenerateOutfit(),
           );
+          break;
         case 2:
           final size = MediaQuery.of(context).size;
           final tabWidth = size.width / 3;
@@ -89,6 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Offset(tabWidth * 2 + 12, size.height - 80),
             ),
           );
+          break;
       }
     });
   }
@@ -98,6 +99,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (mounted) {
       setState(() => _userProfile = profile);
     }
+  }
+
+  /// Navigate to GenerateOutfitScreen. Used by createOutfit tip and FAB.
+  /// On return, refreshes outfit list and schedules completeProfile tip.
+  void _navigateToGenerateOutfit() {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(builder: (_) => const GenerateOutfitScreen()),
+        )
+        .then((_) {
+          if (!mounted) return;
+          setState(() => _outfitRefreshTrigger++); // force OutfitScreen rebuild
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Future.delayed(const Duration(milliseconds: 400), () {
+              if (!mounted) return;
+              // ignore: use_build_context_synchronously
+              if (ModalRoute.of(context)?.isCurrent != true) return;
+              TourService.instance.showTipIfNeeded(
+                AppTip.completeProfile,
+                // ignore: use_build_context_synchronously
+                context,
+                targetKey: TourService.instance.settingsIconKey,
+                onSpotlightTap: () async {
+                  final navigator = Navigator.of(context);
+                  var profile = await DatabaseService.getUserProfile();
+                  profile ??= UserProfile(
+                    name: '',
+                    age: 0,
+                    height: 0,
+                    weight: 0,
+                    onboardingComplete: true,
+                  );
+                  // ignore: use_build_context_synchronously
+                  if (!context.mounted) return;
+                  navigator.push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ProfileEditScreen(currentProfile: profile!),
+                    ),
+                  );
+                  _loadUserProfile();
+                },
+              );
+            });
+          });
+        });
   }
 
   Widget _buildTitle() {
@@ -139,8 +187,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return greetings[random.nextInt(greetings.length)];
   }
 
-  // Screen list
-  final screens = const [WardrobeScreen(), OutfitScreen(), LaundryScreen()];
+  // Screen list — OutfitScreen gets refreshTrigger so it rebuilds when we return from GenerateOutfitScreen
+  List<Widget> get _screens => [
+        const WardrobeScreen(),
+        OutfitScreen(refreshTrigger: _outfitRefreshTrigger),
+        const LaundryScreen(),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +220,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
-      body: IndexedStack(index: _currentIndex, children: screens),
+      body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           border: Border(

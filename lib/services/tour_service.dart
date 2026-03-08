@@ -81,12 +81,15 @@ class TourService {
 
     final content = _tipContent(tip, context);
 
+    // Match original app tour: do NOT call _dismissActive here — let the package
+    // dismiss via its animation. Use 300ms delay before navigation (original pattern).
     final target = TargetFocus(
       identify: tip.name,
       keyTarget: targetKey,
       targetPosition: targetPosition,
       alignSkip: Alignment.topRight,
-      enableOverlayTab: false,
+      enableOverlayTab: true,
+      enableTargetTab: true,
       shape: targetKey != null ? ShapeLightFocus.RRect : ShapeLightFocus.RRect,
       radius: 12,
       contents: [
@@ -101,6 +104,12 @@ class TourService {
             onAction: () {
               controller.next();
               markTipSeen(tip);
+              if (onSpotlightTap != null) {
+                Future.delayed(
+                  const Duration(milliseconds: 300),
+                  onSpotlightTap,
+                );
+              }
             },
             isLast: true,
             showSkip: false,
@@ -114,11 +123,25 @@ class TourService {
       colorShadow: Colors.black,
       opacityShadow: 0.72,
       paddingFocus: 10,
-      hideSkip: false,
-      skipWidget: _buildSkipButton(context),
-      onClickTarget: (t) {
+      hideSkip: onSpotlightTap != null,
+      skipWidget: onSpotlightTap != null ? null : _buildSkipButton(context),
+      onClickTarget: (_) {
         markTipSeen(tip);
-        onSpotlightTap?.call();
+        if (onSpotlightTap != null) {
+          Future.delayed(
+            const Duration(milliseconds: 300),
+            onSpotlightTap,
+          );
+        }
+      },
+      onClickOverlay: (_) {
+        markTipSeen(tip);
+        if (onSpotlightTap != null) {
+          Future.delayed(
+            const Duration(milliseconds: 300),
+            onSpotlightTap,
+          );
+        }
       },
       onFinish: () => markTipSeen(tip),
       onSkip: () {
@@ -145,7 +168,7 @@ class TourService {
           title: 'Build Your Wardrobe',
           body:
               'Tap here to add your first clothing item — snap a photo and our AI will detect and catalogue it automatically.',
-          buttonText: 'Got it',
+          buttonText: 'Add item',
           align: ContentAlign.top,
         );
 
@@ -155,7 +178,7 @@ class TourService {
           title: 'Create Your First Outfit',
           body:
               'Tap here to get AI-powered outfit suggestions built from your wardrobe.',
-          buttonText: 'Got it',
+          buttonText: 'Create outfit',
           align: ContentAlign.top,
         );
 
@@ -175,7 +198,7 @@ class TourService {
           title: 'Complete Your Profile',
           body:
               'Add your name, age & measurements — we use them to suggest outfits that actually fit your style.',
-          buttonText: 'Got it',
+          buttonText: 'Edit profile',
           align: ContentAlign.bottom,
         );
     }
