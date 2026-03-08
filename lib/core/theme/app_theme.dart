@@ -290,7 +290,9 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.textPrimary,
-          backgroundColor: scheme.surface.withValues(alpha: isDark ? 0.22 : 0.72),
+          backgroundColor: scheme.surface.withValues(
+            alpha: isDark ? 0.22 : 0.72,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -376,6 +378,15 @@ class AppTheme {
 
       // Divider
       dividerTheme: DividerThemeData(color: scheme.surfaceBorder, thickness: 1),
+
+      // Provide opaque backgrounds specifically for route transitions
+      // This prevents the visual overlap when transparent scaffolds cross
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: _OpaqueZoomPageTransitionsBuilder(),
+          TargetPlatform.iOS: _OpaqueCupertinoPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 }
@@ -387,5 +398,72 @@ extension SnackBarHelper on BuildContext {
     ScaffoldMessenger.of(this)
       ..clearSnackBars()
       ..showSnackBar(snackBar);
+  }
+}
+
+// ─── Route Transitions ────────────────────────────────────────────────────────
+
+class AppGradientBackground extends StatelessWidget {
+  final Widget child;
+  const AppGradientBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: isDark ? const [0.0, 0.5, 1.0] : const [0.0, 0.45, 1.0],
+          colors: isDark
+              ? const [Color(0xFF06081A), Color(0xFF0B1024), Color(0xFF06081A)]
+              : const [Color(0xFFFEFEFF), Color(0xFFF8F2FF), Color(0xFFFEFEFF)],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _OpaqueCupertinoPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _OpaqueCupertinoPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return const CupertinoPageTransitionsBuilder().buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      AppGradientBackground(child: child),
+    );
+  }
+}
+
+class _OpaqueZoomPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _OpaqueZoomPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return const ZoomPageTransitionsBuilder().buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      AppGradientBackground(child: child),
+    );
   }
 }
