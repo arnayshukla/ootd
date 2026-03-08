@@ -8,7 +8,9 @@ import '../../../models/user_profile.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
+import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
+import '../../outfit/screens/generate_outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
 import 'wardrobe_screen.dart';
 import 'settings_screen.dart';
@@ -57,6 +59,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             context,
             targetKey: TourService.instance.addItemFabKey,
             condition: () => DatabaseService.getClothingItemsCount() == 0,
+            onSpotlightTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WardrobeSetupScreen()),
+              );
+            },
           );
         case 1:
           TourService.instance.showTipIfNeeded(
@@ -64,6 +71,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             context,
             targetKey: TourService.instance.createOutfitFabKey,
             condition: () => DatabaseService.getClothingItemsCount() > 0,
+            onSpotlightTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GenerateOutfitScreen()),
+              );
+            },
           );
         case 2:
           final size = MediaQuery.of(context).size;

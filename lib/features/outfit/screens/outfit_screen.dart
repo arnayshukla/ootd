@@ -8,6 +8,8 @@ import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/tour_service.dart';
+import '../../../models/user_profile.dart';
+import '../../wardrobe/screens/profile_edit_screen.dart';
 import 'generate_outfit_screen.dart';
 import 'outfit_detail_screen.dart';
 
@@ -380,6 +382,24 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
               // ignore: use_build_context_synchronously
               context,
               targetKey: TourService.instance.settingsIconKey,
+              onSpotlightTap: () async {
+                final navigator = Navigator.of(context);
+                var profile = await DatabaseService.getUserProfile();
+                profile ??= UserProfile(
+                  name: '',
+                  age: 0,
+                  height: 0,
+                  weight: 0,
+                  onboardingComplete: true,
+                );
+                // ignore: use_build_context_synchronously
+                if (!context.mounted) return;
+                navigator.push(
+                  MaterialPageRoute(
+                    builder: (_) => ProfileEditScreen(currentProfile: profile!),
+                  ),
+                );
+              },
             );
           });
         });

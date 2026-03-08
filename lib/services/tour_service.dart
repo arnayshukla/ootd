@@ -3,9 +3,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../core/theme/app_theme.dart';
-import '../features/wardrobe/screens/profile_edit_screen.dart';
-import '../models/user_profile.dart';
-import 'database_service.dart';
 
 /// Identifies each contextual tip — fully independent, no chaining.
 enum AppTip { addFirstItem, createOutfit, laundryTracking, completeProfile }
@@ -64,12 +61,16 @@ class TourService {
   ///
   /// [targetKey] — GlobalKey on the widget to spotlight. Pass null to use a
   /// position-based target (caller provides [targetPosition] instead).
+  ///
+  /// [onSpotlightTap] — optional callback fired when the user taps the
+  /// spotlighted area. The caller provides the exact action (e.g. navigate).
   void showTipIfNeeded(
     AppTip tip,
     BuildContext context, {
     GlobalKey? targetKey,
     TargetPosition? targetPosition,
     bool Function()? condition,
+    VoidCallback? onSpotlightTap,
   }) {
     if (hasSeen(tip)) return;
     if (condition != null && !condition()) return;
@@ -79,20 +80,6 @@ class TourService {
     _dismissActive();
 
     final content = _tipContent(tip, context);
-
-    // Invoke the spotlighted widget's action directly via its onPressed property.
-    // This bypasses Flutter hit-testing entirely — no delay needed even though
-    // the overlay is still on screen when onClickTarget fires.
-    void fireAction() {
-      debugPrint(
-        'TourService.fireAction: simulateTap=${content.simulateTapOnDismiss}, key=$targetKey, onTargetTap=${content.onTargetTap != null}',
-      );
-      if (content.simulateTapOnDismiss && targetKey != null) {
-        _invokeTap(targetKey);
-      } else {
-        content.onTargetTap?.call();
-      }
-    }
 
     final target = TargetFocus(
       identify: tip.name,
@@ -126,39 +113,19 @@ class TourService {
       targets: [target],
       colorShadow: Colors.black,
       opacityShadow: 0.72,
-      unFocusAnimationDuration:
-          Duration.zero, // instant removal — action fires immediately after
       paddingFocus: 10,
       hideSkip: false,
       skipWidget: _buildSkipButton(context),
-      // Tapping the spotlight fires onClickTarget BEFORE tutorial advances.
-      // We schedule the real action after the close animation (~800ms).
-      onClickTarget: (t) async => fireAction(),
+      onClickTarget: (t) {
+        markTipSeen(tip);
+        onSpotlightTap?.call();
+      },
       onFinish: () => markTipSeen(tip),
       onSkip: () {
         markTipSeen(tip);
         return true;
       },
     )..show(context: context);
-  }
-
-  /// Invoke the spotlighted widget's onPressed directly via its GlobalKey.
-  /// Because this calls the callback reference rather than simulating a pointer
-  /// event, it works even while the tutorial overlay is still on screen.
-  void _invokeTap(GlobalKey key) {
-    final w = key.currentWidget;
-    debugPrint('TourService._invokeTap: widget runtimeType=${w?.runtimeType}');
-    if (w is FloatingActionButton) {
-      w.onPressed?.call();
-    } else if (w is IconButton) {
-      w.onPressed?.call();
-    } else if (w is ElevatedButton) {
-      w.onPressed?.call();
-    } else if (w is TextButton) {
-      w.onPressed?.call();
-    } else {
-      debugPrint('TourService._invokeTap: unhandled type ${w?.runtimeType}');
-    }
   }
 
   void _dismissActive() {
@@ -180,7 +147,6 @@ class TourService {
               'Tap here to add your first clothing item — snap a photo and our AI will detect and catalogue it automatically.',
           buttonText: 'Got it',
           align: ContentAlign.top,
-          simulateTapOnDismiss: true,
         );
 
       case AppTip.createOutfit:
@@ -191,7 +157,6 @@ class TourService {
               'Tap here to get AI-powered outfit suggestions built from your wardrobe.',
           buttonText: 'Got it',
           align: ContentAlign.top,
-          simulateTapOnDismiss: true,
         );
 
       case AppTip.laundryTracking:
@@ -212,25 +177,6 @@ class TourService {
               'Add your name, age & measurements — we use them to suggest outfits that actually fit your style.',
           buttonText: 'Got it',
           align: ContentAlign.bottom,
-          onTargetTap: () async {
-            // Settings icon was tapped — navigate to profile edit
-            final navigator = Navigator.of(context);
-            var profile = await DatabaseService.getUserProfile();
-            profile ??= UserProfile(
-              name: '',
-              age: 0,
-              height: 0,
-              weight: 0,
-              onboardingComplete: true,
-            );
-            // ignore: use_build_context_synchronously
-            if (!context.mounted) return;
-            await navigator.push(
-              MaterialPageRoute(
-                builder: (_) => ProfileEditScreen(currentProfile: profile!),
-              ),
-            );
-          },
         );
     }
   }
@@ -353,20 +299,11 @@ class _TipContent {
   final String buttonText;
   final ContentAlign align;
 
-  /// If true, tapping the spotlight simulates the underlying widget's tap
-  /// after the tutorial overlay closes (~800ms delay).
-  final bool simulateTapOnDismiss;
-
-  /// Explicit async action to call after overlay closes (overrides simulateTap).
-  final Future<void> Function()? onTargetTap;
-
   const _TipContent({
     required this.icon,
     required this.title,
     required this.body,
     required this.buttonText,
     required this.align,
-    this.simulateTapOnDismiss = false,
-    this.onTargetTap,
   });
 }
