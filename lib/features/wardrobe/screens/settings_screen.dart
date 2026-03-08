@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/config/api_config.dart';
 import '../../../models/user_profile.dart';
@@ -98,68 +99,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // ── Appearance ───────────────────────────────────────────────
-          Text('Appearance', style: AppTypography.headlineMedium),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: context.colors.surfaceBorder),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.brightness_6_outlined,
-                  color: context.colors.textSecondary,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Theme',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: context.colors.textPrimary,
-                  ),
-                ),
-                const Spacer(),
-                SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text('Light'),
-                      icon: Icon(Icons.light_mode_outlined, size: 16),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text('Dark'),
-                      icon: Icon(Icons.dark_mode_outlined, size: 16),
-                    ),
-                  ],
-                  selected: {ref.watch(themeModeProvider)},
-                  onSelectionChanged: (modes) async {
-                    final mode = modes.first;
-                    ref.read(themeModeProvider.notifier).state = mode;
-                    await SyncService.setThemeMode(
-                      mode == ThemeMode.dark ? 'dark' : 'light',
-                    );
-                  },
-                  style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: context.accentColor.withValues(
-                      alpha: 0.15,
-                    ),
-                    selectedForegroundColor: context.accentColor,
-                    foregroundColor: context.colors.textSecondary,
-                    side: BorderSide(color: context.colors.surfaceBorder),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Profile Settings
+          // ── Profile ───────────────────────────────────────────────
           Text('Profile', style: AppTypography.headlineMedium),
           const SizedBox(height: 12),
 
@@ -194,7 +134,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 24),
 
-          // Cloud Sync Settings
+          // ── Appearance ───────────────────────────────────────────────
+          Text('Appearance', style: AppTypography.headlineMedium),
+          const SizedBox(height: 12),
+
+          _buildSettingTile(
+            icon: Icons.brightness_6_outlined,
+            title: 'Theme',
+            subtitle: 'Switch between light and dark',
+            trailing: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: SizedBox.shrink(),
+                  icon: Icon(Icons.light_mode_outlined, size: 16),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: SizedBox.shrink(),
+                  icon: Icon(Icons.dark_mode_outlined, size: 16),
+                ),
+              ],
+              selected: {ref.watch(themeModeProvider)},
+              onSelectionChanged: (modes) async {
+                final mode = modes.first;
+                ref.read(themeModeProvider.notifier).state = mode;
+                await SyncService.setThemeMode(
+                  mode == ThemeMode.dark ? 'dark' : 'light',
+                );
+              },
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: context.accentColor.withValues(
+                  alpha: 0.15,
+                ),
+                selectedForegroundColor: context.accentColor,
+                foregroundColor: context.colors.textSecondary,
+                side: BorderSide(color: context.colors.surfaceBorder),
+              ),
+            ),
+            onTap: () {},
+          ),
+
+          const SizedBox(height: 24),
+
+          // ── Cloud Backup ─────────────────────────────────────────────
           Text('Cloud Backup', style: AppTypography.headlineMedium),
           const SizedBox(height: 8),
           Text(
@@ -207,59 +190,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 24),
 
-          // Help
-          Text('Help', style: AppTypography.headlineMedium),
+          // ── Analytics ────────────────────────────────────────────────
+          Text('Analytics', style: AppTypography.headlineMedium),
           const SizedBox(height: 12),
-
-          _buildSettingTile(
-            icon: Icons.refresh_rounded,
-            title: 'Reset Tips',
-            subtitle: 'Show contextual tips again from the beginning',
-            onTap: () async {
-              await TourService.instance.resetAllTips();
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Tips reset — they will appear again on next visit',
-                  ),
-                  duration: Duration(seconds: 2),
-                ),
-              );
+          SwitchListTile(
+            secondary: const Icon(Icons.analytics_outlined),
+            title: const Text('Share anonymous usage data'),
+            subtitle: const Text(
+              'Helps us improve the app. No personal or photo data is ever sent.',
+            ),
+            value: _analyticsEnabled,
+            activeThumbColor: context.accentColor,
+            onChanged: (value) async {
+              setState(() => _analyticsEnabled = value);
+              await SyncService.setAnalyticsEnabled(value);
+              if (value) {
+                await AnalyticsService.enable();
+              } else {
+                await AnalyticsService.disable();
+              }
             },
           ),
 
           const SizedBox(height: 24),
 
-          // Data Management
-          Text('Data', style: AppTypography.headlineMedium),
-          const SizedBox(height: 12),
-
-          _buildSettingTile(
-            icon: Icons.storage_outlined,
-            title: 'Storage',
-            subtitle: 'Manage app data and cache',
-            onTap: () => _showStorageDialog(),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Privacy & Security
-          Text('Privacy', style: AppTypography.headlineMedium),
-          const SizedBox(height: 12),
-
-          _buildSettingTile(
-            icon: Icons.security,
-            title: 'Privacy Policy',
-            subtitle: _cloudSyncEnabled
-                ? 'Data synced to secure cloud'
-                : 'All data stays on your device',
-            onTap: () => _showPrivacyInfo(),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Account Recovery (if sync enabled)
+          // ── Account (if configured) ─────────────────────────────────
           if (ApiConfig.isConfigured) ...[
             Text('Account', style: AppTypography.headlineMedium),
             const SizedBox(height: 12),
@@ -272,32 +227,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 24),
           ],
 
-          // Analytics
-          Text('Analytics', style: AppTypography.headlineMedium),
+          // ── Privacy ────────────────────────────────────────────────
+          Text('Privacy', style: AppTypography.headlineMedium),
           const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: SwitchListTile(
-              secondary: const Icon(Icons.analytics_outlined),
-              title: const Text('Share anonymous usage data'),
-              subtitle: const Text(
-                'Helps us improve the app. No personal or photo data is ever sent.',
-              ),
-              value: _analyticsEnabled,
-              activeThumbColor: context.accentColor,
-              onChanged: (value) async {
-                setState(() => _analyticsEnabled = value);
-                await SyncService.setAnalyticsEnabled(value);
-                if (value) {
-                  await AnalyticsService.enable();
-                } else {
-                  await AnalyticsService.disable();
-                }
-              },
-            ),
+
+          _buildSettingTile(
+            icon: Icons.security,
+            title: 'Privacy Policy',
+            subtitle: 'View full policy on our website',
+            onTap: _openPrivacyPolicy,
           ),
 
           const SizedBox(height: 24),
@@ -326,104 +264,90 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final lastSync = SyncService.preferences?.lastSyncedAt;
     final isConfigured = ApiConfig.isConfigured;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.colors.surfaceLight,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: _cloudSyncEnabled
-              ? context.accentColor.withValues(alpha: 0.3)
-              : context.colors.surfaceBorder,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Cloud sync toggle
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Enable Cloud Sync', style: AppTypography.titleMedium),
+          subtitle: Text(
+            isConfigured
+                ? 'Sync wardrobe and outfits to cloud'
+                : 'Cloud sync not configured',
+            style: AppTypography.bodySmall,
+          ),
+          value: _cloudSyncEnabled,
+          onChanged: isConfigured
+              ? (value) async {
+                  setState(() => _cloudSyncEnabled = value);
+                  await SyncService.setCloudSyncEnabled(value);
+                  if (value && mounted) {
+                    context.showSnackBarNow(
+                      const SnackBar(
+                        content: Text('Cloud sync enabled! Syncing data...'),
+                        backgroundColor: AppColors.success,
+                      ),
+                    );
+                  }
+                }
+              : null,
+          activeThumbColor: context.accentColor,
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Cloud sync toggle
+
+        if (_cloudSyncEnabled) ...[
+          // Image backup toggle
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('Enable Cloud Sync', style: AppTypography.titleMedium),
+            title: Text('Backup Images', style: AppTypography.titleMedium),
             subtitle: Text(
-              isConfigured
-                  ? 'Sync wardrobe and outfits to cloud'
-                  : 'Cloud sync not configured',
+              'Only your cropped wardrobe images are backed up — never your original photos.',
               style: AppTypography.bodySmall,
             ),
-            value: _cloudSyncEnabled,
-            onChanged: isConfigured
-                ? (value) async {
-                    setState(() => _cloudSyncEnabled = value);
-                    await SyncService.setCloudSyncEnabled(value);
-                    if (value && mounted) {
-                      context.showSnackBarNow(
-                        const SnackBar(
-                          content: Text('Cloud sync enabled! Syncing data...'),
-                          backgroundColor: AppColors.success,
-                        ),
-                      );
-                    }
-                  }
-                : null,
+            value: _imageBackupEnabled,
+            onChanged: (value) async {
+              setState(() => _imageBackupEnabled = value);
+              await SyncService.setImageBackupEnabled(value);
+            },
             activeThumbColor: context.accentColor,
           ),
 
-          if (_cloudSyncEnabled) ...[
-            const Divider(height: 24),
-
-            // Image backup toggle
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Backup Images', style: AppTypography.titleMedium),
-              subtitle: Text(
-                'Only your cropped wardrobe images are backed up — never your original photos.',
-                style: AppTypography.bodySmall,
-              ),
-              value: _imageBackupEnabled,
-              onChanged: (value) async {
-                setState(() => _imageBackupEnabled = value);
-                await SyncService.setImageBackupEnabled(value);
-              },
-              activeThumbColor: context.accentColor,
-            ),
-
-            if (lastSync != null) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Icon(Icons.check_circle, size: 16, color: AppColors.success),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Last synced: ${_formatDate(lastSync)}',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.success,
-                    ),
+          if (lastSync != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(Icons.check_circle, size: 16, color: AppColors.success),
+                const SizedBox(width: 8),
+                Text(
+                  'Last synced: ${_formatDate(lastSync)}',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.success,
                   ),
-                ],
-              ),
-            ],
-
-            const SizedBox(height: 16),
-
-            // Manual sync button
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  SyncService.syncAll();
-                  context.showSnackBarNow(
-                    const SnackBar(
-                      content: Text('Syncing data in background...'),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.sync),
-                label: const Text('Sync Now'),
-              ),
+                ),
+              ],
             ),
           ],
+
+          const SizedBox(height: 12),
+
+          // Manual sync button
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                SyncService.syncAll();
+                context.showSnackBarNow(
+                  const SnackBar(
+                    content: Text('Syncing data in background...'),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.sync),
+              label: const Text('Sync Now'),
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -497,68 +421,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  void _showStorageDialog() {
-    final itemCount = DatabaseService.getClothingItemsCount();
-    final outfitCount = DatabaseService.getAllOutfits().length;
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: context.colors.surface,
-        title: const Text('Storage Info'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Clothing Items: $itemCount', style: AppTypography.bodyLarge),
-            const SizedBox(height: 8),
-            Text('Saved Outfits: $outfitCount', style: AppTypography.bodyLarge),
-            const SizedBox(height: 16),
-            Text(
-              _cloudSyncEnabled
-                  ? 'Data is stored locally and synced to cloud.'
-                  : 'All data is stored locally on your device.',
-              style: AppTypography.bodySmall,
+  Future<void> _openPrivacyPolicy() async {
+    final uri =
+        Uri.parse('https://ootd.arnayshukla.com/privacy-policy');
+    try {
+      final launched =
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Please visit ${uri.toString()} to view the privacy policy.',
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
           ),
-        ],
-      ),
-    );
-  }
-
-  void _showPrivacyInfo() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: context.colors.surface,
-        title: const Text('Privacy First'),
-        content: Text(
-          _cloudSyncEnabled
-              ? '✅ Data synced to secure servers\n'
-                    '✅ End-to-end encrypted\n'
-                    '✅ You control what gets synced\n'
-                    '✅ Delete anytime from cloud\n\n'
-                    'Cloud sync is optional. Disable it in settings to keep all data local.'
-              : '✅ Wardrobe data stays on your device\n'
-                    '✅ Outfit suggestions require internet (AI)\n'
-                    '✅ No personal data is collected or sold\n'
-                    '✅ You can enable optional cloud backup in settings\n\n'
-                    'Your wardrobe is private by default.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Got it'),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please visit ${uri.toString()} to view the privacy policy.',
           ),
-        ],
-      ),
-    );
+        ),
+      );
+    }
   }
 
   /// Multi-step OTP verification dialog.

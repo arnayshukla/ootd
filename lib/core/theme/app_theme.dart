@@ -233,7 +233,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      scaffoldBackgroundColor: scheme.background,
+      // Let the global gradient show through; cards/surfaces still use scheme.surface.
+      scaffoldBackgroundColor: Colors.transparent,
 
       extensions: [scheme],
 
@@ -289,11 +290,15 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.textPrimary,
+          backgroundColor: scheme.surface.withValues(alpha: isDark ? 0.22 : 0.72),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          side: BorderSide(color: scheme.surfaceBorder, width: 1),
+          side: BorderSide(
+            color: scheme.surfaceBorder.withValues(alpha: isDark ? 0.95 : 1.0),
+            width: 1.2,
+          ),
           textStyle: AppTypography.button,
         ),
       ),

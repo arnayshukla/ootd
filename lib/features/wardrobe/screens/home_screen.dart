@@ -42,7 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     // Fire addFirstItem tip after a short breathing room on first load
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 1500), () {
+      Future.delayed(const Duration(milliseconds: 700), () {
         if (mounted) _showTipForTab(0);
       });
     });
