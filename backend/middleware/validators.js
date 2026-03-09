@@ -183,6 +183,36 @@ const generateOutfitSchema = Joi.object({
     }).optional(),
 });
 
+const generateTripSchema = Joi.object({
+    destination: Joi.string().optional().allow(''),
+    occasion: Joi.string().required(),
+    startDate: Joi.string().required(),
+    endDate: Joi.string().required(),
+    wardrobe: Joi.array().items(Joi.object({
+        id: Joi.string().required(),
+        type: Joi.string().required(),
+        color: Joi.string().optional().allow(''),
+        material: Joi.string().optional().allow(''),
+        style: Joi.string().optional().allow(''),
+        fit: Joi.string().optional().allow(''),
+        notes: Joi.string().optional().allow(''),
+        brand: Joi.string().optional().allow(''),
+        outfitCount: Joi.number().integer().min(0).optional(),
+        isFavorite: Joi.boolean().optional(),
+    })).min(2).required(),
+    bmi: Joi.number().optional(),
+    height: Joi.number().optional(),
+    weight: Joi.number().optional(),
+    gender: Joi.string().optional(),
+    age: Joi.number().integer().min(13).max(120).optional(),
+    customInstructions: Joi.string().max(500).optional().allow(''),
+    location: Joi.object({
+        country: Joi.string().optional(),
+        city: Joi.string().optional(),
+        timezone: Joi.string().optional(),
+    }).optional(),
+});
+
 module.exports = {
     validate,
     schemas: {
@@ -194,5 +224,6 @@ module.exports = {
         outfit: outfitSchema,
         outfitSync: outfitSyncSchema,
         generateOutfit: generateOutfitSchema,
+        generateTrip: generateTripSchema,
     },
 };

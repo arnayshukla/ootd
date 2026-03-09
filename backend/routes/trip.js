@@ -21,9 +21,10 @@ const trackServer = (deviceId, event, properties = {}) => {
  * POST /api/trips/pack
  * Generate trip packing list and outfits
  */
-router.post('/pack', validate(schemas.generateOutfit), async (req, res) => {
+router.post('/pack', validate(schemas.generateTrip), async (req, res) => {
     try {
         const {
+            destination,
             occasion,
             startDate,
             endDate,
@@ -40,7 +41,10 @@ router.post('/pack', validate(schemas.generateOutfit), async (req, res) => {
         const startTime = Date.now();
         const deviceId = getDeviceId(req);
 
-        console.log(`[PACK] Destination location: ${location?.city || location?.country || 'unknown'}, Occasion: ${occasion}, Dates: ${startDate} to ${endDate}, Items: ${wardrobe.length}`);
+        // Fallback to destination if available, otherwise geo IP
+        const finalDest = destination || location?.city || location?.country || 'unknown';
+
+        console.log(`[PACK] Destination location: ${finalDest}, Occasion: ${occasion}, Dates: ${startDate} to ${endDate}, Items: ${wardrobe.length}`);
 
         const AI_MODEL = 'gpt-4.1-mini';
 
@@ -91,7 +95,9 @@ DIVERSITY & INCLUSIVITY
 
         // Build user prompt
         let userPrompt = ``;
-        if (location) {
+        if (destination) {
+            userPrompt += `Destination Location: ${destination}\n`;
+        } else if (location) {
             const parts = [location.city, location.country].filter(Boolean);
             if (parts.length > 0) {
                 userPrompt += `Destination Location: ${parts.join(', ')}\n`;
