@@ -6,15 +6,15 @@ const { validate, schemas } = require('../middleware/validators');
 const { getDeviceId } = require('../utils/getDeviceId');
 const { PostHog } = require('posthog-node');
 
-const posthog = new PostHog(process.env.POSTHOG_API_KEY || '', {
+const posthog = process.env.POSTHOG_API_KEY ? new PostHog(process.env.POSTHOG_API_KEY, {
     host: 'https://us.i.posthog.com',
     flushAt: 10,
     flushInterval: 5000,
-});
+}) : null;
 
 /** Fire-and-forget analytics helper */
 const trackServer = (deviceId, event, properties = {}) => {
-    if (!process.env.POSTHOG_API_KEY) return;
+    if (!posthog) return;
     posthog.capture({ distinctId: deviceId || 'anonymous_server', event, properties });
 };
 

@@ -16,6 +16,7 @@ const outfitRoutes = require('./routes/outfit');
 const storageRoutes = require('./routes/storage');
 const otpRoutes = require('./routes/otp');
 const adminRoutes = require('./routes/admin');
+const tripRoutes = require('./routes/trip');
 const { isR2Configured } = require('./config/r2');
 
 const app = express();
@@ -126,6 +127,10 @@ app.use('/api/wardrobe', wardrobeRoutes);
 app.use('/api/outfits/generate', aiLimiter);
 app.use('/api/outfits', outfitRoutes);
 
+// Trip routes (AI heavy)
+app.use('/api/trips/pack', aiLimiter);
+app.use('/api/trips', tripRoutes);
+
 // Storage routes (R2 image backup)
 app.use('/api/storage', storageRoutes);
 
@@ -179,6 +184,7 @@ const startServer = async () => {
             console.log('  ├─ POST /api/outfits/sync');
             console.log('  ├─ GET  /api/outfits');
             console.log('  ├─ POST /api/outfits/generate');
+            console.log('  ├─ POST /api/trips/pack');
             console.log('  ├─ GET  /api/storage/status');
             console.log('  ├─ POST /api/storage/upload-url');
             console.log('  ├─ POST /api/storage/download-url');
