@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/tour_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
+import '../widgets/clothing_item_card.dart';
 import 'item_detail_screen.dart';
 
 class WardrobeScreen extends ConsumerStatefulWidget {
@@ -248,18 +248,20 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
           ),
         ],
       ),
-      floatingActionButton:
-          FloatingActionButton.extended(
-                key: _addFabKey,
-                heroTag: 'wardrobe_add_item_fab',
-                onPressed: _addNewItem,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Add Item'),
-                backgroundColor: context.accentColor,
-              )
-              .animate()
-              .fadeIn(delay: 300.ms)
-              .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1)),
+      floatingActionButton: KeyedSubtree(
+        key: _addFabKey,
+        child:
+            FloatingActionButton.extended(
+                  heroTag: 'wardrobe_add_item_fab',
+                  onPressed: _addNewItem,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Add Item'),
+                  backgroundColor: context.accentColor,
+                )
+                .animate()
+                .fadeIn(delay: 300.ms)
+                .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1)),
+      ),
     );
   }
 
@@ -291,164 +293,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   }
 
   Widget _buildItemCard(ClothingItem item, int index) {
-    return GestureDetector(
+    return ClothingItemCard(
+      item: item,
+      index: index,
       onTap: () => _openItemDetail(item),
       onDoubleTap: () => _toggleFavorite(item),
-      child:
-          Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: context.colors.surfaceBorder),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Image
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(15),
-                        ),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.file(
-                              File(item.imagePath),
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) =>
-                                  Container(
-                                    color: context.colors.surface,
-                                    child: Icon(
-                                      Icons.broken_image,
-                                      color: context.colors.textTertiary,
-                                    ),
-                                  ),
-                            ),
-                            // Wear count badge
-                            if (item.wearCount > 0)
-                              Positioned(
-                                top: 8,
-                                right: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.7),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.repeat,
-                                        size: 12,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '${item.wearCount}',
-                                        style: AppTypography.bodySmall.copyWith(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            // Laundry indicator
-                            if (item.inLaundry || item.needsLaundry)
-                              Positioned(
-                                top: 8,
-                                left: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.warning.withValues(
-                                      alpha: 0.9,
-                                    ),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.local_laundry_service,
-                                    size: 14,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            // Favorite indicator
-                            if (item.isFavorite)
-                              Positioned(
-                                bottom: 8,
-                                right: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.all(5),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.6),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.favorite,
-                                    size: 14,
-                                    color: AppColors.error,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Info
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              if (item.dominantColor != null)
-                                Container(
-                                  width: 14,
-                                  height: 14,
-                                  margin: const EdgeInsets.only(right: 8),
-                                  decoration: BoxDecoration(
-                                    color: _hexToColor(item.dominantColor!),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: context.colors.surfaceBorder,
-                                    ),
-                                  ),
-                                ),
-                              Expanded(
-                                child: Text(
-                                  item.category.label,
-                                  style: AppTypography.labelMedium,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (item.brand != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              item.brand!,
-                              style: AppTypography.bodySmall,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              )
-              .animate()
-              .fadeIn(
-                delay: Duration(milliseconds: 50 * index),
-                duration: 300.ms,
-              )
-              .scale(begin: const Offset(0.95, 0.95), end: const Offset(1, 1)),
     );
   }
 
@@ -486,14 +335,6 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         ],
       ).animate().fadeIn(duration: 400.ms),
     );
-  }
-
-  Color _hexToColor(String hex) {
-    hex = hex.replaceFirst('#', '');
-    if (hex.length == 6) {
-      hex = 'FF$hex';
-    }
-    return Color(int.parse(hex, radix: 16));
   }
 
   void _toggleFavorite(ClothingItem item) {

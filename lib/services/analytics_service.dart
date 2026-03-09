@@ -176,6 +176,38 @@ class AnalyticsService {
   static Future<void> trackOutfitMarkedWorn({required int daysSinceCreated}) =>
       _capture('outfit marked worn', {'days_since_created': daysSinceCreated});
 
+  // ─── Trips ────────────────────────────────────────────────────────────────
+
+  static Future<void> trackTripPackingStarted({
+    required String destination,
+    required int durationDays,
+  }) => _capture('trip packing started', {
+    'destination': destination,
+    'duration_days': durationDays,
+  });
+
+  static Future<void> trackTripPackingSucceeded({
+    required String destination,
+    required int durationDays,
+    required int itemsPacked,
+    required int outfitsGenerated,
+    required int durationMs,
+  }) => _capture('trip packing succeeded', {
+    'destination': destination,
+    'duration_days': durationDays,
+    'items_packed': itemsPacked,
+    'outfits_generated': outfitsGenerated,
+    'duration_ms': durationMs,
+  });
+
+  static Future<void> trackTripPackingFailed({
+    required String destination,
+    required String reason,
+  }) => _capture('trip packing failed', {
+    'destination': destination,
+    'reason': reason,
+  });
+
   // ─── Laundry ──────────────────────────────────────────────────────────────
 
   static Future<void> trackItemSentToLaundry(ClothingCategory category) =>

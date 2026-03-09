@@ -11,8 +11,9 @@ import '../../../services/tour_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../outfit/screens/generate_outfit_screen.dart';
-import 'profile_edit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
+import '../../trip/screens/trip_input_screen.dart';
+import 'profile_edit_screen.dart';
 import 'wardrobe_screen.dart';
 import 'settings_screen.dart';
 
@@ -77,16 +78,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onSpotlightTap: () => _navigateToGenerateOutfit(),
           );
           break;
-        case 2:
+        case 3:
           final size = MediaQuery.of(context).size;
-          final tabWidth = size.width / 3;
+          final tabWidth = size.width / 4;
           TourService.instance.showTipIfNeeded(
             AppTip.laundryTracking,
             context,
             targetPosition: TargetPosition(
               // Shrink width slightly and nudge inward so ripple stays on-screen
               Size(tabWidth - 24, 56),
-              Offset(tabWidth * 2 + 12, size.height - 80),
+              Offset(tabWidth * 3 + 12, size.height - 80),
             ),
           );
           break;
@@ -105,9 +106,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// On return, refreshes outfit list and schedules completeProfile tip.
   void _navigateToGenerateOutfit() {
     Navigator.of(context)
-        .push(
-          MaterialPageRoute(builder: (_) => const GenerateOutfitScreen()),
-        )
+        .push(MaterialPageRoute(builder: (_) => const GenerateOutfitScreen()))
         .then((_) {
           if (!mounted) return;
           setState(() => _outfitRefreshTrigger++); // force OutfitScreen rebuild
@@ -189,10 +188,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   // Screen list — OutfitScreen gets refreshTrigger so it rebuilds when we return from GenerateOutfitScreen
   List<Widget> get _screens => [
-        const WardrobeScreen(),
-        OutfitScreen(refreshTrigger: _outfitRefreshTrigger),
-        const LaundryScreen(),
-      ];
+    const WardrobeScreen(),
+    OutfitScreen(refreshTrigger: _outfitRefreshTrigger),
+    const TripInputScreen(),
+    const LaundryScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -243,6 +243,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               icon: Icon(Symbols.apparel),
               activeIcon: Icon(Symbols.apparel, fill: 1),
               label: 'Outfits',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.flight_outlined),
+              activeIcon: Icon(Icons.flight),
+              label: 'Trips',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.local_laundry_service_outlined),
