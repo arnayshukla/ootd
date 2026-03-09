@@ -93,6 +93,9 @@ class ClothingItem extends HiveObject {
   @HiveField(28)
   bool isFavorite; // Whether this item is marked as favorite
 
+  @HiveField(29)
+  List<DateTime>? wearDates; // List of all dates the item was worn
+
   ClothingItem({
     String? id,
     required this.imagePath,
@@ -123,6 +126,7 @@ class ClothingItem extends HiveObject {
     this.customStyleName,
     this.customPatternName,
     this.isFavorite = false,
+    this.wearDates,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now();
 
@@ -167,14 +171,51 @@ class ClothingItem extends HiveObject {
   // Check if item is available for outfit suggestions
   bool get isAvailable => !inLaundry && !needsLaundry;
 
+  // Get all wear dates (fallback to lastWornAt for legacy data)
+  List<DateTime> get allWearDates {
+    if (wearDates != null && wearDates!.isNotEmpty) return wearDates!;
+    if (lastWornAt != null) return [lastWornAt!];
+    return [];
+  }
+
   // Increment wear count
   void incrementWearCount() {
+    // Backward compatibility: migrate legacy lastWornAt to wearDates if it's currently empty
+    if (wearDates == null) {
+      wearDates = [];
+      if (lastWornAt != null) {
+        wearDates!.add(lastWornAt!);
+      }
+    }
+
     wearCount++;
-    lastWornAt = DateTime.now();
+    final now = DateTime.now();
+    lastWornAt = now;
+    wearDates!.add(now);
+
     if (needsLaundry) {
       inLaundry = true;
     }
     save();
+  }
+
+  // Undo wear (decrement wear count)
+  void undoWear() {
+    if (wearCount > 0) {
+      wearCount--;
+
+      if (wearDates != null && wearDates!.isNotEmpty) {
+        wearDates!.removeLast();
+        lastWornAt = wearDates!.isNotEmpty ? wearDates!.last : null;
+      } else {
+        lastWornAt = null;
+      }
+
+      if (!needsLaundry) {
+        inLaundry = false;
+      }
+      save();
+    }
   }
 
   // Reset for laundry
@@ -243,6 +284,7 @@ class ClothingItem extends HiveObject {
       customStyleName: customStyleName ?? this.customStyleName,
       customPatternName: customPatternName ?? this.customPatternName,
       isFavorite: isFavorite ?? this.isFavorite,
+      wearDates: wearDates ?? this.wearDates,
     );
   }
 }

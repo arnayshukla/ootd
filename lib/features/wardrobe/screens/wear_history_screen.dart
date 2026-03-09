@@ -205,9 +205,11 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
                   ),
                 ),
                 eventLoader: (day) {
-                  // Mark the last worn date if it matches
-                  if (widget.item.lastWornAt != null &&
-                      isSameDay(day, widget.item.lastWornAt!)) {
+                  // Mark all recorded wear dates
+                  final isWorn = widget.item.allWearDates.any(
+                    (d) => isSameDay(day, d),
+                  );
+                  if (isWorn) {
                     return ['worn'];
                   }
                   return [];
@@ -224,11 +226,17 @@ class _WearHistoryScreenState extends State<WearHistoryScreen> {
               decoration: BoxDecoration(
                 color: context.accentColor.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.accentColor.withValues(alpha: 0.2)),
+                border: Border.all(
+                  color: context.accentColor.withValues(alpha: 0.2),
+                ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: context.accentColor, size: 20),
+                  Icon(
+                    Icons.info_outline,
+                    color: context.accentColor,
+                    size: 20,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
