@@ -760,10 +760,10 @@ class MlService {
     SegmentClass.upperClothes: 0.02, // 2% — large garment
     SegmentClass.pants: 0.02, // 2% — large garment
     SegmentClass.dress: 0.02, // 2% — covers most of body
-    SegmentClass.skirt: 0.01, // 1% — mid-size
-    SegmentClass.shoes: 0.01, // 1% — mid-size (pair)
-    SegmentClass.bag: 0.005, // 0.5% — handbag can be small
-    SegmentClass.hat: 0.005, // 0.5% — head-area item
+    SegmentClass.skirt: 0.005, // 0.5% — lowered from 1% for shorter skirts
+    SegmentClass.shoes: 0.002, // 0.2% — smaller item, often small in full body
+    SegmentClass.bag: 0.002, // 0.2% — clutch or handbag can be small
+    SegmentClass.hat: 0.002, // 0.2% — head-area item, scales similarly to shoes
     SegmentClass.belt: 0.001, // 0.1% — thin strip in full-body shot
     SegmentClass.sunglasses: 0.001, // 0.1% — very small in full-body shot
     SegmentClass.scarf: 0.001, // 0.1% — can be partially visible
