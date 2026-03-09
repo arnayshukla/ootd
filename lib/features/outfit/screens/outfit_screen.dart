@@ -14,11 +14,7 @@ import 'dart:io';
 import 'outfit_detail_screen.dart';
 
 class OutfitScreen extends ConsumerStatefulWidget {
-  const OutfitScreen({super.key, this.refreshTrigger = 0});
-
-  /// When this changes, the screen rebuilds and refetches outfits.
-  /// HomeScreen increments this when returning from GenerateOutfitScreen via the tip.
-  final int refreshTrigger;
+  const OutfitScreen({super.key});
 
   @override
   ConsumerState<OutfitScreen> createState() => _OutfitScreenState();

@@ -20,6 +20,10 @@ final themeModeProvider = StateProvider<ThemeMode>(
   (_) => ThemeMode.light, // default — overridden in main() after prefs load
 );
 
+/// Global key for ScaffoldMessenger to prevent paused route animation timers
+final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 void main() async {
   PlatformDispatcher.instance.onError = (error, stack) {
     debugPrint('OOTD FATAL: $error\n$stack');
@@ -71,6 +75,7 @@ class OotdApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'OOTD',
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

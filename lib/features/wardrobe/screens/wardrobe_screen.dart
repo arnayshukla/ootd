@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/tour_service.dart';
+import '../../../main.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
 import '../widgets/clothing_item_card.dart';
 import 'item_detail_screen.dart';
@@ -80,20 +81,15 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   }
 
   void _addNewItem() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
-    );
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
+        )
+        .then((_) => _loadItems());
   }
 
   @override
   Widget build(BuildContext context) {
-    // Reload items every time screen builds to update laundry icons
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _loadItems();
-      }
-    });
-
     return Scaffold(
       body: Column(
         children: [
@@ -349,6 +345,45 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
         .push(
           MaterialPageRoute(builder: (context) => ItemDetailScreen(item: item)),
         )
-        .then((_) => _loadItems()); // Reload items after returning
+        .then((result) {
+          if (result != null && result is Map<String, dynamic>) {
+            if (result['deleted'] == true && result['item'] != null) {
+              final ClothingItem deletedItem = result['item'];
+
+              final messenger = rootScaffoldMessengerKey.currentState;
+              if (messenger != null) {
+                messenger.clearSnackBars();
+
+                final snackBar = SnackBar(
+                  content: const Text('Item deleted'),
+                  backgroundColor: AppColors.info,
+                  duration: const Duration(
+                    days: 365,
+                  ), // Let our manual timer handle it
+                  behavior: SnackBarBehavior.floating,
+                  action: SnackBarAction(
+                    label: 'Undo',
+                    textColor: Colors.white,
+                    onPressed: () {
+                      DatabaseService.saveClothingItem(deletedItem);
+                      _loadItems(); // reload immediately on undo
+                      messenger.hideCurrentSnackBar();
+                    },
+                  ),
+                );
+
+                messenger.showSnackBar(snackBar);
+
+                // Manually dismiss the snackbar after 4 seconds to bypass the broken Flutter timer
+                Future.delayed(const Duration(seconds: 4), () {
+                  if (mounted) {
+                    messenger.hideCurrentSnackBar();
+                  }
+                });
+              }
+            }
+          }
+          _loadItems(); // Always reload items after returning (catches edits too)
+        });
   }
 }

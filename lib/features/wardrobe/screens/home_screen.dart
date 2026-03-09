@@ -29,7 +29,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late int _currentIndex;
   UserProfile? _userProfile;
-  int _outfitRefreshTrigger = 0;
+  late final List<Widget> _screens;
 
   @override
   void initState() {
@@ -41,6 +41,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (SyncService.isCloudSyncEnabled) {
       SyncService.registerAndSync();
     }
+
+    // Initialize screens once so IndexedStack doesn't recreate keys
+    _screens = [
+      const WardrobeScreen(),
+      const OutfitScreen(),
+      const TripInputScreen(),
+      const LaundryScreen(),
+    ];
+
     // Fire addFirstItem tip after a short breathing room on first load
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 700), () {
@@ -109,7 +118,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .push(MaterialPageRoute(builder: (_) => const GenerateOutfitScreen()))
         .then((_) {
           if (!mounted) return;
-          setState(() => _outfitRefreshTrigger++); // force OutfitScreen rebuild
+          // Refresh outfits manually via global event or let Provider handle it
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             Future.delayed(const Duration(milliseconds: 400), () {
@@ -186,14 +195,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return greetings[random.nextInt(greetings.length)];
   }
 
-  // Screen list — OutfitScreen gets refreshTrigger so it rebuilds when we return from GenerateOutfitScreen
-  List<Widget> get _screens => [
-    const WardrobeScreen(),
-    OutfitScreen(refreshTrigger: _outfitRefreshTrigger),
-    const TripInputScreen(),
-    const LaundryScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -230,7 +231,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) {
-            setState(() => _currentIndex = index);
+            ScaffoldMessenger.of(context).clearSnackBars();
+            setState(() {
+              _currentIndex = index;
+            });
             _showTipForTab(index);
           },
           items: const [
