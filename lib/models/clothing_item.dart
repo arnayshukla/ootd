@@ -253,6 +253,7 @@ class ClothingItem extends HiveObject {
     String? customStyleName,
     String? customPatternName,
     bool? isFavorite,
+    List<DateTime>? wearDates,
   }) {
     return ClothingItem(
       id: id,

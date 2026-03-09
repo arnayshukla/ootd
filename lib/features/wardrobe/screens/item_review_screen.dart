@@ -895,7 +895,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         leading: Icon(
           icon,
           size: 20,
-          color: hasSelection ? context.accentColor : context.colors.textTertiary,
+          color: hasSelection
+              ? context.accentColor
+              : context.colors.textTertiary,
         ),
         title: Text(
           title,
@@ -956,7 +958,9 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
                   selectedColor: context.accentColor,
                   backgroundColor: context.colors.surfaceLight,
                   labelStyle: AppTypography.labelMedium.copyWith(
-                    color: isSelected ? Colors.white : context.colors.textSecondary,
+                    color: isSelected
+                        ? Colors.white
+                        : context.colors.textSecondary,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
@@ -990,6 +994,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
   }
 
   Future<void> _saveItem() async {
+    final nav = Navigator.of(context);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
     setState(() => _isSaving = true);
 
     try {
@@ -1066,9 +1072,47 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
         );
       }
 
-      if (mounted) {
-        setState(() => _isSaving = false);
-        Navigator.of(context).pop();
+      if (!mounted) return;
+
+      setState(() => _isSaving = false);
+
+      final isNewItem = widget.existingItem == null;
+
+      nav.pop();
+
+      if (isNewItem) {
+        scaffoldMessenger.clearSnackBars();
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle,
+                  color: Colors.white,
+                ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text('Awesome! New item added to your wardrobe. 👕'),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            margin: const EdgeInsets.all(16),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      } else {
+        scaffoldMessenger.clearSnackBars();
+        scaffoldMessenger.showSnackBar(
+          const SnackBar(
+            content: Text('Item updated successfully'),
+            backgroundColor: AppColors.success,
+          ),
+        );
       }
 
       // Schedule callback for next microtask to ensure pop completes
@@ -1078,7 +1122,8 @@ class _ItemReviewScreenState extends ConsumerState<ItemReviewScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        context.showSnackBarNow(
+        scaffoldMessenger.clearSnackBars();
+        scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text('Error saving item: $e'),
             backgroundColor: AppColors.error,

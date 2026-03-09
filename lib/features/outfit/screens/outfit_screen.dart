@@ -80,7 +80,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             Text('No Outfits Yet', style: AppTypography.headlineMedium),
             const SizedBox(height: 12),
             Text(
-              'Generate your first outfit by tapping the button below',
+              'Create your first outfit by tapping the button below',
               style: AppTypography.bodyMedium,
               textAlign: TextAlign.center,
             ),
@@ -88,7 +88,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             ElevatedButton.icon(
               onPressed: () => _showGenerateSheet(context),
               icon: const Icon(Symbols.apparel),
-              label: const Text('Generate First Outfit'),
+              label: const Text('Create First Outfit'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 32,
@@ -404,7 +404,8 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                   if (!context.mounted) return;
                   navigator.push(
                     MaterialPageRoute(
-                      builder: (_) => ProfileEditScreen(currentProfile: profile!),
+                      builder: (_) =>
+                          ProfileEditScreen(currentProfile: profile!),
                     ),
                   );
                 },

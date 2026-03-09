@@ -10,6 +10,8 @@ import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/llm_outfit_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
+import '../../wardrobe/screens/profile_edit_screen.dart';
+import '../../../models/user_profile.dart';
 import 'outfit_results_screen.dart';
 
 /// Full-screen form for configuring and generating AI outfits.
@@ -27,6 +29,27 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
   TimeOfDayType _selectedTime = TimeOfDayType.morning;
   bool _isGenerating = false;
   String _customInstructions = '';
+
+  UserProfile? _profile;
+  bool _hideProfileWarning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final profile = await DatabaseService.getUserProfile();
+    if (mounted) {
+      setState(() => _profile = profile);
+    }
+  }
+
+  bool _isProfileMissingSettings() {
+    if (_profile == null) return true;
+    return (_profile!.height <= 0 && _profile!.weight <= 0);
+  }
 
   Future<void> _generateOutfit() async {
     setState(() => _isGenerating = true);
@@ -194,7 +217,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
           final missing =
               !fallbackHasTop && !fallbackHasFullBody && !fallbackHasEthnic
               ? 'Add a top (shirt, jacket, etc.) to create a complete outfit.'
-              : 'Add more clothing items to generate a full outfit.';
+              : 'Add more clothing items to create a full outfit.';
           context.showSnackBarNow(
             SnackBar(
               content: Text(missing),
@@ -232,113 +255,129 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.colors.background,
-      appBar: AppBar(
-        backgroundColor: context.colors.background,
-        title: Row(
-          children: [
-            Icon(Symbols.apparel, color: context.accentColor, size: 22),
-            const SizedBox(width: 8),
-            Text('Generate Outfit', style: AppTypography.headlineMedium),
-          ],
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Scrollable content
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // Occasion selector
-                  ExpandableChipSection<OccasionType>(
-                    title: 'Occasion',
-                    icon: Icons.event_outlined,
-                    options: OccasionType.values,
-                    selectedValue: _selectedOccasion,
-                    labelBuilder: (o) => o.label,
-                    onSelected: (o) => setState(
-                      () => _selectedOccasion = o ?? OccasionType.casual,
-                    ),
-                    isRequired: true,
-                    initiallyExpanded: true,
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Time of Day selector
-                  ExpandableChipSection<TimeOfDayType>(
-                    title: 'Time of Day',
-                    icon: Icons.schedule_outlined,
-                    options: TimeOfDayType.values,
-                    selectedValue: _selectedTime,
-                    labelBuilder: (t) => t.label,
-                    onSelected: (t) => setState(
-                      () => _selectedTime = t ?? TimeOfDayType.morning,
-                    ),
-                    isRequired: true,
-                    initiallyExpanded: false,
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Special instructions
-                  ExpandableTextField(
-                    title: 'Special Instructions',
-                    icon: Icons.edit_note_outlined,
-                    hintText:
-                        'e.g. "Keep it casual", "No bright colors", "Include my new jacket"',
-                    onChanged: (val) => _customInstructions = val,
-                    maxLines: 3,
-                    initiallyExpanded: false,
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Wardrobe summary
-                  _buildWardrobeSummary(),
-                ],
-              ),
+    return PopScope(
+      canPop: !_isGenerating,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && mounted) {
+          context.showSnackBarNow(
+            const SnackBar(
+              content: Text('Please wait. Creating your outfit...'),
+              backgroundColor: AppColors.info,
             ),
+          );
+        }
+      },
+      child: Scaffold(
+        backgroundColor: context.colors.background,
+        appBar: AppBar(
+          backgroundColor: context.colors.background,
+          title: Row(
+            children: [
+              Icon(Symbols.apparel, color: context.accentColor, size: 22),
+              const SizedBox(width: 8),
+              Text('Create Outfit', style: AppTypography.headlineMedium),
+            ],
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_rounded),
+            onPressed: _isGenerating ? null : () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              // Scrollable content
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (!_hideProfileWarning && _isProfileMissingSettings())
+                      _buildProfileWarning(),
 
-            // Bottom generate button
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isGenerating ? null : _generateOutfit,
-                  icon: _isGenerating
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Symbols.apparel),
-                  label: Text(
-                    _isGenerating ? 'Generating...' : 'Generate Outfit',
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: context.accentColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    // Occasion selector
+                    ExpandableChipSection<OccasionType>(
+                      title: 'Occasion',
+                      icon: Icons.event_outlined,
+                      options: OccasionType.values,
+                      selectedValue: _selectedOccasion,
+                      labelBuilder: (o) => o.label,
+                      onSelected: (o) => setState(
+                        () => _selectedOccasion = o ?? OccasionType.casual,
+                      ),
+                      isRequired: true,
+                      initiallyExpanded: true,
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Time of Day selector
+                    ExpandableChipSection<TimeOfDayType>(
+                      title: 'Time of Day',
+                      icon: Icons.schedule_outlined,
+                      options: TimeOfDayType.values,
+                      selectedValue: _selectedTime,
+                      labelBuilder: (t) => t.label,
+                      onSelected: (t) => setState(
+                        () => _selectedTime = t ?? TimeOfDayType.morning,
+                      ),
+                      isRequired: true,
+                      initiallyExpanded: false,
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Special instructions
+                    ExpandableTextField(
+                      title: 'Special Instructions',
+                      icon: Icons.edit_note_outlined,
+                      hintText:
+                          'e.g. "Keep it casual", "No bright colors", "Include my new jacket"',
+                      onChanged: (val) => _customInstructions = val,
+                      maxLines: 3,
+                      initiallyExpanded: false,
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // Wardrobe summary
+                    _buildWardrobeSummary(),
+                  ],
+                ),
+              ),
+
+              // Bottom generate button
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _isGenerating ? null : _generateOutfit,
+                    icon: _isGenerating
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Symbols.apparel),
+                    label: Text(
+                      _isGenerating ? 'Creating...' : 'Create Outfit',
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: context.accentColor,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -381,5 +420,68 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
         ],
       ),
     ).animate().fadeIn(delay: 200.ms);
+  }
+
+  Widget _buildProfileWarning() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.info.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.info.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, color: AppColors.info, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Complete your profile for better suggestions.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.info,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                GestureDetector(
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ProfileEditScreen(
+                          currentProfile:
+                              _profile ??
+                              UserProfile(
+                                name: 'User',
+                                age: 0,
+                                height: 0,
+                                weight: 0,
+                              ),
+                        ),
+                      ),
+                    );
+                    _loadProfile();
+                  },
+                  child: Text(
+                    'Add Measurements',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: AppColors.info,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close, size: 16, color: AppColors.info),
+            onPressed: () => setState(() => _hideProfileWarning = true),
+          ),
+        ],
+      ),
+    );
   }
 }

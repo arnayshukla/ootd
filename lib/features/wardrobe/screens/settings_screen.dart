@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,7 +10,6 @@ import '../../../models/user_profile.dart';
 import '../../../services/analytics_service.dart';
 import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
-import '../../../services/tour_service.dart';
 import 'profile_edit_screen.dart';
 import '../../../main.dart' show themeModeProvider;
 
@@ -422,11 +423,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _openPrivacyPolicy() async {
-    final uri =
-        Uri.parse('https://ootd.arnayshukla.com/privacy-policy');
+    final uri = Uri.parse('https://ootd.arnayshukla.com/privacy-policy');
     try {
-      final launched =
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -448,271 +450,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  /// Multi-step OTP verification dialog.
-  /// Step 1: Send OTP → Step 2: Enter code → Step 3: Verify → onVerified callback
-  void _showOtpVerificationDialog({
-    required String email,
-    required String purpose,
-    required VoidCallback onVerified,
-  }) {
-    final otpController = TextEditingController();
-    bool isSending = false;
-    bool isVerifying = false;
-    bool otpSent = false;
-    String? errorMessage;
-
+  void _showRecoveryDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          return AlertDialog(
-            backgroundColor: context.colors.surface,
-            title: Text(otpSent ? 'Enter Verification Code' : 'Verify Email'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!otpSent) ...[
-                  Text(
-                    'We will send a 6-digit verification code to:',
-                    style: AppTypography.bodyMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    email,
-                    style: AppTypography.labelLarge.copyWith(
-                      color: context.accentColor,
-                    ),
-                  ),
-                  if (isSending) ...[
-                    const SizedBox(height: 16),
-                    const Center(child: CircularProgressIndicator()),
-                  ],
-                ] else ...[
-                  Text(
-                    'Enter the 6-digit code sent to $email',
-                    style: AppTypography.bodyMedium,
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: otpController,
-                    decoration: InputDecoration(
-                      hintText: '000000',
-                      filled: true,
-                      fillColor: context.colors.surfaceLight,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.titleLarge,
-                    autofocus: true,
-                  ),
-                  if (isVerifying) ...[
-                    const SizedBox(height: 8),
-                    const Center(child: CircularProgressIndicator()),
-                  ],
-                ],
-                if (errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    errorMessage!,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.error,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
-              ),
-              if (!otpSent)
-                TextButton(
-                  onPressed: isSending
-                      ? null
-                      : () async {
-                          setDialogState(() {
-                            isSending = true;
-                            errorMessage = null;
-                          });
-
-                          final success = await SyncService.sendOtp(
-                            email,
-                            purpose: purpose,
-                          );
-
-                          setDialogState(() {
-                            isSending = false;
-                            if (success) {
-                              otpSent = true;
-                            } else {
-                              errorMessage =
-                                  'Failed to send code. Please try again.';
-                            }
-                          });
-                        },
-                  child: const Text('Send Code'),
-                )
-              else ...[
-                TextButton(
-                  onPressed: isSending
-                      ? null
-                      : () async {
-                          setDialogState(() {
-                            isSending = true;
-                            errorMessage = null;
-                          });
-
-                          final success = await SyncService.sendOtp(
-                            email,
-                            purpose: purpose,
-                          );
-
-                          setDialogState(() {
-                            isSending = false;
-                            if (success) {
-                              errorMessage = null;
-                              otpController.clear();
-                            } else {
-                              errorMessage = 'Failed to resend code.';
-                            }
-                          });
-                        },
-                  child: const Text('Resend'),
-                ),
-                TextButton(
-                  onPressed: isVerifying
-                      ? null
-                      : () async {
-                          final otp = otpController.text.trim();
-                          if (otp.length != 6) {
-                            setDialogState(() {
-                              errorMessage = 'Please enter the 6-digit code.';
-                            });
-                            return;
-                          }
-
-                          setDialogState(() {
-                            isVerifying = true;
-                            errorMessage = null;
-                          });
-
-                          final result = await SyncService.verifyOtp(
-                            email,
-                            otp,
-                            purpose: purpose,
-                          );
-
-                          setDialogState(() => isVerifying = false);
-
-                          if (result != null && result['success'] == true) {
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext);
-                            }
-                            onVerified();
-                          } else {
-                            final code = result?['code'] as String?;
-                            if (code == 'OTP_MAX_ATTEMPTS') {
-                              setDialogState(() {
-                                errorMessage =
-                                    'Too many attempts. Please request a new code.';
-                                otpSent = false;
-                              });
-                            } else {
-                              final remaining =
-                                  result?['attemptsRemaining'] as int?;
-                              setDialogState(() {
-                                errorMessage = remaining != null
-                                    ? 'Invalid code. $remaining attempts remaining.'
-                                    : 'Invalid code. Please try again.';
-                              });
-                            }
-                          }
-                        },
-                  child: const Text('Verify'),
-                ),
-              ],
-            ],
-          );
+      builder: (context) => _RecoveryDialog(
+        onRecover: (email, deviceId) async {
+          _showRecoveryConfirmation(deviceId);
         },
-      ),
-    );
-  }
-
-  void _showRecoveryDialog() {
-    final recoveryEmailController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: context.colors.surface,
-        title: const Text('Recover Account'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Enter the email address you used to backup your data:',
-              style: AppTypography.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: recoveryEmailController,
-              decoration: InputDecoration(
-                hintText: 'your@email.com',
-                filled: true,
-                fillColor: context.colors.surfaceLight,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              final email = recoveryEmailController.text.trim();
-              if (email.isEmpty) return;
-              Navigator.pop(context);
-              _showOtpVerificationDialog(
-                email: email,
-                purpose: 'recover',
-                onVerified: () async {
-                  setState(() => _isRecovering = true);
-                  final deviceId = await SyncService.recoverByEmail(email);
-                  setState(() => _isRecovering = false);
-
-                  if (deviceId != null) {
-                    _showRecoveryConfirmation(deviceId);
-                  } else {
-                    if (mounted) {
-                      // ignore: use_build_context_synchronously
-                      context.showSnackBarNow(
-                        const SnackBar(
-                          content: Text('No account found with this email'),
-                          backgroundColor: AppColors.error,
-                        ),
-                      );
-                    }
-                  }
-                },
-              );
-            },
-            child: const Text('Next'),
-          ),
-        ],
       ),
     );
   }
@@ -771,7 +516,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _performRestore(String deviceId) async {
     // Show progress dialog
-    if (!mounted) return;
+    if (!mounted) return Future.value();
 
     showDialog(
       context: context,
@@ -906,6 +651,384 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RecoveryDialog extends StatefulWidget {
+  final Future<void> Function(String email, String deviceId) onRecover;
+
+  const _RecoveryDialog({required this.onRecover});
+
+  @override
+  State<_RecoveryDialog> createState() => _RecoveryDialogState();
+}
+
+class _RecoveryDialogState extends State<_RecoveryDialog> {
+  final _emailController = TextEditingController();
+  final _otpController = TextEditingController();
+
+  bool _isSending = false;
+  bool _isVerifying = false;
+  bool _otpSent = false;
+  String? _errorMessage;
+
+  Timer? _expiryTimer;
+  int _secondsToExpiry = 300; // 5 minutes
+
+  Timer? _resendTimer;
+  int _secondsToResend = 0; // 30 seconds cooldown
+  int _resendCount = 0;
+  final int _maxResends = 3;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _otpController.dispose();
+    _expiryTimer?.cancel();
+    _resendTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startExpiryTimer() {
+    _secondsToExpiry = 300;
+    _expiryTimer?.cancel();
+    _expiryTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_secondsToExpiry > 0) {
+        setState(() => _secondsToExpiry--);
+      } else {
+        _resetToEmailStep('Code expired. Please request a new one.');
+      }
+    });
+  }
+
+  void _startResendCooldownTimer() {
+    _secondsToResend = 30;
+    _resendTimer?.cancel();
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_secondsToResend > 0) {
+        setState(() => _secondsToResend--);
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
+  void _resetToEmailStep(String? errorMessage) {
+    _expiryTimer?.cancel();
+    _resendTimer?.cancel();
+    setState(() {
+      _otpSent = false;
+      _otpController.clear();
+      _errorMessage = errorMessage;
+      _secondsToResend = 0;
+      _resendCount = 0; // Reset resend count when going back to email step
+    });
+  }
+
+  String _formatTime(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _sendCode({bool isResend = false}) async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _errorMessage = 'Please enter a valid email address.');
+      return;
+    }
+
+    if (isResend && _resendCount >= _maxResends) {
+      setState(
+        () => _errorMessage =
+            'Maximum resend limit reached. Please try again later.',
+      );
+      return;
+    }
+
+    setState(() {
+      _isSending = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final success = await SyncService.sendOtp(email, purpose: 'recover');
+
+      if (!mounted) return;
+
+      if (success) {
+        setState(() {
+          _isSending = false;
+          _otpSent = true;
+          _errorMessage = null;
+          if (isResend) _resendCount++;
+          _otpController.clear(); // Clear OTP field on new code send
+        });
+        _startExpiryTimer();
+        _startResendCooldownTimer();
+      } else {
+        setState(() {
+          _isSending = false;
+          _errorMessage = 'Failed to send code. Please try again.';
+        });
+      }
+    } catch (e) {
+      debugPrint('Error sending OTP: $e');
+      if (mounted) {
+        setState(() {
+          _isSending = false;
+          _errorMessage = 'An unexpected error occurred: $e';
+        });
+      }
+    }
+  }
+
+  Future<void> _verifyAndRecover() async {
+    final email = _emailController.text.trim();
+    final otp = _otpController.text.trim();
+
+    if (otp.length != 6) {
+      setState(() => _errorMessage = 'Please enter the 6-digit code.');
+      return;
+    }
+
+    setState(() {
+      _isVerifying = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final result = await SyncService.verifyOtp(
+        email,
+        otp,
+        purpose: 'recover',
+      );
+
+      if (!mounted) return;
+
+      if (result != null && result['success'] == true) {
+        // Code verified, now find the device ID
+        final deviceId = await SyncService.recoverByEmail(email);
+
+        if (!mounted) return;
+
+        if (deviceId != null) {
+          Navigator.pop(context); // Close dialog
+          await widget.onRecover(email, deviceId);
+        } else {
+          setState(() {
+            _isVerifying = false;
+            _errorMessage = 'No account backup found for this email address.';
+          });
+        }
+      } else {
+        // Verification failed
+        final code = result?['code'] as String?;
+        if (code == 'OTP_MAX_ATTEMPTS') {
+          _resetToEmailStep('Too many attempts. Please request a new code.');
+        } else {
+          final remaining = result?['attemptsRemaining'] as int?;
+          setState(() {
+            _isVerifying = false;
+            _errorMessage = remaining != null
+                ? 'Invalid code. $remaining attempts remaining.'
+                : 'Invalid code. Please try again.';
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error verifying OTP or recovering account: $e');
+      if (mounted) {
+        setState(() {
+          _isVerifying = false;
+          _errorMessage = 'An error occurred during verification.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: context.colors.surface,
+      title: Text(_otpSent ? 'Verify Email' : 'Recover Account'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!_otpSent) ...[
+            Text(
+              'Enter the email address used to backup your wardrobe:',
+              style: AppTypography.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _emailController,
+              decoration: InputDecoration(
+                hintText: 'your@email.com',
+                filled: true,
+                fillColor: context.colors.surfaceLight,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              keyboardType: TextInputType.emailAddress,
+              enabled: !_isSending,
+              onSubmitted: (_) => _sendCode(),
+            ),
+          ] else ...[
+            Text(
+              'Enter the 6-digit code sent to:',
+              style: AppTypography.bodyMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _emailController.text.trim(),
+              style: AppTypography.bodyMedium.copyWith(
+                color: context.accentColor,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _otpController,
+              decoration: InputDecoration(
+                hintText: 'Code',
+                filled: true,
+                fillColor: context.colors.surfaceLight,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                counterText: '',
+              ),
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              enabled: !_isVerifying,
+              onSubmitted: (_) => _verifyAndRecover(),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed:
+                      (_isSending ||
+                          _secondsToResend > 0 ||
+                          _resendCount >= _maxResends)
+                      ? null
+                      : () => _sendCode(isResend: true),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    minimumSize: Size.zero,
+                  ),
+                  child: Text(
+                    _resendCount >= _maxResends
+                        ? 'Limit reached'
+                        : _secondsToResend > 0
+                        ? 'Resend code in ${_formatTime(_secondsToResend)}'
+                        : 'Resend code',
+                    style: AppTypography.bodySmall.copyWith(
+                      color:
+                          (_isSending ||
+                              _secondsToResend > 0 ||
+                              _resendCount >= _maxResends)
+                          ? context.colors.textTertiary
+                          : context.accentColor,
+                    ),
+                  ),
+                ),
+                Text(
+                  _formatTime(_secondsToExpiry),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: _secondsToExpiry < 60
+                        ? AppColors.error
+                        : context.colors.textSecondary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ],
+
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.error.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: AppColors.error,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _errorMessage!,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        if (_otpSent)
+          TextButton(
+            onPressed: () {
+              if (_isVerifying || _isSending) return;
+              _resetToEmailStep(null);
+            },
+            child: const Text('Back'),
+          )
+        else
+          TextButton(
+            onPressed: _isSending ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+
+        if (!_otpSent)
+          ElevatedButton(
+            onPressed: _isSending ? null : () => _sendCode(),
+            child: _isSending
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Text('Next'),
+          )
+        else
+          ElevatedButton(
+            onPressed: _isVerifying ? null : () => _verifyAndRecover(),
+            child: _isVerifying
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Text('Verify'),
+          ),
+      ],
     );
   }
 }

@@ -576,13 +576,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   }
 
   Future<void> _deleteItem() async {
+    final deletedItem = _item;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+
     await DatabaseService.deleteClothingItem(_item.id);
+
     if (mounted) {
-      Navigator.of(context).pop();
-      context.showSnackBarNow(
-        const SnackBar(
-          content: Text('Item deleted'),
-          backgroundColor: AppColors.success,
+      nav.pop();
+      scaffoldMessenger.clearSnackBars();
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: const Text('Item deleted'),
+          backgroundColor: AppColors.info,
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: 'Undo',
+            textColor: Colors.white,
+            onPressed: () {
+              DatabaseService.saveClothingItem(deletedItem);
+            },
+          ),
         ),
       );
     }

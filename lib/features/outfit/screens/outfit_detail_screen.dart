@@ -359,7 +359,11 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
       return Container(
         color: context.colors.surfaceLight,
         child: Center(
-          child: Icon(Symbols.apparel, size: 64, color: context.colors.textTertiary),
+          child: Icon(
+            Symbols.apparel,
+            size: 64,
+            color: context.colors.textTertiary,
+          ),
         ),
       );
     }
@@ -403,7 +407,11 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: iconColor ?? context.colors.textPrimary),
+            Icon(
+              icon,
+              size: 14,
+              color: iconColor ?? context.colors.textPrimary,
+            ),
             const SizedBox(width: 4),
           ],
           Text(
@@ -500,9 +508,15 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     // Update outfit wear count
     _outfit.wear();
 
+    int newlyLaundryCount = 0;
+
     // Update each item's wear count
     for (final item in _items) {
+      final wasInLaundry = item.inLaundry;
       item.incrementWearCount();
+      if (item.inLaundry && !wasInLaundry) {
+        newlyLaundryCount++;
+      }
     }
 
     setState(() {
@@ -511,12 +525,25 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
     });
 
     if (mounted) {
-      context.showSnackBarNow(
-        const SnackBar(
-          content: Text('Outfit marked as worn!'),
-          backgroundColor: AppColors.success,
-        ),
-      );
+      if (newlyLaundryCount > 0) {
+        context.showSnackBarNow(
+          SnackBar(
+            content: Text(
+              newlyLaundryCount == 1
+                  ? '1 item now needs washing — check Laundry tab.'
+                  : '$newlyLaundryCount items now need washing — check Laundry tab.',
+            ),
+            backgroundColor: AppColors.warning,
+          ),
+        );
+      } else {
+        context.showSnackBarNow(
+          const SnackBar(
+            content: Text('Outfit marked as worn!'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
     }
   }
 
@@ -577,6 +604,22 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
   }
 
   Future<void> _shareOutfit() async {
+    for (final item in _items) {
+      if (!File(item.imagePath).existsSync()) {
+        if (mounted) {
+          context.showSnackBarNow(
+            const SnackBar(
+              content: Text(
+                'Cannot share: Some clothing items have missing images.',
+              ),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return;
+      }
+    }
+
     try {
       context.showSnackBarNow(
         const SnackBar(

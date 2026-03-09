@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -32,6 +33,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   bool _isVerifyingOtp = false;
   bool _emailVerified = false;
   String? _otpError;
+
+  Timer? _expiryTimer;
+  int _secondsToExpiry = 300; // 5 minutes
+
+  Timer? _resendTimer;
+  int _secondsToResend = 0; // 30 seconds cooldown
+  int _resendCount = 0;
+  final int _maxResends = 3;
+  String? _lastOtpEmail;
 
   // ─── Slide 2: Body & Style ────────────────────────────────────────────────
   final _ageController = TextEditingController();
@@ -100,12 +110,58 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     _feetController.dispose();
     _inchesController.dispose();
     _weightController.dispose();
+    _expiryTimer?.cancel();
+    _resendTimer?.cancel();
     super.dispose();
   }
 
   // ─── OTP helpers ─────────────────────────────────────────────────────────
 
-  Future<void> _sendOtp() async {
+  void _startExpiryTimer() {
+    _secondsToExpiry = 300;
+    _expiryTimer?.cancel();
+    _expiryTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_secondsToExpiry > 0) {
+        setState(() => _secondsToExpiry--);
+      } else {
+        _resetOtpState('Code expired. Please send a new code.');
+      }
+    });
+  }
+
+  void _startResendCooldownTimer() {
+    _secondsToResend = 30;
+    _resendTimer?.cancel();
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_secondsToResend > 0) {
+        setState(() => _secondsToResend--);
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
+  void _resetOtpState(String errorMessage) {
+    _expiryTimer?.cancel();
+    _resendTimer?.cancel();
+    setState(() {
+      _otpSent = false;
+      _otpController.clear();
+      _otpError = errorMessage;
+      _secondsToResend = 0;
+      _lastOtpEmail = null;
+    });
+  }
+
+  String _formatTime(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _sendOtp({bool isResend = false}) async {
     final email = _emailController.text.trim();
     if (email.isEmpty ||
         !email.contains('@') ||
@@ -114,10 +170,23 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       return;
     }
 
+    if (!isResend && _otpSent && _lastOtpEmail == email) {
+      // Prevent automatic resends (e.g., from onFocus loss) if already sent
+      return;
+    }
+
+    if (isResend && _resendCount >= _maxResends) {
+      setState(() => _otpError = 'Maximum resend limit reached.');
+      return;
+    }
+
     setState(() {
       _isSendingOtp = true;
       _otpError = null;
-      _otpSent = false;
+      if (!isResend) {
+        _otpSent = false;
+        _resendCount = 0;
+      }
     });
 
     final success = await SyncService.sendOtp(email, purpose: 'set_email');
@@ -127,6 +196,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       _isSendingOtp = false;
       if (success) {
         _otpSent = true;
+        _lastOtpEmail = email;
+        if (isResend) _resendCount++;
+        _startExpiryTimer();
+        _startResendCooldownTimer();
       } else {
         _otpError = 'Failed to send code — check your email address.';
       }
@@ -157,6 +230,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     if (result != null && result['success'] == true) {
       await SyncService.setRecoveryEmail(email);
       if (!mounted) return;
+      _expiryTimer?.cancel();
+      _resendTimer?.cancel();
       setState(() {
         _emailVerified = true;
         _otpSent = false;
@@ -346,7 +421,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             width: active ? 24 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: active ? context.accentColor : context.colors.surfaceBorder,
+              color: active
+                  ? context.accentColor
+                  : context.colors.surfaceBorder,
               borderRadius: BorderRadius.circular(4),
             ),
           );
@@ -510,11 +587,28 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Enter the 6-digit code sent to ${_emailController.text.trim()}',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: context.colors.textSecondary,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Enter the 6-digit code sent to ${_emailController.text.trim()}',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: context.colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _formatTime(_secondsToExpiry),
+                            style: AppTypography.bodySmall.copyWith(
+                              color: _secondsToExpiry < 60
+                                  ? AppColors.error
+                                  : context.colors.textTertiary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -557,15 +651,29 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       ),
                       const SizedBox(height: 4),
                       TextButton(
-                        onPressed: _isSendingOtp ? null : _sendOtp,
+                        onPressed:
+                            (_isSendingOtp ||
+                                _secondsToResend > 0 ||
+                                _resendCount >= _maxResends)
+                            ? null
+                            : () => _sendOtp(isResend: true),
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text(
-                          'Resend code',
+                          _resendCount >= _maxResends
+                              ? 'Limit reached'
+                              : _secondsToResend > 0
+                              ? 'Resend code in ${_formatTime(_secondsToResend)}'
+                              : 'Resend code',
                           style: AppTypography.bodySmall.copyWith(
-                            color: context.accentColor,
+                            color:
+                                (_isSendingOtp ||
+                                    _secondsToResend > 0 ||
+                                    _resendCount >= _maxResends)
+                                ? context.colors.textTertiary
+                                : context.accentColor,
                           ),
                         ),
                       ),

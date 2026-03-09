@@ -276,8 +276,27 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
       if (mounted) {
         context.showSnackBarNow(
           SnackBar(
-            content: Text('Added $savedCount item(s) to wardrobe'),
+            content: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle,
+                  color: Colors.white,
+                ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Awesome! Added $savedCount item(s) to your wardrobe.',
+                  ),
+                ),
+              ],
+            ),
             backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            margin: const EdgeInsets.all(16),
+            duration: const Duration(seconds: 4),
           ),
         );
 
@@ -423,7 +442,9 @@ class _ItemGridReviewScreenState extends State<ItemGridReviewScreen> {
               ),
               decoration: BoxDecoration(
                 color: context.colors.surface,
-                border: Border(top: BorderSide(color: context.colors.surfaceBorder)),
+                border: Border(
+                  top: BorderSide(color: context.colors.surfaceBorder),
+                ),
               ),
               child: SafeArea(
                 top: false,
