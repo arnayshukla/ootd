@@ -63,10 +63,7 @@ class TourService {
   /// position-based target (caller provides [targetPosition] instead).
   ///
   /// [onSpotlightTap] — optional callback fired when the user taps the
-  /// spotlighted area.
-  ///
-  /// [onActionTap] — optional callback fired when the user taps the primary CTA button
-  /// in the tooltip card.
+  /// spotlighted area. The caller provides the exact action (e.g. navigate).
   void showTipIfNeeded(
     AppTip tip,
     BuildContext context, {
@@ -74,7 +71,6 @@ class TourService {
     TargetPosition? targetPosition,
     bool Function()? condition,
     VoidCallback? onSpotlightTap,
-    VoidCallback? onActionTap,
   }) {
     if (hasSeen(tip)) return;
     if (condition != null && !condition()) return;
@@ -108,8 +104,11 @@ class TourService {
             onAction: () {
               controller.next();
               markTipSeen(tip);
-              if (onActionTap != null) {
-                Future.delayed(const Duration(milliseconds: 300), onActionTap);
+              if (onSpotlightTap != null) {
+                Future.delayed(
+                  const Duration(milliseconds: 300),
+                  onSpotlightTap,
+                );
               }
             },
             isLast: true,
