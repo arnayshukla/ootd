@@ -11,6 +11,7 @@ import '../../../models/user_profile.dart';
 import '../../wardrobe/screens/profile_edit_screen.dart';
 import 'generate_outfit_screen.dart';
 import 'dart:io';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'outfit_detail_screen.dart';
 
 class OutfitScreen extends ConsumerStatefulWidget {
@@ -31,12 +32,17 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final savedOutfits = DatabaseService.getAllOutfits();
-
     return Scaffold(
-      body: savedOutfits.isEmpty
-          ? _buildEmptyState()
-          : _buildOutfitGrid(savedOutfits),
+      body: ValueListenableBuilder<Box<Outfit>>(
+        valueListenable: DatabaseService.outfitBox.listenable(),
+        builder: (context, box, _) {
+          final savedOutfits = DatabaseService.getAllOutfits();
+
+          return savedOutfits.isEmpty
+              ? _buildEmptyState()
+              : _buildOutfitGrid(savedOutfits);
+        },
+      ),
       floatingActionButton:
           FloatingActionButton.extended(
                 key: _fabKey,

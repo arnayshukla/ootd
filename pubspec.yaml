@@ -69,6 +69,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/images/app_icon.png"
+  image_padding: 24 # Shrinks the square icon slightly so it perfectly fits inside Android's adaptive circle mask
   adaptive_icon_background: "#8B5CF6"
   adaptive_icon_foreground: "assets/images/app_icon.png"
 

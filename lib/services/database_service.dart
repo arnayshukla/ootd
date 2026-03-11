@@ -12,6 +12,9 @@ class DatabaseService {
   static late Box<ClothingItem> _clothingItemsBox;
   static late Box<Outfit> _outfitsBox;
 
+  // Public getters for value listenable builders
+  static Box<Outfit> get outfitBox => _outfitsBox;
+
   static const String _userProfileKey = 'current_user';
 
   /// Opens a Hive box, recovering silently if the stored binary data is
