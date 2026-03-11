@@ -76,6 +76,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 MaterialPageRoute(builder: (_) => const WardrobeSetupScreen()),
               );
             },
+            onActionTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WardrobeSetupScreen()),
+              );
+            },
           );
           break;
         case 1:
@@ -85,6 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             targetKey: TourService.instance.createOutfitFabKey,
             condition: () => DatabaseService.getClothingItemsCount() > 0,
             onSpotlightTap: () => _navigateToGenerateOutfit(),
+            onActionTap: () => _navigateToGenerateOutfit(),
           );
           break;
         case 3:
@@ -131,6 +137,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 context,
                 targetKey: TourService.instance.settingsIconKey,
                 onSpotlightTap: () async {
+                  final navigator = Navigator.of(context);
+                  var profile = await DatabaseService.getUserProfile();
+                  profile ??= UserProfile(
+                    name: '',
+                    age: 0,
+                    height: 0,
+                    weight: 0,
+                    onboardingComplete: true,
+                  );
+                  // ignore: use_build_context_synchronously
+                  if (!context.mounted) return;
+                  navigator.push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ProfileEditScreen(currentProfile: profile!),
+                    ),
+                  );
+                  _loadUserProfile();
+                },
+                onActionTap: () async {
                   final navigator = Navigator.of(context);
                   var profile = await DatabaseService.getUserProfile();
                   profile ??= UserProfile(
