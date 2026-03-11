@@ -48,6 +48,7 @@ const userSchema = new mongoose.Schema({
         city: String,
         timezone: String,
         region: String,
+        ll: [Number], // [latitude, longitude]
     },
 
     // Aggregate stats (updated on sync)
