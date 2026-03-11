@@ -271,7 +271,7 @@ class SyncService {
           'outfitRepeatCount': profile?.defaultOutfitRepeatCount ?? 3,
         },
         'metadata': {
-          'appVersion': '2.0.0',
+          'appVersion': AppConstants.appVersion,
           'platform': Platform.isIOS ? 'ios' : 'android',
         },
       };
