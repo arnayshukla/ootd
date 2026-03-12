@@ -8,6 +8,7 @@ const validateApiKey = require('./middleware/apiKey');
 const { authenticateJWT } = require('./middleware/jwt');
 const resolveGeoIP = require('./middleware/geoip');
 const { updateGeoIPDatabase } = require('./utils/geoipUpdate');
+const verifyAppCheckToken = require('./middleware/appCheck');
 
 // Route imports
 const userRoutes = require('./routes/user');
@@ -124,11 +125,11 @@ app.use('/api/wardrobe', wardrobeRoutes);
 // Outfit routes — apply stricter AI rate limit on /generate BEFORE mounting router
 // (aiLimiter must run first; the router handles and responds, so middleware
 //  mounted after the router is unreachable)
-app.use('/api/outfits/generate', aiLimiter);
+app.use('/api/outfits/generate', aiLimiter, verifyAppCheckToken);
 app.use('/api/outfits', outfitRoutes);
 
 // Trip routes (AI heavy)
-app.use('/api/trips/pack', aiLimiter);
+app.use('/api/trips/pack', aiLimiter, verifyAppCheckToken);
 app.use('/api/trips', tripRoutes);
 
 // Storage routes (R2 image backup)
