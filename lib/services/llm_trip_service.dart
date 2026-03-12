@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../core/config/api_config.dart';
 import '../models/clothing_item.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'analytics_service.dart';
 import 'auth_service.dart';
 import 'database_service.dart';
@@ -142,6 +143,15 @@ class LLMTripService {
     AppLogger.d('LLM: Calling trip pack API at ${ApiConfig.backendUrl}...');
 
     final headers = await AuthService.authHeaders();
+
+    try {
+      final appCheckToken = await FirebaseAppCheck.instance.getToken();
+      if (appCheckToken != null) {
+        headers['X-Firebase-AppCheck'] = appCheckToken;
+      }
+    } catch (e) {
+      AppLogger.w('Failed to get AppCheck token: $e');
+    }
 
     final response = await http.post(
       Uri.parse('${ApiConfig.backendUrl}/api/trips/pack'),
