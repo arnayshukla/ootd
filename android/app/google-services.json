@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "604931955130",
+    "project_id": "ootd-4dd1a",
+    "storage_bucket": "ootd-4dd1a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:604931955130:android:5b7129b290054b4f216583",
+        "android_client_info": {
+          "package_name": "com.anar.ootd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCYaJls6LMnK17oRYVdavuiJmY-Lr1cre0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
