@@ -9,6 +9,7 @@ import '../../../services/database_service.dart';
 import '../../../services/sync_service.dart';
 import '../../../services/tour_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
+import '../../onboarding/screens/add_items_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
 import '../../outfit/screens/generate_outfit_screen.dart';
 import '../../laundry/screens/laundry_screen.dart';
@@ -73,7 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             condition: () => DatabaseService.getClothingItemsCount() == 0,
             onSpotlightTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WardrobeSetupScreen()),
+                MaterialPageRoute(builder: (_) => const WardrobeSetupScreen(mode: AddItemsMode.onboardingBulk)),
               );
             },
           );
