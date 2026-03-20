@@ -189,19 +189,19 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       }
     });
 
-    final success = await SyncService.sendOtp(email, purpose: 'set_email');
+    final errorMessage = await SyncService.sendOtp(email, purpose: 'set_email');
     if (!mounted) return;
 
     setState(() {
       _isSendingOtp = false;
-      if (success) {
+      if (errorMessage == null) {
         _otpSent = true;
         _lastOtpEmail = email;
         if (isResend) _resendCount++;
         _startExpiryTimer();
         _startResendCooldownTimer();
       } else {
-        _otpError = 'Failed to send code — check your email address.';
+        _otpError = errorMessage;
       }
     });
   }

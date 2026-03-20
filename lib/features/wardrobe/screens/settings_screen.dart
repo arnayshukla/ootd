@@ -755,11 +755,11 @@ class _RecoveryDialogState extends State<_RecoveryDialog> {
     });
 
     try {
-      final success = await SyncService.sendOtp(email, purpose: 'recover');
+      final errorMessage = await SyncService.sendOtp(email, purpose: 'recover');
 
       if (!mounted) return;
 
-      if (success) {
+      if (errorMessage == null) {
         setState(() {
           _isSending = false;
           _otpSent = true;
@@ -772,7 +772,7 @@ class _RecoveryDialogState extends State<_RecoveryDialog> {
       } else {
         setState(() {
           _isSending = false;
-          _errorMessage = 'Failed to send code. Please try again.';
+          _errorMessage = errorMessage;
         });
       }
     } catch (e) {

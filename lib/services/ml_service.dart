@@ -207,9 +207,11 @@ class MlService {
   /// Initialize the segmentation model
   static Future<bool> init() async {
     try {
-      _segmentationInterpreter = await Interpreter.fromAsset(
-        _segmentationModelPath,
-      );
+      // FIX: Do not use .fromAsset because it uses mmap(), which crashes hard on 
+      // Apple App Store binaries encrypted with FairPlay DRM. Load into memory buffer first!
+      final asset = await rootBundle.load(_segmentationModelPath);
+      _segmentationInterpreter = Interpreter.fromBuffer(asset.buffer.asUint8List());
+      
       AppLogger.d('MlService: Segmentation model loaded successfully');
       return true;
     } catch (e) {
@@ -224,9 +226,9 @@ class MlService {
   /// Initialize fashion classifier model
   static Future<bool> initFashionClassifier() async {
     try {
-      _classifierInterpreter = await Interpreter.fromAsset(
-        _classifierModelPath,
-      );
+      final asset = await rootBundle.load(_classifierModelPath);
+      _classifierInterpreter = Interpreter.fromBuffer(asset.buffer.asUint8List());
+      
       AppLogger.d('MlService: Fashion classifier loaded successfully');
       return true;
     } catch (e) {

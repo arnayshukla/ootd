@@ -629,9 +629,9 @@ class SyncService {
     syncOutfits();
   }
 
-  /// Send OTP for email verification or recovery
-  static Future<bool> sendOtp(String email, {required String purpose}) async {
-    if (!ApiConfig.isConfigured) return false;
+  /// Send OTP for email verification or recovery. Returns null on success, or an error message on failure.
+  static Future<String?> sendOtp(String email, {required String purpose}) async {
+    if (!ApiConfig.isConfigured) return 'Cloud sync is not configured.';
 
     try {
       final response = await http
@@ -642,10 +642,19 @@ class SyncService {
           )
           .timeout(const Duration(seconds: 15));
 
-      return response.statusCode == 200;
+      if (response.statusCode == 200) {
+        return null; // Success
+      } else {
+        try {
+          final data = jsonDecode(response.body);
+          return data['error'] ?? 'Failed to send code. Please try again.';
+        } catch (_) {
+          return 'Error ${response.statusCode}: Failed to send code.';
+        }
+      }
     } catch (e) {
       AppLogger.e('SyncService: Send OTP error: $e');
-      return false;
+      return 'Network error or server unreachable.';
     }
   }
 

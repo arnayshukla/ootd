@@ -38,10 +38,14 @@ void main() async {
   };
 
   await Firebase.initializeApp();
-  await FirebaseAppCheck.instance.activate(
-    androidProvider: AndroidProvider.playIntegrity,
-    appleProvider: AppleProvider.deviceCheck,
-  );
+  try {
+    await FirebaseAppCheck.instance.activate(
+      androidProvider: AndroidProvider.playIntegrity,
+      appleProvider: AppleProvider.deviceCheck,
+    );
+  } catch (e) {
+    debugPrint('OOTD WARNING: FirebaseAppCheck failed to activate: $e');
+  }
 
   await Hive.initFlutter();
   Hive.registerAdapter(UserProfileAdapter());
