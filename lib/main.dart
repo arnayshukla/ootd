@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'core/theme/app_theme.dart';
 import 'models/user_profile.dart';
 import 'models/clothing_item.dart';
@@ -34,6 +36,16 @@ void main() async {
   FlutterError.onError = (details) {
     debugPrint('OOTD ERROR: ${details.exceptionAsString()}');
   };
+
+  await Firebase.initializeApp();
+  try {
+    await FirebaseAppCheck.instance.activate(
+      androidProvider: AndroidProvider.playIntegrity,
+      appleProvider: AppleProvider.deviceCheck,
+    );
+  } catch (e) {
+    debugPrint('OOTD WARNING: FirebaseAppCheck failed to activate: $e');
+  }
 
   await Hive.initFlutter();
   Hive.registerAdapter(UserProfileAdapter());

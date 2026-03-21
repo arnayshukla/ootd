@@ -7,7 +7,12 @@ import '../../wardrobe/screens/home_screen.dart';
 import 'add_items_screen.dart';
 
 class WardrobeSetupScreen extends ConsumerStatefulWidget {
-  const WardrobeSetupScreen({super.key});
+  final AddItemsMode mode;
+
+  const WardrobeSetupScreen({
+    super.key,
+    this.mode = AddItemsMode.standardAdd,
+  });
 
   @override
   ConsumerState<WardrobeSetupScreen> createState() =>
@@ -250,7 +255,10 @@ class _WardrobeSetupScreenState extends ConsumerState<WardrobeSetupScreen> {
     Navigator.of(context).push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            AddItemsScreen(useFullBodyPhoto: _selectedOption == 1),
+            AddItemsScreen(
+              useFullBodyPhoto: _selectedOption == 1,
+              mode: widget.mode,
+            ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },

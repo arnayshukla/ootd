@@ -1,0 +1,22 @@
+default_platform(:android)
+
+platform :android do
+  desc "Submit a new Beta Build to Google Play Internal Track"
+  lane :beta do
+    upload_to_play_store(
+      track: 'internal',
+      aab: '../build/app/outputs/bundle/release/app-release.aab'
+    )
+  end
+
+  desc "Submit a new Release Build to Google Play Production Track"
+  lane :release do
+    upload_to_play_store(
+      track: 'production',
+      aab: '../build/app/outputs/bundle/release/app-release.aab',
+      # Set these to false if you drop manual screenshots into fastlane/metadata/android/en-US/images/phoneScreenshots/
+      skip_upload_screenshots: true,
+      skip_upload_images: true
+    )
+  end
+end

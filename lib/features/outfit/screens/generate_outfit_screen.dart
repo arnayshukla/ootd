@@ -10,6 +10,7 @@ import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/llm_outfit_service.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
+import '../../onboarding/screens/add_items_screen.dart';
 import '../../wardrobe/screens/profile_edit_screen.dart';
 import '../../../models/user_profile.dart';
 import 'outfit_results_screen.dart';
@@ -86,7 +87,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const WardrobeSetupScreen(),
+                      builder: (_) => const WardrobeSetupScreen(mode: AddItemsMode.onboardingBulk),
                     ),
                   );
                 },
@@ -228,7 +229,7 @@ class _GenerateOutfitScreenState extends ConsumerState<GenerateOutfitScreen> {
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const WardrobeSetupScreen(),
+                    builder: (_) => const WardrobeSetupScreen(mode: AddItemsMode.onboardingBulk),
                   ),
                 ),
               ),

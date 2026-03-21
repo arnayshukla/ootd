@@ -15,10 +15,21 @@ import '../../wardrobe/screens/home_screen.dart';
 import '../../wardrobe/screens/item_review_screen.dart';
 import '../../wardrobe/screens/item_grid_review_screen.dart';
 
+enum AddItemsMode {
+  standardAdd,
+  onboardingBulk,
+  wardrobeCheck,
+}
+
 class AddItemsScreen extends ConsumerStatefulWidget {
   final bool useFullBodyPhoto;
+  final AddItemsMode mode;
 
-  const AddItemsScreen({super.key, this.useFullBodyPhoto = false});
+  const AddItemsScreen({
+    super.key, 
+    this.useFullBodyPhoto = false,
+    this.mode = AddItemsMode.standardAdd,
+  });
 
   @override
   ConsumerState<AddItemsScreen> createState() => _AddItemsScreenState();
@@ -40,11 +51,6 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
 
   bool get canComplete => itemsCount >= AppConstants.minClothingItems;
 
-  Future<bool> _checkOnboardingStatus() async {
-    final profile = await DatabaseService.getUserProfile();
-    return profile?.onboardingComplete ?? false;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -55,7 +61,7 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
-          if (canComplete)
+          if (canComplete && widget.mode == AddItemsMode.onboardingBulk)
             TextButton(
               onPressed: _completeOnboarding,
               child: Text(
@@ -70,11 +76,10 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Progress indicator (only show during onboarding)
-            FutureBuilder<bool>(
-              future: _checkOnboardingStatus(),
-              builder: (context, snapshot) {
-                final isOnboarding = !(snapshot.data ?? false);
+            // Progress indicator (only show during onboarding bulk mode)
+            Builder(
+              builder: (context) {
+                final isOnboarding = widget.mode == AddItemsMode.onboardingBulk;
                 if (!isOnboarding) return const SizedBox.shrink();
 
                 // Only show progress for:
@@ -124,10 +129,6 @@ class _AddItemsScreenState extends ConsumerState<AddItemsScreen> {
                           ],
                         ),
                       ),
-                      if (canComplete) ...[
-                        const SizedBox(width: 12),
-                        Icon(Icons.check_circle, color: AppColors.success),
-                      ],
                     ],
                   ),
                 ).animate().fadeIn(duration: 300.ms);
