@@ -61,3 +61,5 @@ cursor_files/
 *.apk
 *.aab
 *.ipa
+*.p8
+*.keystore

@@ -1,0 +1,37 @@
+default_platform(:ios)
+
+platform :ios do
+  before_all do
+    # Authenticate via App Store Connect API Key to bypass 2FA Apple ID prompts
+    if ENV["ASC_KEY_ID"] && ENV["ASC_ISSUER_ID"] && ENV["ASC_KEY_FILEPATH"]
+      app_store_connect_api_key(
+        key_id: ENV["ASC_KEY_ID"],
+        issuer_id: ENV["ASC_ISSUER_ID"],
+        key_filepath: ENV["ASC_KEY_FILEPATH"],
+        in_house: false
+      )
+    end
+  end
+  desc "Push a new beta build to TestFlight"
+  lane :beta do
+    # To use this, you would run `flutter build ipa --export-method ad-hoc` first
+    # or let Fastlane build it. For Flutter, it's safer to let Flutter build and Fastlane upload:
+    upload_to_testflight(
+      ipa: "../build/ios/ipa/ootd.ipa",
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Deploy a new version to the App Store"
+  lane :release do
+    upload_to_app_store(
+      ipa: "../build/ios/ipa/ootd.ipa",
+      submit_for_review: false, # Safely uploads it but waits for you to click submit on the website
+      # Set to false if you drop manual screenshots into fastlane/screenshots/en-US/
+      skip_screenshots: true,
+      skip_metadata: true,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false
+    )
+  end
+end

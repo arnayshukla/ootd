@@ -190,6 +190,10 @@ class _BoundingBox {
 
 /// ML Service for on-device clothing segmentation and classification using TFLite
 class MlService {
+  // Retain memory buffers so Dart GC doesn't free them while C++ TFLite uses them!
+  static Uint8List? _segmentationModelBuffer;
+  static Uint8List? _classifierModelBuffer;
+
   // Segmentation model
   static Interpreter? _segmentationInterpreter;
   static const String _segmentationModelPath =
@@ -210,7 +214,8 @@ class MlService {
       // FIX: Do not use .fromAsset because it uses mmap(), which crashes hard on 
       // Apple App Store binaries encrypted with FairPlay DRM. Load into memory buffer first!
       final asset = await rootBundle.load(_segmentationModelPath);
-      _segmentationInterpreter = Interpreter.fromBuffer(asset.buffer.asUint8List());
+      _segmentationModelBuffer = asset.buffer.asUint8List();
+      _segmentationInterpreter = Interpreter.fromBuffer(_segmentationModelBuffer!);
       
       AppLogger.d('MlService: Segmentation model loaded successfully');
       return true;
@@ -227,7 +232,8 @@ class MlService {
   static Future<bool> initFashionClassifier() async {
     try {
       final asset = await rootBundle.load(_classifierModelPath);
-      _classifierInterpreter = Interpreter.fromBuffer(asset.buffer.asUint8List());
+      _classifierModelBuffer = asset.buffer.asUint8List();
+      _classifierInterpreter = Interpreter.fromBuffer(_classifierModelBuffer!);
       
       AppLogger.d('MlService: Fashion classifier loaded successfully');
       return true;
