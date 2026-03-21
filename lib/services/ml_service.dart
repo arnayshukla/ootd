@@ -190,10 +190,6 @@ class _BoundingBox {
 
 /// ML Service for on-device clothing segmentation and classification using TFLite
 class MlService {
-  // Retain memory buffers so Dart GC doesn't free them while C++ TFLite uses them!
-  static Uint8List? _segmentationModelBuffer;
-  static Uint8List? _classifierModelBuffer;
-
   // Segmentation model
   static Interpreter? _segmentationInterpreter;
   static const String _segmentationModelPath =
@@ -208,14 +204,29 @@ class MlService {
   static const int _classifierInputSize = 224;
   static const int _classifierNumClasses = 27;
 
+  /// Safely copies an encrypted App Store asset to an unencrypted temporary file
+  /// to bypass FairPlay DRM mmap() crashes and Dart GC memory compaction bugs.
+  static Future<String> _getUnencryptedModelPath(String assetPath) async {
+    // We use getApplicationSupportDirectory() instead of Documents directory
+    // so Apple doesn't reject the app for backing up 50MB models to iCloud!
+    final supportDir = await getApplicationSupportDirectory();
+    final fileName = assetPath.split('/').last;
+    final file = File('${supportDir.path}/$fileName');
+
+    // Copy from encrypted bundle to unencrypted filesystem if it doesn't exist
+    if (!await file.exists()) {
+      AppLogger.d('MlService: Copying $fileName to local storage for safe inference...');
+      final asset = await rootBundle.load(assetPath);
+      await file.writeAsBytes(asset.buffer.asUint8List(), flush: true);
+    }
+    return file.path;
+  }
+
   /// Initialize the segmentation model
   static Future<bool> init() async {
     try {
-      // FIX: Do not use .fromAsset because it uses mmap(), which crashes hard on 
-      // Apple App Store binaries encrypted with FairPlay DRM. Load into memory buffer first!
-      final asset = await rootBundle.load(_segmentationModelPath);
-      _segmentationModelBuffer = asset.buffer.asUint8List();
-      _segmentationInterpreter = Interpreter.fromBuffer(_segmentationModelBuffer!);
+      final safePath = await _getUnencryptedModelPath(_segmentationModelPath);
+      _segmentationInterpreter = Interpreter.fromFile(File(safePath));
       
       AppLogger.d('MlService: Segmentation model loaded successfully');
       return true;
@@ -231,9 +242,8 @@ class MlService {
   /// Initialize fashion classifier model
   static Future<bool> initFashionClassifier() async {
     try {
-      final asset = await rootBundle.load(_classifierModelPath);
-      _classifierModelBuffer = asset.buffer.asUint8List();
-      _classifierInterpreter = Interpreter.fromBuffer(_classifierModelBuffer!);
+      final safePath = await _getUnencryptedModelPath(_classifierModelPath);
+      _classifierInterpreter = Interpreter.fromFile(File(safePath));
       
       AppLogger.d('MlService: Fashion classifier loaded successfully');
       return true;
