@@ -188,14 +188,24 @@ class _BoundingBox {
   });
 }
 
+enum _ModelLoadStrategy { buffer, file }
+
 /// ML Service for on-device clothing segmentation and classification using TFLite
 class MlService {
+  // Keep model bytes alive when using Interpreter.fromBuffer so Dart GC cannot
+  // reclaim the underlying memory while the native TFLite runtime is still
+  // reading from it during release-mode inference.
+  static Uint8List? _segmentationModelBuffer;
+  static Uint8List? _classifierModelBuffer;
+
   // Segmentation model
   static Interpreter? _segmentationInterpreter;
   static const String _segmentationModelPath =
       'assets/models/fashion_segmentation.tflite';
   static const int _segmentationInputSize = 256;
   static const int _segmentationNumClasses = 13;
+  static _ModelLoadStrategy _segmentationLoadStrategy =
+      _ModelLoadStrategy.buffer;
 
   // Classifier model
   static Interpreter? _classifierInterpreter;
@@ -203,54 +213,163 @@ class MlService {
       'assets/models/fashion_classifier.tflite';
   static const int _classifierInputSize = 224;
   static const int _classifierNumClasses = 27;
+  static _ModelLoadStrategy _classifierLoadStrategy =
+      _ModelLoadStrategy.buffer;
 
-  /// Safely copies an encrypted App Store asset to an unencrypted temporary file
-  /// to bypass FairPlay DRM mmap() crashes and Dart GC memory compaction bugs.
-  static Future<String> _getUnencryptedModelPath(String assetPath) async {
+  /// Load the model bytes directly from the asset bundle.
+  ///
+  /// This avoids asset mmap() behavior from `Interpreter.fromAsset`, which has
+  /// historically been fragile in App Store builds.
+  static Future<Uint8List> _loadModelBytes(String assetPath) async {
+    final asset = await rootBundle.load(assetPath);
+    return asset.buffer.asUint8List();
+  }
+
+  /// Copy the bundled model to Application Support and always overwrite it.
+  ///
+  /// Overwriting avoids stale/corrupt cached copies surviving across App Store
+  /// updates, which is especially important while we are iterating on release
+  /// fixes for iOS.
+  static Future<String> _copyModelToSupport(String assetPath) async {
     // We use getApplicationSupportDirectory() instead of Documents directory
     // so Apple doesn't reject the app for backing up 50MB models to iCloud!
     final supportDir = await getApplicationSupportDirectory();
+    await supportDir.create(recursive: true);
     final fileName = assetPath.split('/').last;
     final file = File('${supportDir.path}/$fileName');
+    final bytes = await _loadModelBytes(assetPath);
 
-    // Copy from encrypted bundle to unencrypted filesystem if it doesn't exist
-    if (!await file.exists()) {
-      AppLogger.d('MlService: Copying $fileName to local storage for safe inference...');
-      final asset = await rootBundle.load(assetPath);
-      await file.writeAsBytes(asset.buffer.asUint8List(), flush: true);
+    AppLogger.d('MlService: Refreshing $fileName in Application Support...');
+    await file.writeAsBytes(bytes, flush: true);
+
+    final writtenLength = await file.length();
+    if (writtenLength != bytes.lengthInBytes) {
+      throw StateError(
+        'Model copy length mismatch for $fileName '
+        '(expected ${bytes.lengthInBytes}, got $writtenLength)',
+      );
     }
+
     return file.path;
   }
 
-  /// Initialize the segmentation model
-  static Future<bool> init() async {
-    try {
-      final safePath = await _getUnencryptedModelPath(_segmentationModelPath);
-      _segmentationInterpreter = Interpreter.fromFile(File(safePath));
-      
-      AppLogger.d('MlService: Segmentation model loaded successfully');
-      return true;
-    } catch (e) {
-      AppLogger.d('MlService: Failed to load segmentation model: $e');
-      return false;
+  static Future<void> _disposeSegmentationInterpreter() async {
+    _segmentationInterpreter?.close();
+    _segmentationInterpreter = null;
+  }
+
+  static Future<void> _disposeClassifierInterpreter() async {
+    _classifierInterpreter?.close();
+    _classifierInterpreter = null;
+  }
+
+  static Future<void> _loadSegmentationWithStrategy(
+    _ModelLoadStrategy strategy,
+  ) async {
+    await _disposeSegmentationInterpreter();
+
+    switch (strategy) {
+      case _ModelLoadStrategy.buffer:
+        _segmentationModelBuffer = await _loadModelBytes(_segmentationModelPath);
+        _segmentationInterpreter = Interpreter.fromBuffer(
+          _segmentationModelBuffer!,
+        );
+        break;
+      case _ModelLoadStrategy.file:
+        _segmentationModelBuffer = null;
+        final safePath = await _copyModelToSupport(_segmentationModelPath);
+        _segmentationInterpreter = Interpreter.fromFile(File(safePath));
+        break;
     }
+  }
+
+  static Future<void> _loadClassifierWithStrategy(
+    _ModelLoadStrategy strategy,
+  ) async {
+    await _disposeClassifierInterpreter();
+
+    switch (strategy) {
+      case _ModelLoadStrategy.buffer:
+        _classifierModelBuffer = await _loadModelBytes(_classifierModelPath);
+        _classifierInterpreter = Interpreter.fromBuffer(_classifierModelBuffer!);
+        break;
+      case _ModelLoadStrategy.file:
+        _classifierModelBuffer = null;
+        final safePath = await _copyModelToSupport(_classifierModelPath);
+        _classifierInterpreter = Interpreter.fromFile(File(safePath));
+        break;
+    }
+  }
+
+  static List<_ModelLoadStrategy> _attemptOrder(
+    _ModelLoadStrategy preferred,
+  ) => preferred == _ModelLoadStrategy.buffer
+      ? const [_ModelLoadStrategy.buffer, _ModelLoadStrategy.file]
+      : const [_ModelLoadStrategy.file, _ModelLoadStrategy.buffer];
+
+  static Future<bool> _initSegmentation({
+    bool forceReload = false,
+    _ModelLoadStrategy? preferredStrategy,
+  }) async {
+    if (_segmentationInterpreter != null && !forceReload) return true;
+
+    final preferred = preferredStrategy ?? _segmentationLoadStrategy;
+    for (final strategy in _attemptOrder(preferred)) {
+      try {
+        await _loadSegmentationWithStrategy(strategy);
+        _segmentationLoadStrategy = strategy;
+        AppLogger.d(
+          'MlService: Segmentation model loaded successfully via ${strategy.name}',
+        );
+        return true;
+      } catch (e, st) {
+        AppLogger.w(
+          'MlService: Failed to load segmentation model via ${strategy.name}',
+          error: e,
+          stackTrace: st,
+        );
+      }
+    }
+    return false;
+  }
+
+  /// Initialize the segmentation model
+  static Future<bool> init({bool forceReload = false}) async {
+    return _initSegmentation(forceReload: forceReload);
   }
 
   /// Check if segmentation model is loaded
   static bool get isInitialized => _segmentationInterpreter != null;
 
-  /// Initialize fashion classifier model
-  static Future<bool> initFashionClassifier() async {
-    try {
-      final safePath = await _getUnencryptedModelPath(_classifierModelPath);
-      _classifierInterpreter = Interpreter.fromFile(File(safePath));
-      
-      AppLogger.d('MlService: Fashion classifier loaded successfully');
-      return true;
-    } catch (e) {
-      AppLogger.d('MlService: Failed to load fashion classifier: $e');
-      return false;
+  static Future<bool> _initFashionClassifier({
+    bool forceReload = false,
+    _ModelLoadStrategy? preferredStrategy,
+  }) async {
+    if (_classifierInterpreter != null && !forceReload) return true;
+
+    final preferred = preferredStrategy ?? _classifierLoadStrategy;
+    for (final strategy in _attemptOrder(preferred)) {
+      try {
+        await _loadClassifierWithStrategy(strategy);
+        _classifierLoadStrategy = strategy;
+        AppLogger.d(
+          'MlService: Fashion classifier loaded successfully via ${strategy.name}',
+        );
+        return true;
+      } catch (e, st) {
+        AppLogger.w(
+          'MlService: Failed to load fashion classifier via ${strategy.name}',
+          error: e,
+          stackTrace: st,
+        );
+      }
     }
+    return false;
+  }
+
+  /// Initialize fashion classifier model
+  static Future<bool> initFashionClassifier({bool forceReload = false}) async {
+    return _initFashionClassifier(forceReload: forceReload);
   }
 
   /// Classify a segmented clothing item into detailed category
@@ -604,110 +723,29 @@ class MlService {
     }
 
     try {
-      final file = File(imagePath);
-      final bytes = await file.readAsBytes();
-      final originalImage = img.decodeImage(bytes);
-      if (originalImage == null) return [];
+      var items = await _segmentFullBodyPhotoOnce(imagePath);
 
-      // Resize for processing
-      final resizedImage = img.copyResize(
-        originalImage,
-        width: _segmentationInputSize,
-        height: _segmentationInputSize,
-        interpolation: img.Interpolation.linear,
-      );
+      // P0 hardening: App Store builds have shown "empty mask" / "no items"
+      // behavior depending on how the model was initialized. If we get no
+      // extracted items, reinitialize with the alternate strategy and retry once.
+      if (items.isEmpty) {
+        final fallbackStrategy =
+            _segmentationLoadStrategy == _ModelLoadStrategy.buffer
+            ? _ModelLoadStrategy.file
+            : _ModelLoadStrategy.buffer;
 
-      // Run segmentation
-      final input = _imageToFloat32(resizedImage);
-      final output = List.generate(
-        1,
-        (_) => List.generate(
-          _segmentationInputSize,
-          (_) => List.generate(
-            _segmentationInputSize,
-            (_) => List.filled(_segmentationNumClasses, 0.0),
-          ),
-        ),
-      );
+        AppLogger.w(
+          'MlService: Full-body segmentation returned 0 items via '
+          '${_segmentationLoadStrategy.name}; retrying via '
+          '${fallbackStrategy.name}',
+        );
 
-      _segmentationInterpreter!.run(input, output);
-      final mask = _processOutput(output[0]);
-
-      final items = <SegmentedItem>[];
-
-      // Define all clothing classes to extract (10 classes: indices 3-12)
-      // Each maps to: SegmentClass, fallback ClothingCategory
-      final clothingClasses = [
-        (SegmentClass.upperClothes, ClothingCategory.shirt, 'Upper Clothes'),
-        (SegmentClass.pants, ClothingCategory.pants, 'Pants'),
-        (SegmentClass.skirt, ClothingCategory.skirt, 'Skirt'),
-        (SegmentClass.dress, ClothingCategory.dress, 'Dress'),
-        (SegmentClass.shoes, ClothingCategory.shoes, 'Shoes'),
-        (SegmentClass.hat, ClothingCategory.hat, 'Hat'),
-        (SegmentClass.sunglasses, ClothingCategory.sunglasses, 'Sunglasses'),
-        (SegmentClass.bag, ClothingCategory.bag, 'Bag'),
-        (SegmentClass.belt, ClothingCategory.belt, 'Belt'),
-        (SegmentClass.scarf, ClothingCategory.scarf, 'Scarf'),
-      ];
-
-      // Extract each clothing class
-      final scaleX = originalImage.width / _segmentationInputSize;
-      final scaleY = originalImage.height / _segmentationInputSize;
-
-      for (final (segmentClass, fallbackCategory, label) in clothingClasses) {
-        final clothingMask = _createMask(mask, segmentClass.classIndex);
-        if (_hasMaskContent(clothingMask, segmentClass)) {
-          AppLogger.d('MlService: Extracting $label...');
-
-          // Get bounding box info
-          final bbox = _getBoundingBox(
-            clothingMask,
-            _segmentationInputSize,
-            _segmentationInputSize,
-            scaleX,
-            scaleY,
-            originalImage.width,
-            originalImage.height,
-          );
-          if (bbox == null) continue;
-
-          // Extract CLEAN crop for display (no pixelation!)
-          final cleanCrop = _extractCleanCrop(
-            originalImage,
-            clothingMask,
-            _segmentationInputSize,
-            _segmentationInputSize,
-          );
-          if (cleanCrop == null) continue;
-
-          // Classifier with sanity check for upper_clothes
-          // Rejects invalid predictions (handbag, flip flops, etc.)
-          ClothingCategory? classifiedCategory;
-          if (segmentClass == SegmentClass.upperClothes) {
-            classifiedCategory = await _classifyUpperClothes(cleanCrop);
-            if (classifiedCategory != null) {
-              AppLogger.d('MlService: Classifier → ${classifiedCategory.name}');
-            } else {
-              AppLogger.w(
-                'MlService: Classifier failed/rejected, using fallback',
-              );
-            }
-          }
-
-          // Save the CLEAN crop for display
-          final path = await _saveExtractedItem(cleanCrop);
-          if (path != null) {
-            final category = classifiedCategory ?? fallbackCategory;
-            items.add(
-              SegmentedItem(
-                imagePath: path,
-                suggestedCategory: category,
-                detailedType: null, // Using heuristics, not classifier
-                dominantColor: await _extractDominantColor(cleanCrop),
-              ),
-            );
-            AppLogger.d('MlService: Extracted $label → ${category.name}');
-          }
+        final reloaded = await _initSegmentation(
+          forceReload: true,
+          preferredStrategy: fallbackStrategy,
+        );
+        if (reloaded) {
+          items = await _segmentFullBodyPhotoOnce(imagePath);
         }
       }
 
@@ -717,6 +755,119 @@ class MlService {
       AppLogger.e('MlService: Full body segmentation error: $e');
       return [];
     }
+  }
+
+  static Future<List<SegmentedItem>> _segmentFullBodyPhotoOnce(
+    String imagePath,
+  ) async {
+    final file = File(imagePath);
+    final bytes = await file.readAsBytes();
+    final originalImage = img.decodeImage(bytes);
+    if (originalImage == null) return [];
+
+    // Resize for processing
+    final resizedImage = img.copyResize(
+      originalImage,
+      width: _segmentationInputSize,
+      height: _segmentationInputSize,
+      interpolation: img.Interpolation.linear,
+    );
+
+    // Run segmentation
+    final input = _imageToFloat32(resizedImage);
+    final output = List.generate(
+      1,
+      (_) => List.generate(
+        _segmentationInputSize,
+        (_) => List.generate(
+          _segmentationInputSize,
+          (_) => List.filled(_segmentationNumClasses, 0.0),
+        ),
+      ),
+    );
+
+    _segmentationInterpreter!.run(input, output);
+    final mask = _processOutput(output[0]);
+
+    final items = <SegmentedItem>[];
+
+    // Define all clothing classes to extract (10 classes: indices 3-12)
+    // Each maps to: SegmentClass, fallback ClothingCategory
+    final clothingClasses = [
+      (SegmentClass.upperClothes, ClothingCategory.shirt, 'Upper Clothes'),
+      (SegmentClass.pants, ClothingCategory.pants, 'Pants'),
+      (SegmentClass.skirt, ClothingCategory.skirt, 'Skirt'),
+      (SegmentClass.dress, ClothingCategory.dress, 'Dress'),
+      (SegmentClass.shoes, ClothingCategory.shoes, 'Shoes'),
+      (SegmentClass.hat, ClothingCategory.hat, 'Hat'),
+      (SegmentClass.sunglasses, ClothingCategory.sunglasses, 'Sunglasses'),
+      (SegmentClass.bag, ClothingCategory.bag, 'Bag'),
+      (SegmentClass.belt, ClothingCategory.belt, 'Belt'),
+      (SegmentClass.scarf, ClothingCategory.scarf, 'Scarf'),
+    ];
+
+    // Extract each clothing class
+    final scaleX = originalImage.width / _segmentationInputSize;
+    final scaleY = originalImage.height / _segmentationInputSize;
+
+    for (final (segmentClass, fallbackCategory, label) in clothingClasses) {
+      final clothingMask = _createMask(mask, segmentClass.classIndex);
+      if (_hasMaskContent(clothingMask, segmentClass)) {
+        AppLogger.d('MlService: Extracting $label...');
+
+        // Get bounding box info
+        final bbox = _getBoundingBox(
+          clothingMask,
+          _segmentationInputSize,
+          _segmentationInputSize,
+          scaleX,
+          scaleY,
+          originalImage.width,
+          originalImage.height,
+        );
+        if (bbox == null) continue;
+
+        // Extract CLEAN crop for display (no pixelation!)
+        final cleanCrop = _extractCleanCrop(
+          originalImage,
+          clothingMask,
+          _segmentationInputSize,
+          _segmentationInputSize,
+        );
+        if (cleanCrop == null) continue;
+
+        // Classifier with sanity check for upper_clothes
+        // Rejects invalid predictions (handbag, flip flops, etc.)
+        ClothingCategory? classifiedCategory;
+        if (segmentClass == SegmentClass.upperClothes) {
+          classifiedCategory = await _classifyUpperClothes(cleanCrop);
+          if (classifiedCategory != null) {
+            AppLogger.d('MlService: Classifier -> ${classifiedCategory.name}');
+          } else {
+            AppLogger.w(
+              'MlService: Classifier failed/rejected, using fallback',
+            );
+          }
+        }
+
+        // Save the CLEAN crop for display
+        final path = await _saveExtractedItem(cleanCrop);
+        if (path != null) {
+          final category = classifiedCategory ?? fallbackCategory;
+          items.add(
+            SegmentedItem(
+              imagePath: path,
+              suggestedCategory: category,
+              detailedType: null, // Using heuristics, not classifier
+              dominantColor: await _extractDominantColor(cleanCrop),
+            ),
+          );
+          AppLogger.d('MlService: Extracted $label -> ${category.name}');
+        }
+      }
+    }
+
+    return items;
   }
 
   /// Convert image to Float32 input tensor [1, 256, 256, 3]
