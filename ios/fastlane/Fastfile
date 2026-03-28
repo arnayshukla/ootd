@@ -14,8 +14,6 @@ platform :ios do
   end
   desc "Push a new beta build to TestFlight"
   lane :beta do
-    # To use this, you would run `flutter build ipa --export-method ad-hoc` first
-    # or let Fastlane build it. For Flutter, it's safer to let Flutter build and Fastlane upload:
     upload_to_testflight(
       ipa: "../build/ios/ipa/ootd.ipa",
       skip_waiting_for_build_processing: true
