@@ -25,6 +25,31 @@ final DynamicLibrary _dylib = () {
   }
 
   if (Platform.isIOS) {
+    // TensorFlowLiteC is a static xcframework whose symbols are linked INTO
+    // the TensorFlowLite.framework dynamic library (built from the
+    // TensorFlowLiteSwift CocoaPod). Note: the framework product name is
+    // "TensorFlowLite", NOT "TensorFlowLiteSwift" or "TensorFlowLiteC".
+    //
+    // We must dlopen that dynamic framework directly — DynamicLibrary.process()
+    // only searches the main executable, and the symbols aren't there.
+    final frameworks = [
+      'TensorFlowLite.framework/TensorFlowLite',       // CocoaPods product name
+      'TensorFlowLiteC.framework/TensorFlowLiteC',     // just in case
+      'TensorFlowLiteSwift.framework/TensorFlowLiteSwift',
+    ];
+    for (final fw in frameworks) {
+      try {
+        final lib = DynamicLibrary.open(fw);
+        // ignore: avoid_print
+        print('[tflite_flutter] Loaded $fw');
+        return lib;
+      } catch (e) {
+        // ignore: avoid_print
+        print('[tflite_flutter] Failed to load $fw: $e');
+      }
+    }
+    // ignore: avoid_print
+    print('[tflite_flutter] Falling back to DynamicLibrary.process()');
     return DynamicLibrary.process();
   }
 

@@ -29,6 +29,12 @@ if [ "$PLATFORM" = "both" ] || [ "$PLATFORM" = "ios" ]; then
     echo ""
     echo "🍎 PHASE 2: IOS DEPLOYMENT"
     echo "------------------------------------------"
+    echo "🧹 Cleaning build artifacts..."
+    flutter clean
+    flutter pub get
+    # Re-run pod install to pick up podspec changes (source_files, xcconfig, etc.)
+    cd ios && pod install && cd ..
+
     echo "📦 Building iOS IPA..."
     flutter build ipa --release
 

@@ -43,4 +43,25 @@ post_install do |installer|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
     end
   end
+
+  # Keep TFLite C symbols visible after Xcode archive stripping.
+  #
+  # Problem: TensorFlowLiteC is a static library whose symbols are linked
+  # into the Runner binary. In debug/profile builds they're in the exports
+  # trie and dlsym finds them. But `xcodebuild archive` applies
+  # STRIP_INSTALLED_PRODUCT which removes them from the exports trie.
+  # Dart FFI's DynamicLibrary.process() uses dlsym(RTLD_DEFAULT, ...) which
+  # only searches the exports trie — so the symbols become invisible.
+  #
+  # Fix: STRIP_STYLE = debugging keeps global symbols (including TFLite's C
+  # API) in the exports trie while still stripping debug info. This is safe
+  # for App Store submission.
+  installer.aggregate_targets.each do |target|
+    target.xcconfigs.each do |config_name, config_file|
+      config_file.attributes['STRIP_INSTALLED_PRODUCT'] = 'YES'
+      config_file.attributes['STRIP_STYLE'] = 'debugging'
+      xcconfig_path = target.xcconfig_path(config_name)
+      config_file.save_as(xcconfig_path)
+    end
+  end
 end

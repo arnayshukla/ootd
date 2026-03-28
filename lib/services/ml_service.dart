@@ -204,8 +204,11 @@ class MlService {
       'assets/models/fashion_segmentation.tflite';
   static const int _segmentationInputSize = 256;
   static const int _segmentationNumClasses = 13;
+  // On iOS, prefer file-based loading: the model is copied to Application
+  // Support and loaded via mmap from an unencrypted path, avoiding any
+  // FairPlay / buffer lifecycle issues in App Store builds.
   static _ModelLoadStrategy _segmentationLoadStrategy =
-      _ModelLoadStrategy.buffer;
+      Platform.isIOS ? _ModelLoadStrategy.file : _ModelLoadStrategy.buffer;
 
   // Classifier model
   static Interpreter? _classifierInterpreter;
@@ -214,7 +217,7 @@ class MlService {
   static const int _classifierInputSize = 224;
   static const int _classifierNumClasses = 27;
   static _ModelLoadStrategy _classifierLoadStrategy =
-      _ModelLoadStrategy.buffer;
+      Platform.isIOS ? _ModelLoadStrategy.file : _ModelLoadStrategy.buffer;
 
   /// Load the model bytes directly from the asset bundle.
   ///
@@ -222,7 +225,11 @@ class MlService {
   /// historically been fragile in App Store builds.
   static Future<Uint8List> _loadModelBytes(String assetPath) async {
     final asset = await rootBundle.load(assetPath);
-    return asset.buffer.asUint8List();
+    // IMPORTANT: Use offsetInBytes + lengthInBytes to get exactly the asset
+    // data. ByteData can be a VIEW into a larger ByteBuffer; plain
+    // buffer.asUint8List() would include bytes outside the asset, silently
+    // corrupting the model in release builds.
+    return asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes);
   }
 
   /// Copy the bundled model to Application Support and always overwrite it.
@@ -787,8 +794,8 @@ class MlService {
     );
 
     _segmentationInterpreter!.run(input, output);
-    final mask = _processOutput(output[0]);
 
+    final mask = _processOutput(output[0]);
     final items = <SegmentedItem>[];
 
     // Define all clothing classes to extract (10 classes: indices 3-12)

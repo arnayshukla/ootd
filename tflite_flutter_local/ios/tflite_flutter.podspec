@@ -18,22 +18,27 @@ TensorFlow Lite plugin for Flutter apps.
   # paths, so Classes contains a forwarder C file that relatively imports
   # `../src/*` so that the C sources can be shared among all target platforms.
   s.source           = { :path => '.' }
-  # s.source_files = 'Classes/**/*'
-  
+  s.source_files = 'Classes/**/*'
+  s.static_framework = true
+
   s.dependency 'Flutter'
-  
+
   tflite_version = '2.12.0'
   s.dependency 'TensorFlowLiteSwift', tflite_version
   s.dependency 'TensorFlowLiteSwift/Metal', tflite_version
   s.dependency 'TensorFlowLiteSwift/CoreML', tflite_version
 
   s.platform = :ios, '11.0'
-  # NOTE: Removed s.static_framework = true — it was preventing
-  # TensorFlowLiteC/TensorFlowLiteSwift from being embedded as dynamic
-  # frameworks in the app bundle. Without embedding, dlsym/dlopen can't
-  # find the TFLite C symbols at runtime.
 
   # Flutter.framework does not contain a i386 slice.
-  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
+  s.pod_target_xcconfig = {
+    'DEFINES_MODULE' => 'YES',
+    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
+  }
+
+  # TFLiteC symbols are resolved via DynamicLibrary.process() + dlsym at
+  # runtime. The symbols must survive archive stripping — see Podfile
+  # post_install for STRIP_STYLE override.
+
   s.swift_version = '5.0'
 end
