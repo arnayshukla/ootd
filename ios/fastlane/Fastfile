@@ -15,7 +15,7 @@ platform :ios do
   desc "Push a new beta build to TestFlight"
   lane :beta do
     upload_to_testflight(
-      ipa: "../build/ios/ipa/ootd.ipa",
+      ipa: "../build/ios/ipa/OOTD.ipa",
       skip_waiting_for_build_processing: true
     )
   end
@@ -23,13 +23,71 @@ platform :ios do
   desc "Deploy a new version to the App Store"
   lane :release do
     upload_to_app_store(
-      ipa: "../build/ios/ipa/ootd.ipa",
+      ipa: "../build/ios/ipa/OOTD.ipa",
       submit_for_review: false, # Safely uploads it but waits for you to click submit on the website
       # Set to false if you drop manual screenshots into fastlane/screenshots/en-US/
       skip_screenshots: true,
       skip_metadata: true,
       run_precheck_before_submit: false,
       precheck_include_in_app_purchases: false
+    )
+  end
+
+  desc "Prepare the 2.0.0 App Store version with build 20, metadata and screenshots"
+  lane :prepare_release do
+    upload_to_app_store(
+      app_version: "2.0.0",
+      build_number: "20",
+      metadata_path: "./fastlane/metadata",
+      screenshots_path: "./fastlane/screenshots",
+      skip_binary_upload: true,
+      skip_metadata: false,
+      skip_screenshots: false,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false,
+      force: true
+    )
+  end
+
+  desc "Submit the prepared 2.0.0 version for App Review without releasing it automatically"
+  lane :submit_review do
+    UI.user_error!("Set SUBMIT_APP_REVIEW=true to submit version 2.0.0") unless ENV["SUBMIT_APP_REVIEW"] == "true"
+    upload_to_app_store(
+      app_version: "2.0.0",
+      build_number: "20",
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: true,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false
+    )
+  end
+
+
+  desc "Validate the generated App Store listing package without uploading"
+  lane :listing_preview do
+	    sh("npm --prefix ../../tool/store_media run media:validate")
+	    UI.success("Review ../../build/store_media/preview.html before upload")
+  end
+
+  desc "Upload listing metadata and screenshots without submitting for review"
+  lane :listing_upload do
+    UI.user_error!("Set UPLOAD_LISTING=true to upload external listing content") unless ENV["UPLOAD_LISTING"] == "true"
+    deliver(
+      app_identifier: "com.anar.ootd",
+      metadata_path: "./fastlane/metadata",
+      screenshots_path: "./fastlane/screenshots",
+      skip_binary_upload: true,
+      skip_metadata: false,
+      skip_screenshots: false,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false,
+      submit_for_review: false,
+      force: true
     )
   end
 end

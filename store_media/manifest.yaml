@@ -1,0 +1,93 @@
+brand:
+  version: 2.0.0
+  name: OOTD Personal Wardrobe Stylist
+  palette:
+    canvas: "#F7F3EC"
+    surface: "#FFFCF7"
+    ink: "#20221E"
+    secondaryInk: "#6F716A"
+    moss: "#64725B"
+    coral: "#DF7057"
+    butter: "#E7C966"
+    border: "#DED8CD"
+  fonts:
+    display: assets/fonts/CormorantGaramond.ttf
+    interface: assets/fonts/DMSans.ttf
+  icons:
+    master: assets/brand/app-icon-master.svg
+    dark: assets/brand/app-icon-dark.svg
+    tinted: assets/brand/app-icon-tinted.svg
+    adaptiveForeground: assets/brand/android-foreground.svg
+    monochrome: assets/brand/android-monochrome.svg
+
+metadata:
+  locale: en-US
+  name: OOTD Personal Wardrobe Stylist
+  appStoreSubtitle: Build looks from your wardrobe
+  playShortDescription: Catalog your clothes and build outfits yourself, with optional AI styling help.
+  promotionalText: Turn the clothes you already own into a visual outfit playground. Build every look yourself, then ask OOTD to suggest, swap or explain when you want help.
+  keywords: closet,outfits,lookbook,fashion,clothes,dress,planner,laundry,packing,travel,catalog
+  whatsNew: >-
+    Meet Outfit Studio: a new way to build looks yourself from the clothes you own. This update also introduces a faster batch wardrobe importer, redesigned Wardrobe and Looks tabs, recoverable drafts, and optional AI suggestions you can preview before applying.
+
+scenes:
+  - id: wardrobe
+    caption: Your wardrobe, ready to play.
+  - id: anchor
+    caption: Start with a piece you love.
+  - id: studio
+    caption: Build the look yourself.
+  - id: assistant
+    caption: Ask for a second opinion.
+  - id: looks
+    caption: Keep the outfits worth repeating.
+  - id: importer
+    caption: Add a few favourites at a time.
+
+targets:
+  - id: app_store_iphone_69
+    platform: ios
+    width: 1320
+    height: 2868
+    sceneCount: 6
+    frame: phone
+    deviceEnv: STORE_MEDIA_IOS_PHONE_DEVICE
+  - id: app_store_ipad_13
+    platform: ios
+    width: 2064
+    height: 2752
+    sceneCount: 6
+    frame: tablet
+    deviceEnv: STORE_MEDIA_IOS_TABLET_DEVICE
+  - id: play_phone
+    platform: android
+    width: 1080
+    height: 1920
+    sceneCount: 6
+    frame: phone
+    deviceEnv: STORE_MEDIA_ANDROID_PHONE_DEVICE
+  - id: play_tablet
+    platform: android
+    width: 3200
+    height: 1800
+    sceneCount: 4
+    frame: none
+    uiOnly: true
+    deviceEnv: STORE_MEDIA_ANDROID_TABLET_DEVICE
+
+graphics:
+  playFeature:
+    width: 1024
+    height: 500
+    copy: Your real wardrobe. Your next look.
+  openGraph:
+    width: 1200
+    height: 630
+    copy: Your real wardrobe. Your next look.
+
+outputs:
+  generated: build/store_media
+  rawCaptures: build/store_media/raw
+  rendered: build/store_media/rendered
+  packages: build/store_media/packages
+  preview: build/store_media/preview.html

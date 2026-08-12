@@ -630,7 +630,10 @@ class SyncService {
   }
 
   /// Send OTP for email verification or recovery. Returns null on success, or an error message on failure.
-  static Future<String?> sendOtp(String email, {required String purpose}) async {
+  static Future<String?> sendOtp(
+    String email, {
+    required String purpose,
+  }) async {
     if (!ApiConfig.isConfigured) return 'Cloud sync is not configured.';
 
     try {
@@ -973,6 +976,10 @@ class SyncService {
         isFavorite: json['isFavorite'] as bool? ?? false,
         aiGenerated: json['aiGenerated'] as bool?,
         aiReasoning: json['aiReasoning'] as String?,
+        creationMode: json['creationMode'] as String?,
+        anchorItemId: json['anchorItemLocalId'] as String?,
+        aiInteractionCount: json['aiInteractionCount'] as int?,
+        acceptedSuggestionCount: json['acceptedSuggestionCount'] as int?,
       );
     } catch (e) {
       AppLogger.e('SyncService: Error parsing outfit: $e');
@@ -1027,6 +1034,10 @@ class SyncService {
       'isFavorite': outfit.isFavorite,
       'aiGenerated': outfit.aiGenerated,
       'aiReasoning': outfit.aiReasoning,
+      'creationMode': outfit.creationMode,
+      'anchorItemLocalId': outfit.anchorItemId,
+      'aiInteractionCount': outfit.aiInteractionCount,
+      'acceptedSuggestionCount': outfit.acceptedSuggestionCount,
       'createdAt': outfit.createdAt.toIso8601String(),
     };
   }

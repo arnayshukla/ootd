@@ -9,6 +9,7 @@ class ClothingItemCard extends StatelessWidget {
   final int index;
   final VoidCallback? onTap;
   final VoidCallback? onDoubleTap;
+  final VoidCallback? onLongPress;
   final bool isPacked;
 
   const ClothingItemCard({
@@ -17,6 +18,7 @@ class ClothingItemCard extends StatelessWidget {
     this.index = 0,
     this.onTap,
     this.onDoubleTap,
+    this.onLongPress,
     this.isPacked = false,
   });
 
@@ -32,6 +34,7 @@ class ClothingItemCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       onDoubleTap: onDoubleTap,
+      onLongPress: onLongPress,
       child:
           Container(
             decoration: BoxDecoration(

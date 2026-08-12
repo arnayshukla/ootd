@@ -25,7 +25,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _imageBackupEnabled = false;
   bool _analyticsEnabled = true;
   // ignore: unused_field
-  bool _isRecovering = false;
+  final bool _isRecovering = false;
 
   @override
   void initState() {

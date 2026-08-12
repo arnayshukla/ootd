@@ -1,0 +1,24 @@
+{
+  "name": "@ootd/store-media",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "media:capture": "node src/capture.js",
+    "media:render": "node src/render.js",
+    "media:validate": "node src/validate.js",
+    "media:preview": "node src/preview.js",
+    "media:package": "node src/package.js",
+    "media:all": "npm run media:capture && npm run media:render && npm run media:validate && npm run media:preview && npm run media:package",
+    "media:brand": "node src/render-brand.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "sharp": "^0.35.3",
+    "yaml": "^2.9.0"
+  }
+}

@@ -1,263 +1,101 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
+import 'package:material_symbols_icons/material_symbols_icons.dart';
+
 import '../../../core/theme/app_theme.dart';
-import '../../../models/user_profile.dart';
-import '../../../services/database_service.dart';
-import '../../../services/sync_service.dart';
-import '../../../services/tour_service.dart';
-import '../../onboarding/screens/wardrobe_setup_screen.dart';
-import '../../onboarding/screens/add_items_screen.dart';
 import '../../outfit/screens/outfit_screen.dart';
-import '../../outfit/screens/generate_outfit_screen.dart';
-import '../../laundry/screens/laundry_screen.dart';
-import '../../trip/screens/trip_input_screen.dart';
-import 'profile_edit_screen.dart';
+import '../../studio/screens/create_screen.dart';
+import '../../studio/screens/studio_screen.dart';
 import 'wardrobe_screen.dart';
-import 'settings_screen.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends StatefulWidget {
   final int initialTab;
+  final String? initialStudioAnchorItemId;
 
-  const HomeScreen({super.key, this.initialTab = 0});
+  const HomeScreen({
+    super.key,
+    this.initialTab = 0,
+    this.initialStudioAnchorItemId,
+  });
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> {
   late int _currentIndex;
-  UserProfile? _userProfile;
   late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
-    TourService.instance.refreshKeys();
-    _currentIndex = widget.initialTab;
-    _loadUserProfile();
-    // Register and sync returning users
-    if (SyncService.isCloudSyncEnabled) {
-      SyncService.registerAndSync();
-    }
-
-    // Initialize screens once so IndexedStack doesn't recreate keys
-    _screens = [
-      const WardrobeScreen(),
-      const OutfitScreen(),
-      const TripInputScreen(),
-      const LaundryScreen(),
-    ];
-
-    // Fire addFirstItem tip after a short breathing room on first load
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 700), () {
-        if (mounted) _showTipForTab(0);
-      });
-    });
-  }
-
-  /// Fire the contextual tip for [tabIndex] if it hasn't been seen yet.
-  /// Called on initial load (tab 0) and whenever the user taps a different tab.
-  void _showTipForTab(int tabIndex) {
-    if (!mounted) return;
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (!mounted) return;
-      switch (tabIndex) {
-        case 0:
-          TourService.instance.showTipIfNeeded(
-            AppTip.addFirstItem,
-            context,
-            targetKey: TourService.instance.addItemFabKey,
-            condition: () => DatabaseService.getClothingItemsCount() == 0,
-            onSpotlightTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WardrobeSetupScreen(mode: AddItemsMode.onboardingBulk)),
-              );
-            },
-          );
-          break;
-        case 1:
-          TourService.instance.showTipIfNeeded(
-            AppTip.createOutfit,
-            context,
-            targetKey: TourService.instance.createOutfitFabKey,
-            condition: () => DatabaseService.getClothingItemsCount() > 0,
-            onSpotlightTap: () => _navigateToGenerateOutfit(),
-          );
-          break;
-        case 3:
-          final size = MediaQuery.of(context).size;
-          final tabWidth = size.width / 4;
-          TourService.instance.showTipIfNeeded(
-            AppTip.laundryTracking,
-            context,
-            targetPosition: TargetPosition(
-              // Shrink width slightly and nudge inward so ripple stays on-screen
-              Size(tabWidth - 24, 56),
-              Offset(tabWidth * 3 + 12, size.height - 80),
+    _currentIndex = widget.initialTab.clamp(0, 2);
+    _screens = const [WardrobeScreen(), CreateScreen(), OutfitScreen()];
+    if (widget.initialStudioAnchorItemId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => StudioScreen(
+              initialAnchorItemId: widget.initialStudioAnchorItemId,
             ),
-          );
-          break;
-      }
-    });
-  }
-
-  Future<void> _loadUserProfile() async {
-    final profile = await DatabaseService.getUserProfile();
-    if (mounted) {
-      setState(() => _userProfile = profile);
+          ),
+        );
+      });
     }
-  }
-
-  /// Navigate to GenerateOutfitScreen. Used by createOutfit tip and FAB.
-  /// On return, refreshes outfit list and schedules completeProfile tip.
-  void _navigateToGenerateOutfit() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const GenerateOutfitScreen()))
-        .then((_) {
-          if (!mounted) return;
-          // Refresh outfits manually via global event or let Provider handle it
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            Future.delayed(const Duration(milliseconds: 400), () {
-              if (!mounted) return;
-              // ignore: use_build_context_synchronously
-              if (ModalRoute.of(context)?.isCurrent != true) return;
-              TourService.instance.showTipIfNeeded(
-                AppTip.completeProfile,
-                // ignore: use_build_context_synchronously
-                context,
-                targetKey: TourService.instance.settingsIconKey,
-                onSpotlightTap: () async {
-                  final navigator = Navigator.of(context);
-                  var profile = await DatabaseService.getUserProfile();
-                  profile ??= UserProfile(
-                    name: '',
-                    age: 0,
-                    height: 0,
-                    weight: 0,
-                    onboardingComplete: true,
-                  );
-                  // ignore: use_build_context_synchronously
-                  if (!context.mounted) return;
-                  navigator.push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ProfileEditScreen(currentProfile: profile!),
-                    ),
-                  );
-                  _loadUserProfile();
-                },
-              );
-            });
-          });
-        });
-  }
-
-  Widget _buildTitle() {
-    if (_userProfile == null) return const Text('OOTD');
-
-    final greeting = _getGreeting();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '$greeting,',
-          style: AppTypography.bodySmall.copyWith(
-            color: context.colors.textSecondary,
-          ),
-        ),
-        Text(
-          _userProfile!.name,
-          style: AppTypography.headlineMedium.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _getGreeting() {
-    const greetings = [
-      'Hi',
-      'Hey',
-      'Hello',
-      'Hey there',
-      'Hi there',
-      'Welcome back',
-      'Good to see you',
-      'Ready to style?',
-    ];
-    final random = Random();
-    return greetings[random.nextInt(greetings.length)];
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: _buildTitle(),
-        actions: [
-          IconButton(
-            key: TourService
-                .instance
-                .settingsIconKey, // used by completeProfile tip
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              );
-              _loadUserProfile();
-              // Re-evaluate tips in case user reset them in settings
-              Future.delayed(const Duration(milliseconds: 600), () {
-                if (mounted) _showTipForTab(_currentIndex);
-              });
-            },
-            tooltip: 'Settings',
-          ),
-        ],
-      ),
       body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: context.colors.surfaceBorder, width: 1),
-          ),
+          color: context.colors.surface,
+          border: Border(top: BorderSide(color: context.colors.surfaceBorder)),
         ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            ScaffoldMessenger.of(context).clearSnackBars();
-            setState(() {
-              _currentIndex = index;
-            });
-            _showTipForTab(index);
-          },
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.checkroom_outlined),
-              activeIcon: Icon(Icons.checkroom),
+        child: NavigationBar(
+          height: 70,
+          backgroundColor: context.colors.surface,
+          indicatorColor: AppColors.moss,
+          selectedIndex: _currentIndex,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          onDestinationSelected: (index) =>
+              setState(() => _currentIndex = index),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.checkroom_outlined),
+              selectedIcon: const Icon(Icons.checkroom, color: Colors.white),
               label: 'Wardrobe',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Symbols.apparel),
-              activeIcon: Icon(Symbols.apparel, fill: 1),
-              label: 'Outfits',
+            NavigationDestination(
+              icon: Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: AppColors.coral,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.add, color: Colors.white),
+              ),
+              selectedIcon: Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: AppColors.butter,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.checkroom, color: Color(0xFF403817)),
+              ),
+              label: 'Create',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.flight_outlined),
-              activeIcon: Icon(Icons.flight),
-              label: 'Trips',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.local_laundry_service_outlined),
-              activeIcon: Icon(Icons.local_laundry_service),
-              label: 'Laundry',
+            NavigationDestination(
+              icon: const Icon(Symbols.apparel),
+              selectedIcon: const Icon(
+                Symbols.apparel,
+                fill: 1,
+                color: Colors.white,
+              ),
+              label: 'Looks',
             ),
           ],
         ),

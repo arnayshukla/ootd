@@ -168,6 +168,25 @@ class SegmentedItem {
   });
 }
 
+class FashionPrediction {
+  final FashionCategory category;
+  final double confidence;
+
+  const FashionPrediction({required this.category, required this.confidence});
+}
+
+class FashionClassificationResult {
+  final FashionCategory category;
+  final double confidence;
+  final List<FashionPrediction> alternatives;
+
+  const FashionClassificationResult({
+    required this.category,
+    required this.confidence,
+    this.alternatives = const [],
+  });
+}
+
 /// Helper class for bounding box coordinates
 class _BoundingBox {
   final int maskMinX, maskMaxX, maskMinY, maskMaxY;
@@ -207,8 +226,9 @@ class MlService {
   // On iOS, prefer file-based loading: the model is copied to Application
   // Support and loaded via mmap from an unencrypted path, avoiding any
   // FairPlay / buffer lifecycle issues in App Store builds.
-  static _ModelLoadStrategy _segmentationLoadStrategy =
-      Platform.isIOS ? _ModelLoadStrategy.file : _ModelLoadStrategy.buffer;
+  static _ModelLoadStrategy _segmentationLoadStrategy = Platform.isIOS
+      ? _ModelLoadStrategy.file
+      : _ModelLoadStrategy.buffer;
 
   // Classifier model
   static Interpreter? _classifierInterpreter;
@@ -216,8 +236,9 @@ class MlService {
       'assets/models/fashion_classifier.tflite';
   static const int _classifierInputSize = 224;
   static const int _classifierNumClasses = 27;
-  static _ModelLoadStrategy _classifierLoadStrategy =
-      Platform.isIOS ? _ModelLoadStrategy.file : _ModelLoadStrategy.buffer;
+  static _ModelLoadStrategy _classifierLoadStrategy = Platform.isIOS
+      ? _ModelLoadStrategy.file
+      : _ModelLoadStrategy.buffer;
 
   /// Load the model bytes directly from the asset bundle.
   ///
@@ -277,7 +298,9 @@ class MlService {
 
     switch (strategy) {
       case _ModelLoadStrategy.buffer:
-        _segmentationModelBuffer = await _loadModelBytes(_segmentationModelPath);
+        _segmentationModelBuffer = await _loadModelBytes(
+          _segmentationModelPath,
+        );
         _segmentationInterpreter = Interpreter.fromBuffer(
           _segmentationModelBuffer!,
         );
@@ -298,7 +321,9 @@ class MlService {
     switch (strategy) {
       case _ModelLoadStrategy.buffer:
         _classifierModelBuffer = await _loadModelBytes(_classifierModelPath);
-        _classifierInterpreter = Interpreter.fromBuffer(_classifierModelBuffer!);
+        _classifierInterpreter = Interpreter.fromBuffer(
+          _classifierModelBuffer!,
+        );
         break;
       case _ModelLoadStrategy.file:
         _classifierModelBuffer = null;
@@ -308,9 +333,8 @@ class MlService {
     }
   }
 
-  static List<_ModelLoadStrategy> _attemptOrder(
-    _ModelLoadStrategy preferred,
-  ) => preferred == _ModelLoadStrategy.buffer
+  static List<_ModelLoadStrategy> _attemptOrder(_ModelLoadStrategy preferred) =>
+      preferred == _ModelLoadStrategy.buffer
       ? const [_ModelLoadStrategy.buffer, _ModelLoadStrategy.file]
       : const [_ModelLoadStrategy.file, _ModelLoadStrategy.buffer];
 
@@ -381,6 +405,13 @@ class MlService {
 
   /// Classify a segmented clothing item into detailed category
   static Future<FashionCategory?> classifyClothingItem(String imagePath) async {
+    final result = await classifyClothingItemDetailed(imagePath);
+    return result?.category;
+  }
+
+  static Future<FashionClassificationResult?> classifyClothingItemDetailed(
+    String imagePath,
+  ) async {
     if (_classifierInterpreter == null) {
       await initFashionClassifier();
       if (_classifierInterpreter == null) return null;
@@ -460,7 +491,21 @@ class MlService {
       AppLogger.d(
         'FashionClassifier: ✓ Predicted ${category.label} (confidence: ${(maxProb * 100).toStringAsFixed(1)}%)',
       );
-      return category;
+      final alternatives = indexed
+          .take(3)
+          .where((entry) => entry.$1 < FashionCategory.values.length)
+          .map(
+            (entry) => FashionPrediction(
+              category: FashionCategory.values[entry.$1],
+              confidence: entry.$2,
+            ),
+          )
+          .toList(growable: false);
+      return FashionClassificationResult(
+        category: category,
+        confidence: maxProb,
+        alternatives: alternatives,
+      );
     } catch (e) {
       AppLogger.e('FashionClassifier: Error during classification: $e');
       return null;

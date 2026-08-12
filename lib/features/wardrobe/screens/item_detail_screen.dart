@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
 import '../../../services/color_service.dart';
 import 'wear_history_screen.dart';
+import '../../studio/application/studio_controller.dart';
+import '../../studio/screens/studio_screen.dart';
 import 'item_review_screen.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -317,6 +320,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
           const SizedBox(height: 16),
 
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _item.isAvailable ? _buildLookAroundItem : null,
+              icon: const Icon(Icons.style_outlined),
+              label: const Text('Build a look around this'),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.coral),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
           // Action buttons row
           Row(
             children: [
@@ -380,6 +395,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       _item.isFavorite = !_item.isFavorite;
       _item.save();
     });
+  }
+
+  Future<void> _buildLookAroundItem() async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    await container
+        .read(studioControllerProvider.notifier)
+        .startFresh(anchor: _item);
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudioScreen()),
+    );
   }
 
   void _wearItem() {

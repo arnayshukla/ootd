@@ -19,4 +19,41 @@ platform :android do
       skip_upload_images: true
     )
   end
+
+  desc "Roll out OOTD 2.0.0 build 20 to the existing Alpha closed test"
+  lane :closed do
+    upload_to_play_store(
+      track: "alpha",
+      aab: "../build/app/outputs/bundle/release/app-release.aab",
+      release_status: "completed",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: false
+    )
+  end
+
+
+  desc "Validate the generated Play Store listing package without uploading"
+  lane :listing_preview do
+	    sh("npm --prefix ../../tool/store_media run media:validate")
+	    UI.success("Review ../../build/store_media/preview.html before upload")
+  end
+
+  desc "Upload Play Store listing metadata and images without changing a release"
+  lane :listing_upload do
+    UI.user_error!("Set UPLOAD_LISTING=true to upload external listing content") unless ENV["UPLOAD_LISTING"] == "true"
+    supply(
+      package_name: "com.anar.ootd",
+      metadata_path: "./fastlane/metadata/android",
+      json_key: ENV.fetch("SUPPLY_JSON_KEY", "./fastlane/play-store-key.json"),
+      track: "alpha",
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: false,
+      skip_upload_images: false,
+      skip_upload_screenshots: false,
+      skip_upload_changelogs: true
+    )
+  end
 end

@@ -29,11 +29,6 @@ router.post('/pack', validate(schemas.generateTrip), async (req, res) => {
             startDate,
             endDate,
             wardrobe,
-            bmi,
-            height,
-            weight,
-            gender,
-            age,
             customInstructions,
         } = req.body;
 
@@ -90,8 +85,7 @@ DIVERSITY & INCLUSIVITY
 • Treat clothing as gender-neutral unless explicitly stated otherwise
 • Avoid gender stereotypes
 • Do not make body judgments
-• Never reference height, weight, or BMI explicitly in output
-• Ensure age-appropriate recommendations`;
+• Never make assumptions about the person wearing the clothes`;
 
         // Build user prompt
         let userPrompt = ``;
@@ -107,14 +101,6 @@ DIVERSITY & INCLUSIVITY
             userPrompt += `Date Range: ${startDate} to ${endDate}\n`;
         }
         userPrompt += `Occasion/Activities: ${occasion}\n`;
-
-        if (age) userPrompt += `User Age: ${age}\n`;
-        if (gender) userPrompt += `User Gender: ${gender}\n`;
-        if (height && weight) {
-            userPrompt += `User Height: ${height.toFixed(0)} cm\n`;
-            userPrompt += `User Weight: ${weight.toFixed(1)} kg\n`;
-        }
-        if (bmi) userPrompt += `User BMI: ${bmi.toFixed(1)}\n`;
 
         if (customInstructions && customInstructions.trim()) {
             userPrompt += `\nUser Instructions: ${customInstructions.trim()}\n`;

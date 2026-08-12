@@ -3,13 +3,20 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/editorial_ui.dart';
 import '../../../models/clothing_item.dart';
 import '../../../services/database_service.dart';
+import '../../../services/color_service.dart';
 import '../../../services/tour_service.dart';
 import '../../../main.dart';
 import '../../onboarding/screens/wardrobe_setup_screen.dart';
+import 'wardrobe_import_screen.dart';
 import '../widgets/clothing_item_card.dart';
 import 'item_detail_screen.dart';
+import 'settings_screen.dart';
+import '../../laundry/screens/laundry_screen.dart';
+import '../../studio/application/studio_controller.dart';
+import '../../studio/screens/studio_screen.dart';
 
 class WardrobeScreen extends ConsumerStatefulWidget {
   const WardrobeScreen({super.key});
@@ -23,6 +30,9 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   ClothingCategory? _selectedCategory;
   String _sortBy = 'newest';
   bool _showFavoritesOnly = false;
+  bool _showLaundryOnly = false;
+  StyleType? _selectedStyle;
+  String? _selectedColor;
   List<ClothingItem> _allItems = [];
   late final GlobalKey _addFabKey;
 
@@ -64,6 +74,26 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       items = items.where((item) => item.isFavorite).toList();
     }
 
+    if (_showLaundryOnly) {
+      items = items
+          .where((item) => item.inLaundry || item.needsLaundry)
+          .toList();
+    }
+
+    if (_selectedStyle != null) {
+      items = items.where((item) => item.style == _selectedStyle).toList();
+    }
+
+    if (_selectedColor != null) {
+      items = items
+          .where(
+            (item) =>
+                ColorService.safeColorName(item.dominantColor) ==
+                _selectedColor,
+          )
+          .toList();
+    }
+
     // Sort
     switch (_sortBy) {
       case 'newest':
@@ -83,7 +113,11 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   void _addNewItem() {
     Navigator.of(context)
         .push(
-          MaterialPageRoute(builder: (context) => const WardrobeSetupScreen()),
+          MaterialPageRoute(
+            builder: (context) => AppConstants.enableNewWardrobeImport
+                ? const WardrobeImportScreen(entryPoint: 'wardrobe')
+                : const WardrobeSetupScreen(),
+          ),
         )
         .then((_) => _loadItems());
   }
@@ -91,158 +125,278 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
-        children: [
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              onChanged: (value) => setState(() => _searchQuery = value),
-              style: AppTypography.bodyLarge,
-              decoration: InputDecoration(
-                hintText: 'Search by brand or notes...',
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: context.colors.textTertiary,
+      body: SafeArea(
+        child: Column(
+          children: [
+            EditorialHeader(
+              eyebrow: 'Your closet',
+              title: 'Your wardrobe',
+              subtitle:
+                  '${_allItems.length} pieces · ${DatabaseService.getLaundryItems().length} waiting for laundry',
+              action: IconButton(
+                tooltip: 'Settings',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
                 ),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.clear,
-                          color: context.colors.textTertiary,
-                        ),
-                        onPressed: () => setState(() => _searchQuery = ''),
-                      )
-                    : null,
+                icon: const Icon(Icons.tune),
               ),
             ),
-          ).animate().fadeIn(duration: 300.ms),
-
-          // Category Filter
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                // Favorites filter chip
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    avatar: Icon(
-                      _showFavoritesOnly
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      size: 16,
-                      color: _showFavoritesOnly
-                          ? Colors.white
-                          : AppColors.error,
-                    ),
-                    label: const Text('Favorites'),
-                    selected: _showFavoritesOnly,
-                    showCheckmark: false, // prevent tick overlapping heart icon
-                    onSelected: (_) => setState(
-                      () => _showFavoritesOnly = !_showFavoritesOnly,
-                    ),
-                    selectedColor: AppColors.error,
-                    backgroundColor: context.colors.surface,
-                    labelStyle: AppTypography.labelMedium.copyWith(
-                      color: _showFavoritesOnly
-                          ? Colors.white
-                          : context.colors.textSecondary,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(
-                        color: _showFavoritesOnly
-                            ? AppColors.error
-                            : context.colors.surfaceBorder,
-                      ),
-                    ),
+            if (DatabaseService.getLaundryItems().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: PaperCard(
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LaundryScreen()),
+                    );
+                    _loadItems();
+                  },
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                ),
-                _buildCategoryChip(null, 'All'),
-                ...ClothingCategory.values.map(
-                  (cat) => _buildCategoryChip(cat, cat.label),
-                ),
-              ],
-            ),
-          ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
-
-          const SizedBox(height: 8),
-
-          // Sort & Count Row
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${_filteredItems.length} items',
-                  style: AppTypography.bodySmall,
-                ),
-                PopupMenuButton<String>(
-                  initialValue: _sortBy,
-                  onSelected: (value) => setState(() => _sortBy = value),
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: 'newest',
-                      child: Text('Newest first'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'oldest',
-                      child: Text('Oldest first'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'most_worn',
-                      child: Text('Most worn'),
-                    ),
-                  ],
+                  color: AppColors.butter.withValues(alpha: .65),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.sort,
-                        size: 18,
-                        color: context.colors.textSecondary,
+                      const Icon(Icons.local_laundry_service_outlined),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '${DatabaseService.getLaundryItems().length} pieces need a refresh',
+                          style: AppTypography.labelLarge,
+                        ),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _sortBy == 'newest'
-                            ? 'Newest'
-                            : _sortBy == 'oldest'
-                            ? 'Oldest'
-                            : 'Most worn',
-                        style: AppTypography.bodySmall,
-                      ),
+                      const Icon(Icons.arrow_forward, size: 18),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Items Grid
-          Expanded(
-            child: _filteredItems.isEmpty
-                ? _buildEmptyState()
-                : GridView.builder(
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.75,
-                        ),
-                    itemCount: _filteredItems.length,
-                    itemBuilder: (context, index) {
-                      return _buildItemCard(_filteredItems[index], index);
-                    },
+              ),
+            // Search Bar
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                onChanged: (value) => setState(() => _searchQuery = value),
+                style: AppTypography.bodyLarge,
+                decoration: InputDecoration(
+                  hintText: 'Search by brand or notes...',
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: context.colors.textTertiary,
                   ),
-          ),
-        ],
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.clear,
+                            color: context.colors.textTertiary,
+                          ),
+                          onPressed: () => setState(() => _searchQuery = ''),
+                        )
+                      : null,
+                ),
+              ),
+            ).animate().fadeIn(duration: 300.ms),
+
+            // Category Filter
+            SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  // Favorites filter chip
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      avatar: Icon(
+                        _showFavoritesOnly
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        size: 16,
+                        color: _showFavoritesOnly
+                            ? Colors.white
+                            : AppColors.error,
+                      ),
+                      label: const Text('Favorites'),
+                      selected: _showFavoritesOnly,
+                      showCheckmark:
+                          false, // prevent tick overlapping heart icon
+                      onSelected: (_) => setState(
+                        () => _showFavoritesOnly = !_showFavoritesOnly,
+                      ),
+                      selectedColor: AppColors.error,
+                      backgroundColor: context.colors.surface,
+                      labelStyle: AppTypography.labelMedium.copyWith(
+                        color: _showFavoritesOnly
+                            ? Colors.white
+                            : context.colors.textSecondary,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide(
+                          color: _showFavoritesOnly
+                              ? AppColors.error
+                              : context.colors.surfaceBorder,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      avatar: const Icon(
+                        Icons.local_laundry_service_outlined,
+                        size: 16,
+                      ),
+                      label: const Text('Laundry'),
+                      selected: _showLaundryOnly,
+                      onSelected: (value) =>
+                          setState(() => _showLaundryOnly = value),
+                    ),
+                  ),
+                  _buildCategoryChip(null, 'All'),
+                  ...ClothingCategory.values.map(
+                    (cat) => _buildCategoryChip(cat, cat.label),
+                  ),
+                ],
+              ),
+            ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
+
+            const SizedBox(height: 8),
+
+            // Sort & Count Row
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${_filteredItems.length} items',
+                    style: AppTypography.bodySmall,
+                  ),
+                  PopupMenuButton<String>(
+                    initialValue: _sortBy,
+                    onSelected: (value) => setState(() => _sortBy = value),
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'newest',
+                        child: Text('Newest first'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'oldest',
+                        child: Text('Oldest first'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'most_worn',
+                        child: Text('Most worn'),
+                      ),
+                    ],
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.sort,
+                          size: 18,
+                          color: context.colors.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _sortBy == 'newest'
+                              ? 'Newest'
+                              : _sortBy == 'oldest'
+                              ? 'Oldest'
+                              : 'Most worn',
+                          style: AppTypography.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  PopupMenuButton<String?>(
+                    tooltip: 'Filter by colour',
+                    initialValue: _selectedColor,
+                    onSelected: (value) =>
+                        setState(() => _selectedColor = value),
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: null,
+                        child: Text('Any colour'),
+                      ),
+                      ..._allItems
+                          .map(
+                            (item) =>
+                                ColorService.safeColorName(item.dominantColor),
+                          )
+                          .where((name) => name != 'Unknown')
+                          .toSet()
+                          .map(
+                            (name) =>
+                                PopupMenuItem(value: name, child: Text(name)),
+                          ),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Chip(
+                        avatar: const Icon(Icons.palette_outlined, size: 16),
+                        label: Text(_selectedColor ?? 'Any colour'),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: const Text('Any style'),
+                      selected: _selectedStyle == null,
+                      onSelected: (_) => setState(() => _selectedStyle = null),
+                    ),
+                  ),
+                  ...StyleType.values.map(
+                    (style) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        label: Text(style.label),
+                        selected: _selectedStyle == style,
+                        onSelected: (_) =>
+                            setState(() => _selectedStyle = style),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Items Grid
+            Expanded(
+              child: _filteredItems.isEmpty
+                  ? _buildEmptyState()
+                  : GridView.builder(
+                      padding: const EdgeInsets.all(16),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 0.75,
+                          ),
+                      itemCount: _filteredItems.length,
+                      itemBuilder: (context, index) {
+                        return _buildItemCard(_filteredItems[index], index);
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: KeyedSubtree(
         key: _addFabKey,
@@ -294,7 +448,18 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
       index: index,
       onTap: () => _openItemDetail(item),
       onDoubleTap: () => _toggleFavorite(item),
+      onLongPress: () => _buildLookAround(item),
     );
+  }
+
+  Future<void> _buildLookAround(ClothingItem item) async {
+    await ref.read(studioControllerProvider.notifier).startFresh(anchor: item);
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudioScreen()),
+    );
+    if (mounted) _loadItems();
   }
 
   Widget _buildEmptyState() {

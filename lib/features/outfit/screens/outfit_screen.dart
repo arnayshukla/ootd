@@ -3,16 +3,17 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/editorial_ui.dart';
 import '../../../models/clothing_item.dart';
 import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
-import '../../../services/tour_service.dart';
-import '../../../models/user_profile.dart';
-import '../../wardrobe/screens/profile_edit_screen.dart';
-import 'generate_outfit_screen.dart';
 import 'dart:io';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'outfit_detail_screen.dart';
+import '../../studio/application/studio_controller.dart';
+import '../../studio/screens/studio_screen.dart';
+import '../../trip/screens/trip_input_screen.dart';
 
 class OutfitScreen extends ConsumerStatefulWidget {
   const OutfitScreen({super.key});
@@ -22,39 +23,87 @@ class OutfitScreen extends ConsumerStatefulWidget {
 }
 
 class _OutfitScreenState extends ConsumerState<OutfitScreen> {
-  late final GlobalKey _fabKey;
-
-  @override
-  void initState() {
-    super.initState();
-    _fabKey = TourService.instance.createOutfitFabKey;
-  }
+  OccasionType? _selectedOccasion;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: ValueListenableBuilder<Box<Outfit>>(
-        valueListenable: DatabaseService.outfitBox.listenable(),
-        builder: (context, box, _) {
-          final savedOutfits = DatabaseService.getAllOutfits();
+      body: SafeArea(
+        child: Column(
+          children: [
+            EditorialHeader(
+              eyebrow: 'Saved and worn',
+              title: 'Your looks',
+              subtitle: 'Keep the combinations that feel like you.',
+              action: IconButton(
+                tooltip: 'Plan a trip',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TripInputScreen()),
+                ),
+                icon: const Icon(Icons.flight_outlined),
+              ),
+            ),
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: const Text('All looks'),
+                      selected: _selectedOccasion == null,
+                      onSelected: (_) =>
+                          setState(() => _selectedOccasion = null),
+                    ),
+                  ),
+                  ...OccasionType.values.map(
+                    (occasion) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        label: Text(occasion.label),
+                        selected: _selectedOccasion == occasion,
+                        onSelected: (_) =>
+                            setState(() => _selectedOccasion = occasion),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ValueListenableBuilder<Box<Outfit>>(
+                valueListenable: DatabaseService.outfitBox.listenable(),
+                builder: (context, box, _) {
+                  final savedOutfits =
+                      DatabaseService.getAllOutfits()
+                          .where(
+                            (outfit) =>
+                                _selectedOccasion == null ||
+                                outfit.occasion == _selectedOccasion,
+                          )
+                          .toList()
+                        ..sort((a, b) {
+                          if (a.isFavorite != b.isFavorite) {
+                            return a.isFavorite ? -1 : 1;
+                          }
+                          if (a.wearCount != b.wearCount) {
+                            return b.wearCount.compareTo(a.wearCount);
+                          }
+                          return b.createdAt.compareTo(a.createdAt);
+                        });
 
-          return savedOutfits.isEmpty
-              ? _buildEmptyState()
-              : _buildOutfitGrid(savedOutfits);
-        },
+                  return savedOutfits.isEmpty
+                      ? _buildEmptyState()
+                      : _buildOutfitGrid(savedOutfits);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
-      floatingActionButton:
-          FloatingActionButton.extended(
-                key: _fabKey,
-                heroTag: 'outfit_new_outfit_fab',
-                onPressed: () => _showGenerateSheet(context),
-                icon: const Icon(Symbols.apparel),
-                label: const Text('New Outfit'),
-                backgroundColor: context.accentColor,
-              )
-              .animate()
-              .fadeIn(delay: 300.ms)
-              .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1)),
     );
   }
 
@@ -82,15 +131,15 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
             Text('No Outfits Yet', style: AppTypography.headlineMedium),
             const SizedBox(height: 12),
             Text(
-              'Create your first outfit by tapping the button below',
+              'Create a look from the pieces you already own.',
               style: AppTypography.bodyMedium,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
-              onPressed: () => _showGenerateSheet(context),
+              onPressed: _startNewLook,
               icon: const Icon(Symbols.apparel),
-              label: const Text('Create First Outfit'),
+              label: const Text('Start a look'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 32,
@@ -167,6 +216,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
 
     return GestureDetector(
       onTap: () => _openOutfitDetail(outfit),
+      onLongPress: () => _editInStudio(outfit),
       child: Container(
         decoration: BoxDecoration(
           color: context.colors.surface,
@@ -181,7 +231,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
               // Outfit preview - grid of item images
               _buildOutfitPreview(items),
 
-              // Gradient overlay
+              // Quiet paper caption keeps the garments visually dominant.
               Positioned(
                 left: 0,
                 right: 0,
@@ -189,13 +239,9 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.85),
-                      ],
+                    color: context.colors.surface.withValues(alpha: .94),
+                    border: Border(
+                      top: BorderSide(color: context.colors.surfaceBorder),
                     ),
                   ),
                   child: Column(
@@ -212,15 +258,13 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: context.accentColor.withValues(
-                                  alpha: 0.8,
-                                ),
+                                color: AppColors.butter.withValues(alpha: .7),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 outfit.occasion.label,
                                 style: AppTypography.labelMedium.copyWith(
-                                  color: Colors.white,
+                                  color: context.colors.textPrimary,
                                   fontSize: 11,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -231,7 +275,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                           Text(
                             outfit.timeOfDay.label,
                             style: AppTypography.bodySmall.copyWith(
-                              color: Colors.white70,
+                              color: context.colors.textSecondary,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -241,12 +285,16 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
                       // Wear count and AI badge
                       Row(
                         children: [
-                          Icon(Icons.repeat, size: 14, color: Colors.white60),
+                          Icon(
+                            Icons.repeat,
+                            size: 14,
+                            color: context.colors.textTertiary,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             'Worn ${outfit.wearCount}x',
                             style: AppTypography.bodySmall.copyWith(
-                              color: Colors.white60,
+                              color: context.colors.textTertiary,
                             ),
                           ),
                         ],
@@ -341,7 +389,7 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
   Widget _buildItemImage(ClothingItem item) {
     return Image.file(
       File(item.imagePath),
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       width: double.infinity,
       height: double.infinity,
       errorBuilder: (_, __, ___) => _buildPlaceholder(),
@@ -371,49 +419,23 @@ class _OutfitScreenState extends ConsumerState<OutfitScreen> {
         });
   }
 
-  void _showGenerateSheet(BuildContext context) {
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute(builder: (context) => const GenerateOutfitScreen()),
-        )
-        .then((_) {
-          if (!mounted) return;
-          // Defer refresh and tip until after route transition settles
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            setState(() {}); // refresh list
-            // Show completeProfile tip after one more frame + delay
-            Future.delayed(const Duration(milliseconds: 400), () {
-              if (!mounted) return;
-              // ignore: use_build_context_synchronously
-              if (ModalRoute.of(context)?.isCurrent != true) return;
-              TourService.instance.showTipIfNeeded(
-                AppTip.completeProfile,
-                // ignore: use_build_context_synchronously
-                context,
-                targetKey: TourService.instance.settingsIconKey,
-                onSpotlightTap: () async {
-                  final navigator = Navigator.of(context);
-                  var profile = await DatabaseService.getUserProfile();
-                  profile ??= UserProfile(
-                    name: '',
-                    age: 0,
-                    height: 0,
-                    weight: 0,
-                    onboardingComplete: true,
-                  );
-                  // ignore: use_build_context_synchronously
-                  if (!context.mounted) return;
-                  navigator.push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ProfileEditScreen(currentProfile: profile!),
-                    ),
-                  );
-                },
-              );
-            });
-          });
-        });
+  Future<void> _startNewLook() async {
+    await ref.read(studioControllerProvider.notifier).startFresh();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudioScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _editInStudio(Outfit outfit) async {
+    await ref.read(studioControllerProvider.notifier).loadOutfit(outfit);
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudioScreen()),
+    );
+    if (mounted) setState(() {});
   }
 }

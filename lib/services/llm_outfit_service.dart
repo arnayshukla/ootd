@@ -7,18 +7,14 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'analytics_service.dart';
 import 'auth_service.dart';
 import 'database_service.dart';
+import 'color_service.dart';
 
 /// Service for AI outfit generation via backend proxy
 class LLMOutfitService {
   static Future<List<Map<String, dynamic>>> generateOutfits({
     required String occasion,
     required List<ClothingItem> wardrobe,
-    double? bmi,
-    double? height,
-    double? weight,
-    String? gender,
     String? timeOfDay,
-    int? age,
     String? customInstructions,
   }) async {
     if (!ApiConfig.isConfigured) {
@@ -42,12 +38,7 @@ class LLMOutfitService {
       final response = await _callBackendProxy(
         occasion,
         wardrobeData,
-        bmi,
-        height,
-        weight,
-        gender,
         timeOfDay,
-        age,
         customInstructions,
       );
 
@@ -74,18 +65,15 @@ class LLMOutfitService {
   ) {
     final allOutfits = DatabaseService.getAllOutfits();
 
-    return items.asMap().entries.map((entry) {
-      final index = entry.key;
-      final item = entry.value;
-
+    return items.map((item) {
       final outfitCount = allOutfits
           .where((o) => o.itemIds.contains(item.id))
           .length;
 
       return <String, dynamic>{
-        'id': 'item_$index',
+        'id': item.id,
         'type': item.category.label,
-        'color': item.dominantColor ?? 'Unknown',
+        'color': ColorService.safeColorName(item.dominantColor),
         'material': item.material?.label ?? 'Unknown',
         'style': item.style?.label ?? 'Casual',
         'fit': item.fit?.label ?? 'Regular',
@@ -100,23 +88,13 @@ class LLMOutfitService {
   static Future<String> _callBackendProxy(
     String occasion,
     List<Map<String, dynamic>> wardrobe,
-    double? bmi,
-    double? height,
-    double? weight,
-    String? gender,
     String? timeOfDay,
-    int? age,
     String? customInstructions,
   ) async {
     final requestBody = {
       'occasion': occasion,
       'wardrobe': wardrobe,
-      if (bmi != null) 'bmi': bmi,
-      if (height != null) 'height': height,
-      if (weight != null) 'weight': weight,
-      if (gender != null) 'gender': gender,
       if (timeOfDay != null) 'timeOfDay': timeOfDay,
-      if (age != null) 'age': age,
       if (customInstructions != null && customInstructions.trim().isNotEmpty)
         'customInstructions': customInstructions.trim(),
     };
@@ -236,23 +214,15 @@ class LLMOutfitService {
         final formula = outfitJson['formula'] as String?;
         final rank = outfitJson['rank'] as int?;
 
-        // Map internal IDs to real items
+        // Map stable local IDs to the wardrobe items supplied in this request.
         final items = <ClothingItem>[];
         AppLogger.d('LLM: Mapping item IDs: $itemIds');
         for (final itemId in itemIds) {
-          try {
-            final index = int.parse(itemId.replaceAll('item_', ''));
-            AppLogger.d(
-              'LLM: Item ID $itemId -> index $index (wardrobe size: ${wardrobe.length})',
-            );
-            if (index < wardrobe.length) {
-              items.add(wardrobe[index]);
-              AppLogger.d('LLM: Added item: ${wardrobe[index].category.label}');
-            } else {
-              AppLogger.d('LLM: Index $index out of bounds!');
-            }
-          } catch (e) {
-            AppLogger.e('LLM: Error parsing item ID $itemId: $e');
+          final item = wardrobe
+              .where((candidate) => candidate.id == itemId)
+              .firstOrNull;
+          if (item != null && item.isAvailable && !items.contains(item)) {
+            items.add(item);
           }
         }
 

@@ -279,7 +279,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
     setState(() => _isLoading = true);
     try {
-      // Save name immediately so it persists even if user skips Slide 2
+      // Body fields remain readable for legacy profiles but are no longer used.
       final updated = widget.currentProfile.copyWith(
         name: _nameController.text.trim(),
         onboardingComplete: true,
@@ -289,10 +289,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       if (mounted) setState(() => _isLoading = false);
     }
 
-    _pageController.nextPage(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _saveProfile() async {
@@ -377,30 +374,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_currentPage == 0 ? 'Your Profile' : 'Body & Style'),
+        title: const Text('Your Profile'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded),
           onPressed: () {
-            if (_currentPage > 0) {
-              _pageController.previousPage(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-              );
-            } else {
-              Navigator.of(context).pop();
-            }
+            Navigator.of(context).pop();
           },
         ),
       ),
       body: Column(
         children: [
-          _buildSlideIndicator(),
           Expanded(
             child: PageView(
               controller: _pageController,
               physics: const NeverScrollableScrollPhysics(),
               onPageChanged: (p) => setState(() => _currentPage = p),
-              children: [_buildSlide1(), _buildSlide2()],
+              children: [_buildSlide1()],
             ),
           ),
         ],
@@ -408,6 +397,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     );
   }
 
+  // Kept temporarily while legacy profile fields remain readable.
+  // ignore: unused_element
   Widget _buildSlideIndicator() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -501,9 +492,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       : const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text('Next'),
+                            Text('Save profile'),
                             SizedBox(width: 8),
-                            Icon(Icons.arrow_forward_rounded, size: 20),
+                            Icon(Icons.check_rounded, size: 20),
                           ],
                         ),
                 ),
@@ -739,6 +730,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   // ─── Slide 2: Body & Style ────────────────────────────────────────────────
 
+  // Legacy body controls are intentionally unreachable during the migration.
+  // ignore: unused_element
   Widget _buildSlide2() {
     return SafeArea(
       child: SingleChildScrollView(

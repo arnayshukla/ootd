@@ -33,6 +33,13 @@ const outfitSchema = new mongoose.Schema({
 
     // AI generation details
     aiGenerated: { type: Boolean, default: false },
+    creationMode: {
+        type: String,
+        enum: ['manual', 'assisted', 'generated'],
+    },
+    anchorItemLocalId: { type: String },
+    aiInteractionCount: { type: Number, default: 0 },
+    acceptedSuggestionCount: { type: Number, default: 0 },
     aiReasoning: { type: String },
     aiModel: { type: String }, // e.g., 'gpt-4o-mini'
     

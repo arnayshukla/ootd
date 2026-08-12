@@ -33,7 +33,7 @@ app.set('trust proxy', 1);
 app.use(cors({
     origin: '*', // Allow all origins for mobile app
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'x-api-key', 'x-device-id', 'x-admin-secret', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'x-api-key', 'x-device-id', 'x-admin-secret', 'Authorization', 'X-Firebase-AppCheck'],
 }));
 
 // Body parser with size limit
@@ -126,6 +126,7 @@ app.use('/api/wardrobe', wardrobeRoutes);
 // (aiLimiter must run first; the router handles and responds, so middleware
 //  mounted after the router is unreachable)
 app.use('/api/outfits/generate', aiLimiter, verifyAppCheckToken);
+app.use('/api/outfits/assist', aiLimiter, verifyAppCheckToken);
 app.use('/api/outfits', outfitRoutes);
 
 // Trip routes (AI heavy)
@@ -185,6 +186,7 @@ const startServer = async () => {
             console.log('  ├─ POST /api/outfits/sync');
             console.log('  ├─ GET  /api/outfits');
             console.log('  ├─ POST /api/outfits/generate');
+            console.log('  ├─ POST /api/outfits/assist');
             console.log('  ├─ POST /api/trips/pack');
             console.log('  ├─ GET  /api/storage/status');
             console.log('  ├─ POST /api/storage/upload-url');

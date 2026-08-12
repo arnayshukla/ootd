@@ -10,12 +10,17 @@ import 'core/theme/app_theme.dart';
 import 'models/user_profile.dart';
 import 'models/clothing_item.dart';
 import 'models/outfit.dart';
+import 'models/outfit_draft.dart';
+import 'models/wardrobe_import_draft.dart';
 import 'features/onboarding/screens/welcome_screen.dart';
 import 'features/wardrobe/screens/home_screen.dart';
 import 'services/analytics_service.dart';
 import 'services/database_service.dart';
 import 'services/sync_service.dart';
 import 'services/tour_service.dart';
+import 'store_media/store_media_app.dart';
+
+const bool storeMediaMode = bool.fromEnvironment('STORE_MEDIA_MODE');
 
 /// Drives light/dark toggle. Seeded from persisted SyncPreferences on startup.
 final themeModeProvider = StateProvider<ThemeMode>(
@@ -37,11 +42,21 @@ void main() async {
     debugPrint('OOTD ERROR: ${details.exceptionAsString()}');
   };
 
+  if (storeMediaMode) {
+    runStoreMediaApp(
+      sceneId: const String.fromEnvironment(
+        'STORE_MEDIA_SCENE',
+        defaultValue: 'wardrobe',
+      ),
+    );
+    return;
+  }
+
   await Firebase.initializeApp();
   try {
     await FirebaseAppCheck.instance.activate(
-      androidProvider: AndroidProvider.playIntegrity,
-      appleProvider: AppleProvider.deviceCheck,
+      providerAndroid: const AndroidPlayIntegrityProvider(),
+      providerApple: const AppleDeviceCheckProvider(),
     );
   } catch (e) {
     debugPrint('OOTD WARNING: FirebaseAppCheck failed to activate: $e');
@@ -51,6 +66,9 @@ void main() async {
   Hive.registerAdapter(UserProfileAdapter());
   Hive.registerAdapter(ClothingItemAdapter());
   Hive.registerAdapter(OutfitAdapter());
+  Hive.registerAdapter(OutfitDraftAdapter());
+  Hive.registerAdapter(WardrobeImportItemDraftAdapter());
+  Hive.registerAdapter(WardrobeImportDraftAdapter());
 
   await DatabaseService.init();
   await SyncService.init();
@@ -94,28 +112,8 @@ class OotdApp extends ConsumerWidget {
       themeMode: themeMode,
       navigatorObservers: [PosthogObserver()],
       builder: (context, child) {
-        final brightness = Theme.of(context).brightness;
-        final isDark = brightness == Brightness.dark;
-
-        return Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: isDark ? const [0.0, 0.5, 1.0] : const [0.0, 0.45, 1.0],
-              colors: isDark
-                  ? const [
-                      Color(0xFF06081A),
-                      Color(0xFF0B1024),
-                      Color(0xFF06081A),
-                    ]
-                  : const [
-                      Color(0xFFFEFEFF), // almost white
-                      Color(0xFFF8F2FF), // softer lavender
-                      Color(0xFFFEFEFF),
-                    ],
-            ),
-          ),
+        return ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
           child: child ?? const SizedBox.shrink(),
         );
       },

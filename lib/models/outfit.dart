@@ -60,6 +60,18 @@ class Outfit extends HiveObject {
   @HiveField(17)
   int? aiRank; // Rank among generated outfits (1 = best)
 
+  @HiveField(18)
+  String? creationMode; // manual | assisted | generated
+
+  @HiveField(19)
+  String? anchorItemId;
+
+  @HiveField(20)
+  int? aiInteractionCount;
+
+  @HiveField(21)
+  int? acceptedSuggestionCount;
+
   Outfit({
     String? id,
     required this.itemIds,
@@ -79,6 +91,10 @@ class Outfit extends HiveObject {
     this.aiColorLogic,
     this.aiComfortPracticality,
     this.aiRank,
+    this.creationMode,
+    this.anchorItemId,
+    this.aiInteractionCount,
+    this.acceptedSuggestionCount,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now();
 
@@ -115,6 +131,10 @@ class Outfit extends HiveObject {
     String? aiColorLogic,
     String? aiComfortPracticality,
     int? aiRank,
+    String? creationMode,
+    String? anchorItemId,
+    int? aiInteractionCount,
+    int? acceptedSuggestionCount,
   }) {
     return Outfit(
       id: id,
@@ -136,6 +156,11 @@ class Outfit extends HiveObject {
       aiComfortPracticality:
           aiComfortPracticality ?? this.aiComfortPracticality,
       aiRank: aiRank ?? this.aiRank,
+      creationMode: creationMode ?? this.creationMode,
+      anchorItemId: anchorItemId ?? this.anchorItemId,
+      aiInteractionCount: aiInteractionCount ?? this.aiInteractionCount,
+      acceptedSuggestionCount:
+          acceptedSuggestionCount ?? this.acceptedSuggestionCount,
     );
   }
 }

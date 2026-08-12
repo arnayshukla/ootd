@@ -9,6 +9,7 @@ class AppConstants {
 
   // Onboarding
   static const int minClothingItems = 5;
+  static const bool enableNewWardrobeImport = true;
 
   // Wardrobe defaults
   static const int defaultLaundryThreshold = 5;
@@ -23,6 +24,9 @@ class AppConstants {
   static const String userProfileBox = 'user_profile';
   static const String clothingItemsBox = 'clothing_items';
   static const String outfitsBox = 'outfits';
+  static const String outfitDraftBox = 'outfit_draft';
+  static const String wardrobeImportDraftBox = 'wardrobe_import_draft';
+  static const String stylePreferencesBox = 'style_preferences';
   static const String settingsBox = 'settings';
 
   // Animation durations
@@ -94,12 +98,29 @@ enum ClothingCategory {
   const ClothingCategory(this.label, this.description);
 
   // Helper to group categories for filtering
-  bool get isTop =>
-      [tshirt, shirt, blouse, top, tank, hoodie, sweatshirt, sweater].contains(this);
-  bool get isBottom => [jeans, pants, trousers, joggers, shorts, skirt, leggings].contains(this);
+  bool get isTop => [
+    tshirt,
+    shirt,
+    blouse,
+    top,
+    tank,
+    hoodie,
+    sweatshirt,
+    sweater,
+  ].contains(this);
+  bool get isBottom =>
+      [jeans, pants, trousers, joggers, shorts, skirt, leggings].contains(this);
   bool get isFullBody => [dress, jumpsuit].contains(this);
   bool get isOuterwear => [jacket, blazer, coat].contains(this);
-  bool get isFootwear => [sneakers, boots, shoes, formalShoes, heels, sandals, flipFlops].contains(this);
+  bool get isFootwear => [
+    sneakers,
+    boots,
+    shoes,
+    formalShoes,
+    heels,
+    sandals,
+    flipFlops,
+  ].contains(this);
   bool get isAccessory =>
       [bag, hat, scarf, belt, watch, jewelry, sunglasses].contains(this);
   bool get isEthnic => [

@@ -131,4 +131,20 @@ class ColorService {
 
     return 'Multi';
   }
+
+  /// Returns a model-safe name and never throws for legacy or malformed data.
+  static String safeColorName(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Unknown';
+    final normalized = value.trim();
+    if (!RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(normalized)) {
+      return 'Unknown';
+    }
+    try {
+      return getColorName(
+        normalized.startsWith('#') ? normalized : '#$normalized',
+      );
+    } catch (_) {
+      return 'Unknown';
+    }
+  }
 }

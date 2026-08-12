@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
@@ -9,6 +10,9 @@ import '../../../models/outfit.dart';
 import '../../../services/database_service.dart';
 import '../../../services/outfit_image_generator.dart';
 import '../../wardrobe/screens/item_detail_screen.dart';
+import '../../studio/application/studio_controller.dart';
+import '../../studio/screens/studio_screen.dart';
+import '../../../services/style_preference_service.dart';
 
 class OutfitDetailScreen extends StatefulWidget {
   final Outfit outfit;
@@ -63,6 +67,24 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
               onPressed: () => Navigator.of(context).pop(),
             ),
             actions: [
+              IconButton(
+                tooltip: _outfit.isFavorite
+                    ? 'Remove from favourites'
+                    : 'Add to favourites',
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _outfit.isFavorite ? Icons.favorite : Icons.favorite_border,
+                    color: _outfit.isFavorite ? AppColors.coral : Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _toggleFavorite,
+              ),
               IconButton(
                 icon: Container(
                   padding: const EdgeInsets.all(8),
@@ -213,12 +235,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            context.accentColor.withValues(alpha: 0.1),
-                            AppColors.accentDark.withValues(alpha: 0.05),
-                          ],
-                        ),
+                        color: context.colors.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: context.accentColor.withValues(alpha: 0.3),
@@ -318,6 +335,28 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
 
                   const SizedBox(height: 24),
 
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _editInStudio,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit in Studio'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _duplicateInStudio,
+                      icon: const Icon(Icons.copy_outlined),
+                      label: const Text('Duplicate as a new look'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   // Action buttons
                   Row(
                     children: [
@@ -352,6 +391,15 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _toggleFavorite() async {
+    setState(() => _outfit.isFavorite = !_outfit.isFavorite);
+    await DatabaseService.saveOutfit(_outfit);
+  }
+
+  Future<void> _duplicateInStudio() async {
+    await _editInStudio();
   }
 
   Widget _buildOutfitPreview() {
@@ -507,6 +555,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
   Future<void> _wearOutfit() async {
     // Update outfit wear count
     _outfit.wear();
+    await StylePreferenceService.recordWorn(_outfit);
 
     int newlyLaundryCount = 0;
 
@@ -545,6 +594,16 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
         );
       }
     }
+  }
+
+  Future<void> _editInStudio() async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    await container.read(studioControllerProvider.notifier).loadOutfit(_outfit);
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudioScreen()),
+    );
   }
 
   Future<void> _undoLastWear() async {

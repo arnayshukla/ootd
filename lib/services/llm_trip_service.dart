@@ -7,6 +7,7 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'analytics_service.dart';
 import 'auth_service.dart';
 import 'database_service.dart';
+import 'color_service.dart';
 
 /// Service for AI trip packing list and outfit generation via backend proxy
 class LLMTripService {
@@ -16,11 +17,6 @@ class LLMTripService {
     required String startDate,
     required String endDate,
     required List<ClothingItem> wardrobe,
-    double? bmi,
-    double? height,
-    double? weight,
-    String? gender,
-    int? age,
     String? customInstructions,
   }) async {
     if (!ApiConfig.isConfigured) {
@@ -54,11 +50,6 @@ class LLMTripService {
         startDate,
         endDate,
         wardrobeData,
-        bmi,
-        height,
-        weight,
-        gender,
-        age,
         customInstructions,
       );
 
@@ -89,18 +80,15 @@ class LLMTripService {
   ) {
     final allOutfits = DatabaseService.getAllOutfits();
 
-    return items.asMap().entries.map((entry) {
-      final index = entry.key;
-      final item = entry.value;
-
+    return items.map((item) {
       final outfitCount = allOutfits
           .where((o) => o.itemIds.contains(item.id))
           .length;
 
       return <String, dynamic>{
-        'id': 'item_$index',
+        'id': item.id,
         'type': item.category.label,
-        'color': item.dominantColor ?? 'Unknown',
+        'color': ColorService.safeColorName(item.dominantColor),
         'material': item.material?.label ?? 'Unknown',
         'style': item.style?.label ?? 'Casual',
         'fit': item.fit?.label ?? 'Regular',
@@ -118,11 +106,6 @@ class LLMTripService {
     String startDate,
     String endDate,
     List<Map<String, dynamic>> wardrobe,
-    double? bmi,
-    double? height,
-    double? weight,
-    String? gender,
-    int? age,
     String? customInstructions,
   ) async {
     final requestBody = {
@@ -131,11 +114,6 @@ class LLMTripService {
       'startDate': startDate,
       'endDate': endDate,
       'wardrobe': wardrobe,
-      if (bmi != null) 'bmi': bmi,
-      if (height != null) 'height': height,
-      if (weight != null) 'weight': weight,
-      if (gender != null) 'gender': gender,
-      if (age != null) 'age': age,
       if (customInstructions != null && customInstructions.trim().isNotEmpty)
         'customInstructions': customInstructions.trim(),
     };
@@ -220,14 +198,12 @@ class LLMTripService {
 
       // 1. Resolve Packing List
       final packingList = <ClothingItem>[];
-      for (final itemId in packingListJson) {
-        try {
-          final index = int.parse((itemId as String).replaceAll('item_', ''));
-          if (index < wardrobe.length) {
-            packingList.add(wardrobe[index]);
-          }
-        } catch (e) {
-          AppLogger.e('LLM: Error parsing packing list item ID $itemId: $e');
+      for (final itemId in packingListJson.cast<String>()) {
+        final item = wardrobe
+            .where((candidate) => candidate.id == itemId)
+            .firstOrNull;
+        if (item != null && item.isAvailable && !packingList.contains(item)) {
+          packingList.add(item);
         }
       }
 
@@ -242,13 +218,11 @@ class LLMTripService {
 
         final items = <ClothingItem>[];
         for (final itemId in itemIds) {
-          try {
-            final index = int.parse(itemId.replaceAll('item_', ''));
-            if (index < wardrobe.length) {
-              items.add(wardrobe[index]);
-            }
-          } catch (e) {
-            AppLogger.e('LLM: Error parsing outfit item ID $itemId: $e');
+          final item = wardrobe
+              .where((candidate) => candidate.id == itemId)
+              .firstOrNull;
+          if (item != null && item.isAvailable && !items.contains(item)) {
+            items.add(item);
           }
         }
 
