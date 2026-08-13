@@ -67,11 +67,7 @@ class AnalyticsService {
     if (!_initialized) return;
     await Posthog().identify(
       userId: deviceId,
-      userProperties: {
-        'gender': profile.gender?.label ?? 'unset',
-        'age': profile.age,
-        'wardrobe_size': wardrobeSize,
-      },
+      userProperties: {'wardrobe_size': wardrobeSize},
       userPropertiesSetOnce: {
         'first_seen': DateTime.now().toIso8601String(),
         'onboarding_items': wardrobeSize,
@@ -102,8 +98,8 @@ class AnalyticsService {
   static Future<void> trackOnboardingStarted() =>
       _capture('onboarding started');
 
-  static Future<void> trackProfileSetupCompleted({String? gender}) =>
-      _capture('profile setup completed', {'gender': gender ?? 'unset'});
+  static Future<void> trackProfileSetupCompleted() =>
+      _capture('profile setup completed');
 
   static Future<void> trackWardrobeSetupSelected(String method) =>
       _capture('wardrobe setup selected', {'method': method});
@@ -142,6 +138,58 @@ class AnalyticsService {
   static Future<void> trackWardrobeViewed(int itemCount) =>
       _capture('wardrobe viewed', {'item_count': itemCount});
 
+  static Future<void> trackWardrobeImportOpened({
+    required String entryPoint,
+    required bool resumed,
+  }) => _capture('wardrobe import opened', {
+    'entry_point': entryPoint,
+    'resumed': resumed,
+  });
+
+  static Future<void> trackWardrobeImportSourceSelected(String source) =>
+      _capture('wardrobe import source selected', {'source': source});
+
+  static Future<void> trackWardrobePhotosSelected({
+    required String source,
+    required int count,
+  }) =>
+      _capture('wardrobe photos selected', {'source': source, 'count': count});
+
+  static Future<void> trackWardrobeItemAnalysisCompleted({
+    required bool hasSuggestion,
+    required int durationMs,
+  }) => _capture('wardrobe item analysis completed', {
+    'has_suggestion': hasSuggestion,
+    'duration_ms': durationMs,
+  });
+
+  static Future<void> trackWardrobeItemAnalysisFailed(String reason) =>
+      _capture('wardrobe item analysis failed', {'reason': reason});
+
+  static Future<void> trackWardrobeCategoryCorrected() =>
+      _capture('wardrobe category corrected');
+
+  static Future<void> trackWardrobeImportResumed(int pendingCount) =>
+      _capture('wardrobe import resumed', {'pending_count': pendingCount});
+
+  static Future<void> trackWardrobeImportDiscarded(int pendingCount) =>
+      _capture('wardrobe import discarded', {'pending_count': pendingCount});
+
+  static Future<void> trackWardrobeItemsCommitted({
+    required String source,
+    required int count,
+    required int durationMs,
+  }) => _capture('wardrobe items committed', {
+    'source': source,
+    'count': count,
+    'duration_ms': durationMs,
+  });
+
+  static Future<void> trackFirstLookPrompted({required bool canCompose}) =>
+      _capture('first look prompted', {'can_compose': canCompose});
+
+  static Future<void> trackFirstLookStarted() => _capture('first look started');
+
   // ─── Outfits ──────────────────────────────────────────────────────────────
 
   static Future<void> trackOutfitGenerationStarted(String occasion) =>
@@ -175,6 +223,103 @@ class AnalyticsService {
 
   static Future<void> trackOutfitMarkedWorn({required int daysSinceCreated}) =>
       _capture('outfit marked worn', {'days_since_created': daysSinceCreated});
+
+  // ─── Outfit Studio ───────────────────────────────────────────────────────
+
+  static Future<void> trackStudioOpened({
+    required String entryPoint,
+    required int wardrobeSize,
+  }) => _capture('studio opened', {
+    'entry_point': entryPoint,
+    'wardrobe_size': wardrobeSize,
+  });
+
+  static Future<void> trackStudioAnchorSelected({
+    required String slot,
+    required String category,
+  }) =>
+      _capture('studio anchor selected', {'slot': slot, 'category': category});
+
+  static Future<void> trackStudioItemAdded({
+    required String slot,
+    required String category,
+  }) => _capture('studio item added', {'slot': slot, 'category': category});
+
+  static Future<void> trackStudioItemRemoved({
+    required String slot,
+    required String category,
+  }) => _capture('studio item removed', {'slot': slot, 'category': category});
+
+  static Future<void> trackStudioItemSwapped({
+    required String slot,
+    required String category,
+  }) => _capture('studio item swapped', {'slot': slot, 'category': category});
+
+  static Future<void> trackStudioSlotPinned({
+    required String slot,
+    required bool pinned,
+  }) => _capture('studio slot pinned', {'slot': slot, 'pinned': pinned});
+
+  static Future<void> trackStudioDraftResumed() =>
+      _capture('studio draft resumed');
+
+  static Future<void> trackStudioDraftDiscarded() =>
+      _capture('studio draft discarded');
+
+  static Future<void> trackStudioOutfitSaved({
+    required String creationMode,
+    required int itemCount,
+    required int durationMs,
+    required int aiInteractionCount,
+    required int acceptedSuggestionCount,
+  }) => _capture('studio outfit saved', {
+    'creation_mode': creationMode,
+    'item_count': itemCount,
+    'duration_ms': durationMs,
+    'ai_interaction_count': aiInteractionCount,
+    'accepted_suggestion_count': acceptedSuggestionCount,
+  });
+
+  static Future<void> trackAssistantRequested({
+    required String action,
+    String? targetSlot,
+    required int candidateCount,
+  }) => _capture('assistant requested', {
+    'action': action,
+    if (targetSlot != null) 'target_slot': targetSlot,
+    'candidate_count': candidateCount,
+  });
+
+  static Future<void> trackAssistantSucceeded({
+    required String action,
+    required int durationMs,
+    required int proposalCount,
+  }) => _capture('assistant succeeded', {
+    'action': action,
+    'duration_ms': durationMs,
+    'proposal_count': proposalCount,
+  });
+
+  static Future<void> trackAssistantFailed({
+    required String action,
+    required String reason,
+  }) => _capture('assistant failed', {'action': action, 'reason': reason});
+
+  static Future<void> trackAssistantProposalAccepted({
+    required String action,
+    required int changeCount,
+  }) => _capture('assistant proposal accepted', {
+    'action': action,
+    'change_count': changeCount,
+  });
+
+  static Future<void> trackAssistantProposalRejected({
+    required String action,
+    required int changeCount,
+  }) => _capture('assistant proposal rejected', {
+    'action': action,
+    'change_count': changeCount,
+  });
 
   // ─── Trips ────────────────────────────────────────────────────────────────
 

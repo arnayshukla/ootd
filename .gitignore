@@ -63,3 +63,12 @@ cursor_files/
 *.ipa
 *.p8
 *.keystore
+
+# Reproducible store-listing output
+assets/brand/generated/
+build/store_media/
+tool/store_media/node_modules/
+ios/fastlane/metadata/
+ios/fastlane/screenshots/
+android/fastlane/metadata/
+.codex-worktrees/

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">OOTD grayscale tinted icon</title>
+  <rect width="1024" height="1024" fill="#161616"/>
+  <path fill="#D9D9D9" d="M333 221c40-38 94-61 152-63l27 49 27-49c58 2 112 25 152 63l102 98-94 122-73-57v186H398V384l-73 57-94-122 102-98Z"/>
+  <path fill="#FFFFFF" d="M451 157c16 27 35 41 61 41s45-14 61-41v72c-16 24-36 36-61 36s-45-12-61-36v-72Z"/>
+  <rect x="474" y="535" width="76" height="58" rx="14" fill="#FFFFFF"/>
+  <path fill="#AFAFAF" d="M367 579h290l-20 320h-99l-26-214-26 214h-99l-20-320Z"/>
+</svg>

@@ -31,6 +31,30 @@ Submit a new Beta Build to Google Play Internal Track
 
 Submit a new Release Build to Google Play Production Track
 
+### android closed
+
+```sh
+[bundle exec] fastlane android closed
+```
+
+Roll out OOTD 2.0.0 build 20 to the existing Alpha closed test
+
+### android listing_preview
+
+```sh
+[bundle exec] fastlane android listing_preview
+```
+
+Validate the generated Play Store listing package without uploading
+
+### android listing_upload
+
+```sh
+[bundle exec] fastlane android listing_upload
+```
+
+Upload Play Store listing metadata and images without changing a release
+
 ----
 
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.

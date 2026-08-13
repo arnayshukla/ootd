@@ -1,0 +1,1 @@
+Meet Outfit Studio: build looks yourself from the clothes you own. This update also adds faster batch wardrobe import, redesigned Wardrobe and Looks tabs, recoverable drafts, and optional AI suggestions you can preview before applying.

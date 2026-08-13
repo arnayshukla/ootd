@@ -127,6 +127,10 @@ const outfitSchema = Joi.object({
     lastWornAt: Joi.date().iso().optional().allow(null),
     isFavorite: Joi.boolean().optional(),
     aiGenerated: Joi.boolean().optional(),
+    creationMode: Joi.string().valid('manual', 'assisted', 'generated').optional(),
+    anchorItemLocalId: Joi.string().uuid().optional().allow(null),
+    aiInteractionCount: Joi.number().integer().min(0).optional(),
+    acceptedSuggestionCount: Joi.number().integer().min(0).optional(),
     aiReasoning: Joi.string().max(1000).optional().allow('', null),
     aiModel: Joi.string().optional().allow('', null),
     generationParams: Joi.object({
@@ -170,11 +174,6 @@ const generateOutfitSchema = Joi.object({
         outfitCount: Joi.number().integer().min(0).optional(),
         isFavorite: Joi.boolean().optional(),
     })).min(2).required(),
-    bmi: Joi.number().optional(),
-    height: Joi.number().optional(),
-    weight: Joi.number().optional(),
-    gender: Joi.string().optional(),
-    age: Joi.number().integer().min(13).max(120).optional(),
     customInstructions: Joi.string().max(500).optional().allow(''),
     location: Joi.object({
         country: Joi.string().optional(),
@@ -182,6 +181,44 @@ const generateOutfitSchema = Joi.object({
         timezone: Joi.string().optional(),
     }).optional(),
 });
+
+const studioSlots = [
+    'upperBody', 'lowerBody', 'onePiece', 'outerwear', 'footwear', 'accessory',
+];
+
+const assistItemSchema = Joi.object({
+    slot: Joi.string().valid(...studioSlots).required(),
+    itemId: Joi.string().uuid().required(),
+    type: Joi.string().max(100).required(),
+    color: Joi.string().max(60).required(),
+    material: Joi.string().max(100).required(),
+    style: Joi.string().max(100).required(),
+    fit: Joi.string().max(100).required(),
+    pinned: Joi.boolean().optional(),
+    outfitCount: Joi.number().integer().min(0).optional(),
+    isFavorite: Joi.boolean().optional(),
+});
+
+const assistOutfitSchema = Joi.object({
+    action: Joi.string().valid('suggest_next', 'swap', 'complete', 'explain').required(),
+    targetSlot: Joi.string().valid(...studioSlots).allow(null).required(),
+    occasion: Joi.string().max(100).required(),
+    timeOfDay: Joi.string().max(100).required(),
+    instruction: Joi.string().max(300).optional().allow(''),
+    canvas: Joi.array().items(assistItemSchema).max(6).required(),
+    candidates: Joi.array().items(assistItemSchema).max(32).required(),
+}).custom((value, helpers) => {
+    if (['suggest_next', 'swap'].includes(value.action) && !value.targetSlot) {
+        return helpers.error('any.invalid');
+    }
+    if (['complete', 'explain'].includes(value.action) && value.targetSlot !== null) {
+        return helpers.error('any.invalid');
+    }
+    if (value.action !== 'explain' && value.candidates.length === 0) {
+        return helpers.error('array.min');
+    }
+    return value;
+}, 'assist action contract');
 
 const generateTripSchema = Joi.object({
     destination: Joi.string().optional().allow(''),
@@ -200,11 +237,6 @@ const generateTripSchema = Joi.object({
         outfitCount: Joi.number().integer().min(0).optional(),
         isFavorite: Joi.boolean().optional(),
     })).min(2).required(),
-    bmi: Joi.number().optional(),
-    height: Joi.number().optional(),
-    weight: Joi.number().optional(),
-    gender: Joi.string().optional(),
-    age: Joi.number().integer().min(13).max(120).optional(),
     customInstructions: Joi.string().max(500).optional().allow(''),
     location: Joi.object({
         country: Joi.string().optional(),
@@ -224,6 +256,7 @@ module.exports = {
         outfit: outfitSchema,
         outfitSync: outfitSyncSchema,
         generateOutfit: generateOutfitSchema,
+        assistOutfit: assistOutfitSchema,
         generateTrip: generateTripSchema,
     },
 };

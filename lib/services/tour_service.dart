@@ -128,19 +128,13 @@ class TourService {
       onClickTarget: (_) {
         markTipSeen(tip);
         if (onSpotlightTap != null) {
-          Future.delayed(
-            const Duration(milliseconds: 300),
-            onSpotlightTap,
-          );
+          Future.delayed(const Duration(milliseconds: 300), onSpotlightTap);
         }
       },
       onClickOverlay: (_) {
         markTipSeen(tip);
         if (onSpotlightTap != null) {
-          Future.delayed(
-            const Duration(milliseconds: 300),
-            onSpotlightTap,
-          );
+          Future.delayed(const Duration(milliseconds: 300), onSpotlightTap);
         }
       },
       onFinish: () => markTipSeen(tip),

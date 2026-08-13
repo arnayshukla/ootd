@@ -26,26 +26,26 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     required this.textTertiary,
   });
 
-  // ── Light palette — aligned to ootd-website globals.css ──────────────────
+  // ── Warm editorial palette ───────────────────────────────────────────────
   static const AppColorScheme light = AppColorScheme(
-    background: Color(0xFFFFFFFF), // website --background
-    surface: Color(0xFFFAFAFA), // website --card
-    surfaceLight: Color(0xFFF3F4F6),
-    surfaceBorder: Color(0xFFE5E7EB), // website --card-border
-    textPrimary: Color(0xFF171717), // website --foreground
-    textSecondary: Color(0xFF6B7280), // website --muted
-    textTertiary: Color(0xFF9CA3AF),
+    background: Color(0xFFF7F3EC),
+    surface: Color(0xFFFFFCF7),
+    surfaceLight: Color(0xFFEFE9DE),
+    surfaceBorder: Color(0xFFDED8CD),
+    textPrimary: Color(0xFF20221E),
+    textSecondary: Color(0xFF6F716A),
+    textTertiary: Color(0xFF989A92),
   );
 
-  // ── Dark palette — current dark-mode values unchanged ────────────────────
+  // ── Dark palette — the same warm materials after sunset ─────────────────
   static const AppColorScheme dark = AppColorScheme(
-    background: Color(0xFF0D0D0D),
-    surface: Color(0xFF1A1A1A),
-    surfaceLight: Color(0xFF252525),
-    surfaceBorder: Color(0xFF333333),
-    textPrimary: Color(0xFFF5F5F5),
-    textSecondary: Color(0xFFB3B3B3),
-    textTertiary: Color(0xFF808080),
+    background: Color(0xFF181A17),
+    surface: Color(0xFF22241F),
+    surfaceLight: Color(0xFF2C2F29),
+    surfaceBorder: Color(0xFF3B3E36),
+    textPrimary: Color(0xFFF6F1E8),
+    textSecondary: Color(0xFFB9B8AF),
+    textTertiary: Color(0xFF86887F),
   );
 
   @override
@@ -88,10 +88,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
 extension AppColorSchemeX on BuildContext {
   AppColorScheme get colors => Theme.of(this).extension<AppColorScheme>()!;
 
-  /// Theme-sensitive accent: website purple in light, violet in dark.
-  Color get accentColor => Theme.of(this).brightness == Brightness.light
-      ? const Color(0xFFA855F7) // website --accent
-      : AppColors.accent;
+  Color get accentColor => AppColors.moss;
 }
 
 // ─── Theme-invariant colors ───────────────────────────────────────────────────
@@ -101,15 +98,17 @@ extension AppColorSchemeX on BuildContext {
 class AppColors {
   AppColors._();
 
-  // Accent (dark-mode default; use context.accentColor for theme-aware access)
-  static const Color accent = Color(0xFF8B5CF6);
-  static const Color accentLight = Color(0xFFA78BFA);
-  static const Color accentDark = Color(0xFF7C3AED);
+  static const Color moss = Color(0xFF64725B);
+  static const Color coral = Color(0xFFDF7057);
+  static const Color butter = Color(0xFFE7C966);
+  static const Color accent = moss;
+  static const Color accentLight = Color(0xFF819078);
+  static const Color accentDark = Color(0xFF4E5B47);
 
   // Status
   static const Color success = Color(0xFF22C55E);
   static const Color warning = Color(0xFFF59E0B);
-  static const Color error = Color(0xFFEF4444);
+  static const Color error = Color(0xFFB94A48);
   static const Color info = Color(0xFF3B82F6);
 
   // Category (clothing)
@@ -128,7 +127,25 @@ class AppColors {
 class AppTypography {
   AppTypography._();
 
-  static const String fontFamily = 'Inter';
+  static const String fontFamily = 'OOTDSans';
+
+  static const TextStyle editorialLarge = TextStyle(
+    fontFamily: 'OOTDSerif',
+    fontFamilyFallback: ['Georgia', 'serif'],
+    fontSize: 38,
+    height: 1.02,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -1.0,
+  );
+
+  static const TextStyle editorialMedium = TextStyle(
+    fontFamily: 'OOTDSerif',
+    fontFamilyFallback: ['Georgia', 'serif'],
+    fontSize: 30,
+    height: 1.08,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.6,
+  );
 
   static const TextStyle displayLarge = TextStyle(
     fontFamily: fontFamily,
@@ -214,7 +231,7 @@ class AppTheme {
   static ThemeData get lightTheme => _buildTheme(
     scheme: AppColorScheme.light,
     brightness: Brightness.light,
-    accent: const Color(0xFFA855F7), // website --accent
+    accent: AppColors.moss,
   );
 
   static ThemeData get darkTheme => _buildTheme(
@@ -234,14 +251,14 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       // Let the global gradient show through; cards/surfaces still use scheme.surface.
-      scaffoldBackgroundColor: Colors.transparent,
+      scaffoldBackgroundColor: scheme.background,
 
       extensions: [scheme],
 
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: accent,
-        secondary: isDark ? AppColors.accentLight : const Color(0xFFC084FC),
+        secondary: AppColors.coral,
         surface: scheme.surface,
         error: AppColors.error,
         onPrimary: Colors.white,
@@ -255,7 +272,7 @@ class AppTheme {
         backgroundColor: scheme.background,
         foregroundColor: scheme.textPrimary,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         titleTextStyle: AppTypography.titleLarge.copyWith(
           color: scheme.textPrimary,
         ),
@@ -267,7 +284,7 @@ class AppTheme {
         color: scheme.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: scheme.surfaceBorder, width: 1),
         ),
       ),
@@ -280,7 +297,7 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: AppTypography.button,
         ),
@@ -295,7 +312,7 @@ class AppTheme {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
           side: BorderSide(
             color: scheme.surfaceBorder.withValues(alpha: isDark ? 0.95 : 1.0),
@@ -322,19 +339,19 @@ class AppTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: scheme.surfaceBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: scheme.surfaceBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: accent, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.error),
         ),
         labelStyle: AppTypography.bodyMedium.copyWith(
@@ -350,12 +367,16 @@ class AppTheme {
         backgroundColor: scheme.surface,
         selectedColor: accent,
         disabledColor: scheme.surfaceLight,
+        checkmarkColor: Colors.white,
         labelStyle: AppTypography.labelMedium.copyWith(
           color: scheme.textSecondary,
         ),
+        secondaryLabelStyle: AppTypography.labelMedium.copyWith(
+          color: Colors.white,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(999),
           side: BorderSide(color: scheme.surfaceBorder),
         ),
       ),
@@ -409,20 +430,7 @@ class AppGradientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: isDark ? const [0.0, 0.5, 1.0] : const [0.0, 0.45, 1.0],
-          colors: isDark
-              ? const [Color(0xFF06081A), Color(0xFF0B1024), Color(0xFF06081A)]
-              : const [Color(0xFFFEFEFF), Color(0xFFF8F2FF), Color(0xFFFEFEFF)],
-        ),
-      ),
-      child: child,
-    );
+    return ColoredBox(color: context.colors.background, child: child);
   }
 }
 

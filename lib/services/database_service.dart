@@ -3,6 +3,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../models/user_profile.dart';
 import '../models/clothing_item.dart';
 import '../models/outfit.dart';
+import '../models/outfit_draft.dart';
+import '../models/wardrobe_import_draft.dart';
 import '../core/constants/app_constants.dart';
 import 'sync_service.dart';
 
@@ -11,27 +13,23 @@ class DatabaseService {
   static late Box<UserProfile> _userProfileBox;
   static late Box<ClothingItem> _clothingItemsBox;
   static late Box<Outfit> _outfitsBox;
+  static late Box<OutfitDraft> _outfitDraftBox;
+  static late Box<WardrobeImportDraft> _wardrobeImportDraftBox;
+  static late Box<dynamic> _stylePreferencesBox;
 
   // Public getters for value listenable builders
   static Box<Outfit> get outfitBox => _outfitsBox;
 
   static const String _userProfileKey = 'current_user';
 
-  /// Opens a Hive box, recovering silently if the stored binary data is
-  /// incompatible with the current adapter (e.g. new non-nullable fields
-  /// added in a model update). In that case the box is deleted and reopened
-  /// empty — the user loses local data for that box but the app stays alive.
+  /// Opens a Hive box without ever destroying user data as a recovery tactic.
+  /// Schema additions must remain nullable/backward compatible instead.
   static Future<Box<T>> _safeOpenBox<T>(String boxName) async {
     try {
       return await Hive.openBox<T>(boxName);
     } catch (e) {
-      debugPrint('[DatabaseService] "$boxName" schema mismatch — clearing: $e');
-      try {
-        await Hive.deleteBoxFromDisk(boxName);
-      } catch (_) {
-        // Some box files (.lock, .hive) may not exist — ignore.
-      }
-      return Hive.openBox<T>(boxName);
+      debugPrint('[DatabaseService] Could not open "$boxName": $e');
+      rethrow;
     }
   }
 
@@ -44,6 +42,15 @@ class DatabaseService {
       AppConstants.clothingItemsBox,
     );
     _outfitsBox = await _safeOpenBox<Outfit>(AppConstants.outfitsBox);
+    _outfitDraftBox = await _safeOpenBox<OutfitDraft>(
+      AppConstants.outfitDraftBox,
+    );
+    _wardrobeImportDraftBox = await _safeOpenBox<WardrobeImportDraft>(
+      AppConstants.wardrobeImportDraftBox,
+    );
+    _stylePreferencesBox = await Hive.openBox<dynamic>(
+      AppConstants.stylePreferencesBox,
+    );
   }
 
   // ==================== User Profile ====================
@@ -184,6 +191,35 @@ class DatabaseService {
     // Note: Outfits don't have a separate markDeleted endpoint yet
   }
 
+  // ==================== Outfit Studio ====================
+
+  static const String _activeDraftKey = 'active';
+
+  static OutfitDraft? getActiveOutfitDraft() =>
+      _outfitDraftBox.get(_activeDraftKey);
+
+  static Future<void> saveActiveOutfitDraft(OutfitDraft draft) =>
+      _outfitDraftBox.put(_activeDraftKey, draft);
+
+  static Future<void> clearActiveOutfitDraft() =>
+      _outfitDraftBox.delete(_activeDraftKey);
+
+  static WardrobeImportDraft? getActiveWardrobeImportDraft() =>
+      _wardrobeImportDraftBox.get(_activeDraftKey);
+
+  static Future<void> saveActiveWardrobeImportDraft(
+    WardrobeImportDraft draft,
+  ) => _wardrobeImportDraftBox.put(_activeDraftKey, draft);
+
+  static Future<void> clearActiveWardrobeImportDraft() =>
+      _wardrobeImportDraftBox.delete(_activeDraftKey);
+
+  static dynamic getStylePreference(String key) =>
+      _stylePreferencesBox.get(key);
+
+  static Future<void> saveStylePreference(String key, dynamic value) =>
+      _stylePreferencesBox.put(key, value);
+
   /// Get outfit count since last worn for a specific outfit
   static int getOutfitsSinceLastWorn(Outfit outfit) {
     if (outfit.lastWornAt == null) return 999; // Never worn
@@ -241,6 +277,9 @@ class DatabaseService {
     await _userProfileBox.clear();
     await _clothingItemsBox.clear();
     await _outfitsBox.clear();
+    await _outfitDraftBox.clear();
+    await _wardrobeImportDraftBox.clear();
+    await _stylePreferencesBox.clear();
   }
 
   /// Legacy alias

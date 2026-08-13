@@ -150,6 +150,149 @@ router.get('/', async (req, res) => {
 });
 
 /**
+ * POST /api/outfits/assist
+ * Suggest reversible changes to the Studio canvas using only supplied IDs.
+ */
+router.post('/assist', validate(schemas.assistOutfit), async (req, res) => {
+    const startTime = Date.now();
+    const deviceId = getDeviceId(req);
+    try {
+        const {
+            action,
+            targetSlot,
+            occasion,
+            timeOfDay,
+            instruction,
+            canvas,
+            candidates,
+        } = req.body;
+        const candidateById = new Map(candidates.map(item => [item.itemId, item]));
+        const canvasBySlot = new Map(canvas.map(item => [item.slot, item]));
+
+        const requestSummary = JSON.stringify({
+            action,
+            targetSlot,
+            occasion,
+            timeOfDay,
+            instruction: instruction || undefined,
+            canvas,
+            candidates,
+        });
+        const response = await fetch('https://api.openai.com/v1/responses', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+            },
+            body: JSON.stringify({
+                model: 'gpt-4.1-mini',
+                temperature: 0.55,
+                text: {
+                    format: {
+                        type: 'json_schema',
+                        name: 'outfit_studio_assist_v1',
+                        strict: true,
+                        schema: {
+                            type: 'object',
+                            properties: {
+                                proposals: {
+                                    type: 'array',
+                                    maxItems: 3,
+                                    items: {
+                                        type: 'object',
+                                        properties: {
+                                            changes: {
+                                                type: 'array',
+                                                items: {
+                                                    type: 'object',
+                                                    properties: {
+                                                        slot: { type: 'string', enum: ['upperBody', 'lowerBody', 'onePiece', 'outerwear', 'footwear', 'accessory'] },
+                                                        itemId: { type: 'string' },
+                                                    },
+                                                    required: ['slot', 'itemId'],
+                                                    additionalProperties: false,
+                                                },
+                                            },
+                                            explanation: { type: 'string' },
+                                        },
+                                        required: ['changes', 'explanation'],
+                                        additionalProperties: false,
+                                    },
+                                },
+                            },
+                            required: ['proposals'],
+                            additionalProperties: false,
+                        },
+                    },
+                },
+                input: [
+                    {
+                        role: 'system',
+                        content: `You are a collaborative wardrobe stylist. Use only candidate item IDs. Return at most three concise, distinct visual proposals. Never change a pinned slot. suggest_next and swap must return exactly one change in targetSlot. complete may fill only empty required base slots (upperBody/lowerBody) and must not touch occupied optional slots. explain returns exactly one proposal with no changes. Prefer wearable colour, silhouette and occasion coherence. Never discuss bodies or invent garments.`,
+                    },
+                    { role: 'user', content: requestSummary },
+                ],
+            }),
+        });
+
+        if (!response.ok) {
+            console.error('OpenAI assist error:', await response.text());
+            return res.status(502).json({
+                success: false,
+                error: 'Cloud stylist is temporarily unavailable',
+                code: 'AI_ERROR',
+            });
+        }
+        const data = await response.json();
+        const outputMessage = data.output?.find(item => item.type === 'message');
+        const text = outputMessage?.content?.find(item => item.type === 'output_text')?.text;
+        if (!text) throw new Error('Empty assist response');
+        const parsed = JSON.parse(text);
+        const proposals = (parsed.proposals || []).slice(0, 3).filter(proposal => {
+            if (!Array.isArray(proposal.changes) || typeof proposal.explanation !== 'string') return false;
+            if (action === 'explain') return proposal.changes.length === 0;
+            if (['suggest_next', 'swap'].includes(action) && proposal.changes.length !== 1) return false;
+            const seenIds = new Set();
+            return proposal.changes.every(change => {
+                const candidate = candidateById.get(change.itemId);
+                if (!candidate || candidate.slot !== change.slot || seenIds.has(change.itemId)) return false;
+                seenIds.add(change.itemId);
+                if (canvasBySlot.get(change.slot)?.pinned) return false;
+                if (['suggest_next', 'swap'].includes(action) && change.slot !== targetSlot) return false;
+                if (action === 'complete' && canvasBySlot.has(change.slot)) return false;
+                if (action === 'complete' && !['upperBody', 'lowerBody'].includes(change.slot)) return false;
+                return true;
+            });
+        });
+        if (proposals.length === 0) {
+            return res.status(422).json({
+                success: false,
+                error: 'Cloud stylist returned no valid proposals',
+                code: 'INVALID_AI_RESPONSE',
+            });
+        }
+
+        trackServer(deviceId, 'assistant succeeded (server)', {
+            action,
+            candidate_count: candidates.length,
+            proposal_count: proposals.length,
+            duration_ms: Date.now() - startTime,
+        });
+        return res.json({ success: true, data: { proposals } });
+    } catch (error) {
+        console.error('Error assisting outfit:', error);
+        trackServer(deviceId, 'assistant failed (server)', {
+            reason: error.message?.substring(0, 100),
+        });
+        return res.status(500).json({
+            success: false,
+            error: 'Failed to ask the cloud stylist',
+            code: 'INTERNAL_ERROR',
+        });
+    }
+});
+
+/**
  * POST /api/outfits/generate
  * Generate outfit using OpenAI Responses API with strict json_schema
  */
@@ -159,11 +302,6 @@ router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
             occasion,
             timeOfDay,
             wardrobe,
-            bmi,
-            height,
-            weight,
-            gender,
-            age,
             customInstructions,
         } = req.body;
 
@@ -171,7 +309,7 @@ router.post('/generate', validate(schemas.generateOutfit), async (req, res) => {
         const startTime = Date.now();
         const deviceId = getDeviceId(req);
 
-        console.log(`[GENERATE] Occasion: ${occasion}, Items: ${wardrobe.length}, Age: ${age || 'N/A'}, Location: ${location?.city || location?.country || 'unknown'}`);
+        console.log(`[GENERATE] Occasion: ${occasion}, Items: ${wardrobe.length}, Location: ${location?.city || location?.country || 'unknown'}`);
 
         const AI_MODEL = 'gpt-4.1-mini';
 
@@ -236,14 +374,6 @@ DIVERSITY & INCLUSIVITY
         let userPrompt = `Occasion: ${occasion}\n`;
 
         if (timeOfDay) userPrompt += `Time of Day: ${timeOfDay}\n`;
-        if (age) userPrompt += `User Age: ${age}\n`;
-        if (gender) userPrompt += `User Gender: ${gender}\n`;
-        if (height && weight) {
-            userPrompt += `User Height: ${height.toFixed(0)} cm\n`;
-            userPrompt += `User Weight: ${weight.toFixed(1)} kg\n`;
-        }
-        if (bmi) userPrompt += `User BMI: ${bmi.toFixed(1)}\n`;
-
         if (location) {
             const parts = [location.city, location.country].filter(Boolean);
             if (parts.length > 0) {
@@ -389,11 +519,6 @@ DIVERSITY & INCLUSIVITY
                 timeOfDay,
                 customInstructions: customInstructions || undefined,
                 location: location || undefined,
-                userAge: age,
-                userBmi: bmi,
-                userHeight: height,
-                userWeight: weight,
-                userGender: gender,
             },
         }));
 

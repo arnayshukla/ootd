@@ -2,50 +2,50 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// A collapsible section that displays chip options for form fields.
-/// 
+///
 /// Supports both single-select and multi-select modes.
 /// When collapsed, shows the selected value(s) as a summary.
 /// When expanded, shows all options as selectable chips.
 class ExpandableChipSection<T> extends StatefulWidget {
   /// Section title displayed in the header
   final String title;
-  
+
   /// List of available options
   final List<T> options;
-  
+
   /// Currently selected value (for single-select mode)
   final T? selectedValue;
-  
+
   /// Currently selected values (for multi-select mode)
   final List<T>? selectedValues;
-  
+
   /// Function to convert option to display label
   final String Function(T) labelBuilder;
-  
+
   /// Callback when selection changes (single-select mode)
   final void Function(T?)? onSelected;
-  
+
   /// Callback when selection changes (multi-select mode)
   final void Function(List<T>)? onMultiSelected;
-  
+
   /// Whether the section starts expanded
   final bool initiallyExpanded;
-  
+
   /// Whether this field is required (shows asterisk)
   final bool isRequired;
-  
+
   /// Enable multi-select mode (e.g., for seasons)
   final bool allowMultiple;
-  
+
   /// Optional icon to show next to the title
   final IconData? icon;
-  
+
   /// Custom "Other" option handling - shows text field when selected
   final T? otherOption;
-  
+
   /// Current custom value for "Other" option
   final String? customValue;
-  
+
   /// Callback when custom value changes
   final void Function(String)? onCustomValueChanged;
 
@@ -66,16 +66,17 @@ class ExpandableChipSection<T> extends StatefulWidget {
     this.customValue,
     this.onCustomValueChanged,
   }) : assert(
-         (allowMultiple && onMultiSelected != null) || 
-         (!allowMultiple && onSelected != null),
-         'Provide onMultiSelected for multi-select or onSelected for single-select'
+         (allowMultiple && onMultiSelected != null) ||
+             (!allowMultiple && onSelected != null),
+         'Provide onMultiSelected for multi-select or onSelected for single-select',
        );
 
   @override
-  State<ExpandableChipSection<T>> createState() => _ExpandableChipSectionState<T>();
+  State<ExpandableChipSection<T>> createState() =>
+      _ExpandableChipSectionState<T>();
 }
 
-class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>> 
+class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
     with SingleTickerProviderStateMixin {
   late bool _isExpanded;
   late AnimationController _animationController;
@@ -86,19 +87,22 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
   void initState() {
     super.initState();
     _isExpanded = widget.initiallyExpanded;
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 200),
       vsync: this,
     );
-    
+
     _expandAnimation = CurvedAnimation(
       parent: _animationController,
       curve: Curves.easeInOut,
     );
-    
-    _rotationAnimation = Tween<double>(begin: 0, end: 0.5).animate(_expandAnimation);
-    
+
+    _rotationAnimation = Tween<double>(
+      begin: 0,
+      end: 0.5,
+    ).animate(_expandAnimation);
+
     if (_isExpanded) {
       _animationController.value = 1.0;
     }
@@ -130,7 +134,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
     } else {
       if (widget.selectedValue == null) return 'Not set';
       // If "Other" is selected and we have a custom value, show it
-      if (widget.otherOption != null && 
+      if (widget.otherOption != null &&
           widget.selectedValue == widget.otherOption &&
           widget.customValue != null &&
           widget.customValue!.isNotEmpty) {
@@ -171,8 +175,9 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
     final hasSelection = widget.allowMultiple
         ? (widget.selectedValues?.isNotEmpty ?? false)
         : widget.selectedValue != null;
-    
-    final showOtherTextField = widget.otherOption != null && 
+
+    final showOtherTextField =
+        widget.otherOption != null &&
         widget.selectedValue == widget.otherOption;
 
     return Container(
@@ -180,7 +185,9 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
         color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hasSelection ? context.accentColor.withValues(alpha: 0.3) : context.colors.surfaceBorder,
+          color: hasSelection
+              ? context.accentColor.withValues(alpha: 0.3)
+              : context.colors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -200,11 +207,13 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                     Icon(
                       widget.icon,
                       size: 20,
-                      color: hasSelection ? context.accentColor : context.colors.textTertiary,
+                      color: hasSelection
+                          ? context.accentColor
+                          : context.colors.textTertiary,
                     ),
                     const SizedBox(width: 10),
                   ],
-                  
+
                   // Title with optional required indicator
                   Expanded(
                     child: Row(
@@ -212,7 +221,9 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                         Text(
                           widget.title,
                           style: AppTypography.labelLarge.copyWith(
-                            color: hasSelection ? context.colors.textPrimary : context.colors.textSecondary,
+                            color: hasSelection
+                                ? context.colors.textPrimary
+                                : context.colors.textSecondary,
                           ),
                         ),
                         if (widget.isRequired)
@@ -225,27 +236,32 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                       ],
                     ),
                   ),
-                  
+
                   // Selection summary chip (when collapsed)
                   if (!_isExpanded) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
-                        color: hasSelection 
-                            ? context.accentColor.withValues(alpha: 0.15) 
+                        color: hasSelection
+                            ? context.accentColor.withValues(alpha: 0.15)
                             : context.colors.surfaceLight,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
                         _getSelectionSummary(),
                         style: AppTypography.labelMedium.copyWith(
-                          color: hasSelection ? context.accentColor : context.colors.textTertiary,
+                          color: hasSelection
+                              ? context.accentColor
+                              : context.colors.textTertiary,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                   ],
-                  
+
                   // Expand/collapse indicator
                   RotationTransition(
                     turns: _rotationAnimation,
@@ -259,7 +275,7 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
               ),
             ),
           ),
-          
+
           // Expandable content
           SizeTransition(
             sizeFactor: _expandAnimation,
@@ -281,20 +297,24 @@ class _ExpandableChipSectionState<T> extends State<ExpandableChipSection<T>>
                         selectedColor: context.accentColor,
                         backgroundColor: context.colors.surfaceLight,
                         labelStyle: AppTypography.labelMedium.copyWith(
-                          color: isSelected ? Colors.white : context.colors.textSecondary,
+                          color: isSelected
+                              ? Colors.white
+                              : context.colors.textSecondary,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
                         side: BorderSide(
-                          color: isSelected ? context.accentColor : context.colors.surfaceBorder,
+                          color: isSelected
+                              ? context.accentColor
+                              : context.colors.surfaceBorder,
                           width: 1,
                         ),
                       );
                     }).toList(),
                   ),
                 ),
-                
+
                 // Custom text field for "Other" option
                 if (showOtherTextField) ...[
                   Padding(
@@ -378,19 +398,22 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
     super.initState();
     _isExpanded = widget.initiallyExpanded;
     _textController = TextEditingController(text: widget.value);
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 200),
       vsync: this,
     );
-    
+
     _expandAnimation = CurvedAnimation(
       parent: _animationController,
       curve: Curves.easeInOut,
     );
-    
-    _rotationAnimation = Tween<double>(begin: 0, end: 0.5).animate(_expandAnimation);
-    
+
+    _rotationAnimation = Tween<double>(
+      begin: 0,
+      end: 0.5,
+    ).animate(_expandAnimation);
+
     if (_isExpanded) {
       _animationController.value = 1.0;
     }
@@ -423,7 +446,9 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
         color: context.colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hasValue ? context.accentColor.withValues(alpha: 0.3) : context.colors.surfaceBorder,
+          color: hasValue
+              ? context.accentColor.withValues(alpha: 0.3)
+              : context.colors.surfaceBorder,
           width: 1,
         ),
       ),
@@ -442,7 +467,9 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                     Icon(
                       widget.icon,
                       size: 20,
-                      color: hasValue ? context.accentColor : context.colors.textTertiary,
+                      color: hasValue
+                          ? context.accentColor
+                          : context.colors.textTertiary,
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -450,14 +477,19 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
                     child: Text(
                       widget.title,
                       style: AppTypography.labelLarge.copyWith(
-                        color: hasValue ? context.colors.textPrimary : context.colors.textSecondary,
+                        color: hasValue
+                            ? context.colors.textPrimary
+                            : context.colors.textSecondary,
                       ),
                     ),
                   ),
                   if (!_isExpanded && hasValue) ...[
                     Container(
                       constraints: const BoxConstraints(maxWidth: 150),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: context.accentColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(16),
@@ -484,7 +516,7 @@ class _ExpandableTextFieldState extends State<ExpandableTextField>
               ),
             ),
           ),
-          
+
           // Expandable content
           SizeTransition(
             sizeFactor: _expandAnimation,
@@ -564,19 +596,22 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
   void initState() {
     super.initState();
     _isExpanded = widget.initiallyExpanded;
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 200),
       vsync: this,
     );
-    
+
     _expandAnimation = CurvedAnimation(
       parent: _animationController,
       curve: Curves.easeInOut,
     );
-    
-    _rotationAnimation = Tween<double>(begin: 0, end: 0.5).animate(_expandAnimation);
-    
+
+    _rotationAnimation = Tween<double>(
+      begin: 0,
+      end: 0.5,
+    ).animate(_expandAnimation);
+
     if (_isExpanded) {
       _animationController.value = 1.0;
     }
@@ -646,7 +681,7 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
               ),
             ),
           ),
-          
+
           // Expandable content
           SizeTransition(
             sizeFactor: _expandAnimation,
@@ -657,10 +692,12 @@ class _ExpandableSectionGroupState extends State<ExpandableSectionGroup>
                   padding: const EdgeInsets.all(12),
                   child: Column(
                     children: widget.children
-                        .map((child) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: child,
-                            ))
+                        .map(
+                          (child) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: child,
+                          ),
+                        )
                         .toList(),
                   ),
                 ),

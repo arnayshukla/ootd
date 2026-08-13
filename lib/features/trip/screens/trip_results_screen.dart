@@ -4,7 +4,6 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../models/clothing_item.dart';
 import '../../../../models/outfit.dart';
-import '../../../../models/user_profile.dart';
 import '../../../../services/analytics_service.dart';
 import '../../../../services/database_service.dart';
 import '../../../../services/llm_trip_service.dart';
@@ -57,16 +56,6 @@ class _TripResultsScreenState extends ConsumerState<TripResultsScreen> {
 
     try {
       final wardrobe = DatabaseService.getAllClothingItems();
-      final profile =
-          await DatabaseService.getUserProfile() ??
-          UserProfile(
-            name: 'Traveler',
-            age: 0,
-            height: 0,
-            weight: 0,
-            onboardingComplete: true,
-          );
-
       final result = await LLMTripService.generateTripPacking(
         destination: widget.destination,
         occasion: widget.occasion,
@@ -76,10 +65,6 @@ class _TripResultsScreenState extends ConsumerState<TripResultsScreen> {
         customInstructions: widget.destination != ''
             ? 'Destination: ${widget.destination}. ${widget.customInstructions}'
             : widget.customInstructions,
-        gender: profile.gender?.label,
-        age: profile.age > 0 ? profile.age : null,
-        height: profile.height > 0 ? profile.height : null,
-        weight: profile.weight > 0 ? profile.weight : null,
       );
 
       if (mounted) {

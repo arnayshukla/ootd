@@ -35,13 +35,17 @@ class OutfitAdapter extends TypeAdapter<Outfit> {
       aiColorLogic: fields[15] as String?,
       aiComfortPracticality: fields[16] as String?,
       aiRank: fields[17] as int?,
+      creationMode: fields[18] as String?,
+      anchorItemId: fields[19] as String?,
+      aiInteractionCount: fields[20] as int?,
+      acceptedSuggestionCount: fields[21] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Outfit obj) {
     writer
-      ..writeByte(18)
+      ..writeByte(22)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -77,7 +81,15 @@ class OutfitAdapter extends TypeAdapter<Outfit> {
       ..writeByte(16)
       ..write(obj.aiComfortPracticality)
       ..writeByte(17)
-      ..write(obj.aiRank);
+      ..write(obj.aiRank)
+      ..writeByte(18)
+      ..write(obj.creationMode)
+      ..writeByte(19)
+      ..write(obj.anchorItemId)
+      ..writeByte(20)
+      ..write(obj.aiInteractionCount)
+      ..writeByte(21)
+      ..write(obj.acceptedSuggestionCount);
   }
 
   @override

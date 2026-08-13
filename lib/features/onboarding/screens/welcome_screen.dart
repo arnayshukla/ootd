@@ -1,205 +1,198 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/editorial_ui.dart';
 import '../../../services/analytics_service.dart';
 import '../../../services/sync_service.dart';
 import '../../wardrobe/screens/home_screen.dart';
+import '../../wardrobe/screens/wardrobe_import_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
+
+  Future<void> _start(BuildContext context) async {
+    await AnalyticsService.trackOnboardingStarted();
+    await SyncService.markWelcomeViewed();
+    if (!context.mounted) return;
+    await Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            const WardrobeImportScreen(entryPoint: 'welcome', firstRun: true),
+      ),
+    );
+  }
+
+  Future<void> _explore(BuildContext context) async {
+    await AnalyticsService.trackOnboardingStarted();
+    await SyncService.markWelcomeViewed();
+    if (!context.mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const HomeScreen()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-
-              // App Logo/Icon
-              Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: context.accentColor,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.accentColor.withValues(alpha: 0.3),
-                          blurRadius: 30,
-                          offset: const Offset(0, 10),
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.moss,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: const Icon(Icons.checkroom, color: Colors.white),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'OOTD',
+                        style: AppTypography.titleLarge.copyWith(
+                          letterSpacing: 2.4,
+                        ),
+                      ),
+                    ],
+                  ).animate().fadeIn(duration: 350.ms),
+                  const SizedBox(height: 36),
+                  Text(
+                        'Your wardrobe,\nready to play.',
+                        style: AppTypography.editorialLarge.copyWith(
+                          fontSize: 48,
+                        ),
+                      )
+                      .animate()
+                      .fadeIn(delay: 120.ms, duration: 450.ms)
+                      .slideY(begin: .08, end: 0),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Build looks yourself from clothes you own. Your stylist is there to suggest, swap and explain—never take over.',
+                    style: AppTypography.bodyLarge.copyWith(
+                      color: context.colors.textSecondary,
+                      height: 1.5,
+                    ),
+                  ).animate().fadeIn(delay: 220.ms),
+                  const SizedBox(height: 28),
+                  PaperCard(
+                    padding: const EdgeInsets.all(18),
+                    color: AppColors.butter.withValues(alpha: .48),
+                    child: const Column(
+                      children: [
+                        _WelcomePromise(
+                          number: '01',
+                          title: 'Remember what you own',
+                          message: 'A visual closet that grows at your pace.',
+                        ),
+                        Divider(height: 28),
+                        _WelcomePromise(
+                          number: '02',
+                          title: 'Make the outfit yourself',
+                          message:
+                              'A canvas for trying combinations without pressure.',
+                        ),
+                        Divider(height: 28),
+                        _WelcomePromise(
+                          number: '03',
+                          title: 'Ask for help when you want it',
+                          message: 'Suggestions stay optional and editable.',
                         ),
                       ],
                     ),
-                    child: Icon(
-                      Icons.checkroom_rounded,
-                      size: 60,
-                      color: Colors.white, // always white — sits on purple bg
-                    ),
-                  )
-                  .animate()
-                  .fadeIn(duration: 600.ms)
-                  .scale(delay: 200.ms, duration: 400.ms),
-
-              const SizedBox(height: 40),
-
-              // App Name
-              Text(
-                    'OOTD',
-                    style: AppTypography.displayLarge.copyWith(
-                      fontSize: 48,
-                      letterSpacing: 4,
-                    ),
-                  )
-                  .animate()
-                  .fadeIn(delay: 300.ms, duration: 600.ms)
-                  .slideY(begin: 0.3, end: 0),
-
-              const SizedBox(height: 12),
-
-              // Tagline
-              Text(
-                'Outfit of the Day',
-                style: AppTypography.titleMedium.copyWith(
-                  color: context.colors.textSecondary,
-                  letterSpacing: 2,
+                  ).animate().fadeIn(delay: 320.ms),
+                ],
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                12,
+                24,
+                12 + MediaQuery.paddingOf(context).bottom,
+              ),
+              decoration: BoxDecoration(
+                color: context.colors.background,
+                border: Border(
+                  top: BorderSide(color: context.colors.surfaceBorder),
                 ),
-              ).animate().fadeIn(delay: 500.ms, duration: 600.ms),
-
-              const SizedBox(height: 40),
-
-              // Description
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Your personal wardrobe assistant.\nPrivate. Smart. Always improving.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodyLarge.copyWith(
-                    color: context.colors.textSecondary,
-                    height: 1.6,
-                  ),
-                ),
-              ).animate().fadeIn(delay: 700.ms, duration: 600.ms),
-
-              const Spacer(flex: 3),
-
-              // Features List
-              _buildFeatureRow(
-                    context,
-                    Icons.lock_outline,
-                    'Privacy First',
-                    'Your wardrobe stays private',
-                  )
-                  .animate()
-                  .fadeIn(delay: 900.ms, duration: 400.ms)
-                  .slideX(begin: -0.2, end: 0),
-              const SizedBox(height: 16),
-              _buildFeatureRow(
-                    context,
-                    Symbols.apparel,
-                    'Smart Outfits',
-                    'Smart outfit suggestions',
-                  )
-                  .animate()
-                  .fadeIn(delay: 1000.ms, duration: 400.ms)
-                  .slideX(begin: -0.2, end: 0),
-              const SizedBox(height: 16),
-              _buildFeatureRow(
-                    context,
-                    Icons.inventory_2_outlined,
-                    'Easy Cataloging',
-                    'Organize your wardrobe',
-                  )
-                  .animate()
-                  .fadeIn(delay: 1100.ms, duration: 400.ms)
-                  .slideX(begin: -0.2, end: 0),
-
-              const Spacer(flex: 2),
-
-              // Get Started Button
-              SizedBox(
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: () async {
-                        AnalyticsService.trackOnboardingStarted();
-                        await SyncService.markWelcomeViewed();
-                        if (context.mounted) {
-                          Navigator.of(context).pushReplacement(
-                            PageRouteBuilder(
-                              pageBuilder:
-                                  (context, animation, secondaryAnimation) =>
-                                      const HomeScreen(),
-                              transitionsBuilder:
-                                  (
-                                    context,
-                                    animation,
-                                    secondaryAnimation,
-                                    child,
-                                  ) {
-                                    return FadeTransition(
-                                      opacity: animation,
-                                      child: child,
-                                    );
-                                  },
-                              transitionDuration: const Duration(
-                                milliseconds: 400,
-                              ),
-                            ),
-                          );
-                        }
-                      },
+                      onPressed: () => _start(context),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('Get Started'),
+                          Text('Add my first pieces'),
                           SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded, size: 20),
+                          Icon(Icons.arrow_forward, size: 20),
                         ],
                       ),
                     ),
-                  )
-                  .animate()
-                  .fadeIn(delay: 1300.ms, duration: 600.ms)
-                  .slideY(begin: 0.3, end: 0),
-
-              const SizedBox(height: 24),
-            ],
-          ),
+                  ),
+                  TextButton(
+                    onPressed: () => _explore(context),
+                    child: const Text('Explore first'),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildFeatureRow(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String subtitle,
-  ) {
+class _WelcomePromise extends StatelessWidget {
+  final String number;
+  final String title;
+  final String message;
+
+  const _WelcomePromise({
+    required this.number,
+    required this.title,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: context.colors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.colors.surfaceBorder),
+        Text(
+          number,
+          style: AppTypography.labelMedium.copyWith(
+            color: AppColors.coral,
+            letterSpacing: 1.2,
           ),
-          child: Icon(icon, color: context.accentColor, size: 22),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: AppTypography.titleMedium),
-              const SizedBox(height: 2),
-              Text(subtitle, style: AppTypography.bodySmall),
+              const SizedBox(height: 3),
+              Text(
+                message,
+                style: AppTypography.bodySmall.copyWith(
+                  color: context.colors.textSecondary,
+                ),
+              ),
             ],
           ),
         ),

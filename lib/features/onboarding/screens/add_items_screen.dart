@@ -15,18 +15,14 @@ import '../../wardrobe/screens/home_screen.dart';
 import '../../wardrobe/screens/item_review_screen.dart';
 import '../../wardrobe/screens/item_grid_review_screen.dart';
 
-enum AddItemsMode {
-  standardAdd,
-  onboardingBulk,
-  wardrobeCheck,
-}
+enum AddItemsMode { standardAdd, onboardingBulk, wardrobeCheck }
 
 class AddItemsScreen extends ConsumerStatefulWidget {
   final bool useFullBodyPhoto;
   final AddItemsMode mode;
 
   const AddItemsScreen({
-    super.key, 
+    super.key,
     this.useFullBodyPhoto = false,
     this.mode = AddItemsMode.standardAdd,
   });
